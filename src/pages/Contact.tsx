@@ -1,13 +1,11 @@
 import { useState } from "react";
 import { motion } from "framer-motion";
 import { toast } from "sonner";
-import Navbar from "@/components/Navbar";
-import Footer from "@/components/Footer";
-import CartDrawer from "@/components/CartDrawer";
-import { useI18n } from "@/lib/i18n";
+import Header from "@/components/layout/Header";
+import Footer from "@/components/layout/Footer";
+import MysticalBackground from "@/components/3d/MysticalBackground";
 
 const Contact = () => {
-  const { t } = useI18n();
   const [form, setForm] = useState({ name: "", email: "", message: "" });
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -17,65 +15,65 @@ const Contact = () => {
   };
 
   return (
-    <div className="min-h-screen bg-background">
-      <Navbar />
-      <CartDrawer />
-      <main className="pt-20">
+    <div className="min-h-screen bg-background relative">
+      <MysticalBackground />
+      <Header />
+      <main className="pt-20 relative z-10">
         <div className="px-5 md:px-12 lg:px-20 py-10 md:py-16 max-w-2xl mx-auto">
           <motion.h1
-            className="text-2xl sm:text-3xl md:text-5xl font-display uppercase tracking-[0.15em] sm:tracking-[0.2em] mb-3 sm:mb-4"
+            className="text-4xl md:text-6xl font-display mb-4"
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
           >
-            {t("contact.title")}
+            Get in <span className="text-gradient-violet">Touch</span>
           </motion.h1>
           <motion.p
-            className="text-muted-foreground text-sm md:text-base mb-8 md:mb-12"
+            className="text-muted-foreground text-base mb-10"
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.1 }}
           >
-            {t("contact.info")}
+            Questions, custom orders, or just want to say hi? Send us a whisper.
           </motion.p>
 
           <motion.form
             onSubmit={handleSubmit}
-            className="space-y-5 md:space-y-6"
+            className="space-y-6 glass-card p-8 rounded-lg"
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.2 }}
           >
             <div>
-              <label className="font-display uppercase text-xs tracking-widest block mb-2">{t("contact.name")}</label>
+              <label className="font-display uppercase text-xs tracking-widest block mb-2">Name</label>
               <input
                 type="text"
                 value={form.name}
                 onChange={e => setForm({ ...form, name: e.target.value })}
-                className="w-full bg-background border border-border px-4 py-3 text-sm text-foreground focus:outline-none focus:border-primary transition-colors min-h-[48px]"
+                className="w-full bg-background/50 border border-border px-4 py-3 text-sm text-foreground focus:outline-none focus:border-primary transition-colors rounded"
                 required
               />
             </div>
             <div>
-              <label className="font-display uppercase text-xs tracking-widest block mb-2">{t("contact.email")}</label>
+              <label className="font-display uppercase text-xs tracking-widest block mb-2">Email</label>
               <input
                 type="email"
                 value={form.email}
                 onChange={e => setForm({ ...form, email: e.target.value })}
-                className="w-full bg-background border border-border px-4 py-3 text-sm text-foreground focus:outline-none focus:border-primary transition-colors min-h-[48px]"
+                className="w-full bg-background/50 border border-border px-4 py-3 text-sm text-foreground focus:outline-none focus:border-primary transition-colors rounded"
                 required
               />
             </div>
             <div>
-              <label className="font-display uppercase text-xs tracking-widest block mb-2">{t("contact.message")}</label>
+              <label className="font-display uppercase text-xs tracking-widest block mb-2">Message</label>
               <textarea
                 value={form.message}
                 onChange={e => setForm({ ...form, message: e.target.value })}
                 rows={5}
-                className="w-full bg-background border border-border px-4 py-3 text-sm text-foreground focus:outline-none focus:border-primary transition-colors resize-none"
+                className="w-full bg-background/50 border border-border px-4 py-3 text-sm text-foreground focus:outline-none focus:border-primary transition-colors resize-none rounded"
                 required
               />
             </div>
-            <button type="submit" className="btn-primary w-full text-center min-h-[48px]">{t("contact.send")}</button>
+            <button type="submit" className="btn-primary w-full">Send Message</button>
           </motion.form>
         </div>
       </main>
