@@ -1,29 +1,80 @@
-import Navbar from "@/components/Navbar";
-import Hero from "@/components/Hero";
-import FeaturedCollections from "@/components/FeaturedCollections";
-import BestSellers from "@/components/BestSellers";
-import BrandStory from "@/components/BrandStory";
-import HandballCulture from "@/components/HandballCulture";
-import SevenManifesto from "@/components/SevenManifesto";
-import LifestyleBanner from "@/components/LifestyleBanner";
-import Newsletter from "@/components/Newsletter";
-import Footer from "@/components/Footer";
-import CartDrawer from "@/components/CartDrawer";
+import Header from "@/components/layout/Header";
+import Footer from "@/components/layout/Footer";
+import MysticalBackground from "@/components/3d/MysticalBackground";
+import { Link } from "react-router-dom";
+import { motion } from "framer-motion";
+import { Sparkles, Wand2, Shirt } from "lucide-react";
 
 const Index = () => {
   return (
-    <div className="min-h-screen bg-background overflow-x-hidden">
-      <Navbar />
-      <CartDrawer />
-      <main>
-        <Hero />
-        <FeaturedCollections />
-        <BestSellers />
-        <BrandStory />
-        <HandballCulture />
-        <SevenManifesto />
-        <LifestyleBanner />
-        <Newsletter />
+    <div className="min-h-screen bg-background overflow-x-hidden relative">
+      <MysticalBackground />
+      <Header />
+      <main className="relative z-10">
+        {/* Hero */}
+        <section className="min-h-screen flex items-center justify-center px-4 pt-20">
+          <div className="container mx-auto text-center max-w-4xl">
+            <motion.div
+              initial={{ opacity: 0, y: 30 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.8 }}
+            >
+              <span className="inline-flex items-center gap-2 glass-card px-4 py-2 rounded-full text-sm text-muted-foreground mb-8">
+                <Sparkles className="w-4 h-4 text-primary" />
+                Summon your design from the ether
+              </span>
+              <h1 className="text-5xl md:text-7xl lg:text-8xl font-display mb-6 leading-tight">
+                Wear what you <span className="text-gradient-violet">imagine</span>
+              </h1>
+              <p className="text-lg md:text-xl text-muted-foreground max-w-2xl mx-auto mb-10">
+                Jinn manifests your creative will into premium apparel. Describe it. Generate it. Wear it.
+              </p>
+              <div className="flex flex-col sm:flex-row gap-4 justify-center">
+                <Link to="/shop" className="btn-primary inline-flex items-center justify-center gap-2">
+                  <Wand2 className="w-4 h-4" /> Start Creating
+                </Link>
+                <Link to="/contact" className="btn-outline inline-flex items-center justify-center">
+                  Get in Touch
+                </Link>
+              </div>
+            </motion.div>
+          </div>
+        </section>
+
+        {/* Features */}
+        <section className="section-padding relative z-10">
+          <div className="container mx-auto">
+            <div className="text-center mb-16">
+              <h2 className="text-4xl md:text-5xl font-display mb-4">Three wishes, infinite designs</h2>
+              <p className="text-muted-foreground max-w-2xl mx-auto">From thought to garment in seconds.</p>
+            </div>
+            <div className="grid md:grid-cols-3 gap-6">
+              {[
+                { icon: Wand2, title: "Describe", desc: "Type any prompt — abstract, literal, surreal." },
+                { icon: Sparkles, title: "Generate", desc: "Nano Banana 2 conjures a transparent print artwork." },
+                { icon: Shirt, title: "Preview", desc: "See it projected on a 3D garment in real time." },
+              ].map((f, i) => (
+                <motion.div
+                  key={f.title}
+                  initial={{ opacity: 0, y: 20 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true }}
+                  transition={{ delay: i * 0.1 }}
+                  className="glass-card p-8 rounded-lg"
+                >
+                  <f.icon className="w-8 h-8 text-primary mb-4" />
+                  <h3 className="text-xl font-display mb-2">{f.title}</h3>
+                  <p className="text-muted-foreground text-sm">{f.desc}</p>
+                </motion.div>
+              ))}
+            </div>
+            <div className="text-center mt-12">
+              <Link to="/shop" className="btn-primary inline-flex items-center gap-2">
+                Enter the Shop <Wand2 className="w-4 h-4" />
+              </Link>
+            </div>
+          </div>
+        </section>
       </main>
       <Footer />
     </div>
