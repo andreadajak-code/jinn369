@@ -288,10 +288,10 @@ const DesignCanvas = forwardRef<DesignCanvasHandle, DesignCanvasProps>(function 
     e.preventDefault();
     const t = transformRef.current;
     if (e.altKey) {
-      transformRef.current = { ...t, rotation: t.rotation + (e.deltaY > 0 ? 5 : -5) };
+      transformRef.current = applySnap({ ...t, rotation: t.rotation + (e.deltaY > 0 ? 5 : -5) });
     } else {
       const factor = e.deltaY > 0 ? 0.95 : 1.05;
-      transformRef.current = { ...t, scale: clamp(t.scale * factor, 0.2, 3) };
+      transformRef.current = applySnap({ ...t, scale: clamp(t.scale * factor, 0.2, 3) });
     }
     requestRender();
   };
