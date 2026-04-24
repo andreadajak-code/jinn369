@@ -54,8 +54,8 @@ const AdminCredits = () => {
     <div className="space-y-8">
       {/* PACKS */}
       <section>
-        <div className="flex justify-between items-center mb-3">
-          <h3 className="font-display text-lg">One-time credit packs</h3>
+        <div className="flex flex-wrap justify-between items-center gap-2 mb-3">
+          <h3 className="font-display text-base sm:text-lg">One-time credit packs</h3>
           <Button size="sm" variant="jinn" onClick={() => setEditingPack({ slug: "", name: "", description: "", credits: 0, price_cents: 0, currency: "EUR", sort_order: 0, is_visible: true, badge: "" })}>
             <Plus className="w-4 h-4 mr-1" /> New pack
           </Button>
@@ -77,8 +77,8 @@ const AdminCredits = () => {
 
       {/* PLANS */}
       <section>
-        <div className="flex justify-between items-center mb-3">
-          <h3 className="font-display text-lg">Subscription plans</h3>
+        <div className="flex flex-wrap justify-between items-center gap-2 mb-3">
+          <h3 className="font-display text-base sm:text-lg">Subscription plans</h3>
           <Button size="sm" variant="jinn" onClick={() => setEditingPlan({ slug: "", name: "", description: "", monthly_credits: 0, price_cents: 0, currency: "EUR", sort_order: 0, is_visible: true, badge: "", features: [] })}>
             <Plus className="w-4 h-4 mr-1" /> New plan
           </Button>
@@ -100,11 +100,11 @@ const AdminCredits = () => {
 
       {/* PACK editor */}
       <Dialog open={!!editingPack} onOpenChange={(o) => !o && setEditingPack(null)}>
-        <DialogContent>
+        <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto w-[calc(100vw-1.5rem)]">
           <DialogHeader><DialogTitle>{editingPack?.id ? "Edit" : "New"} pack</DialogTitle></DialogHeader>
           {editingPack && (
             <div className="space-y-3">
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div><Label>Name</Label><Input value={editingPack.name} onChange={e => setEditingPack({ ...editingPack, name: e.target.value })} /></div>
                 <div><Label>Slug</Label><Input value={editingPack.slug} onChange={e => setEditingPack({ ...editingPack, slug: e.target.value })} /></div>
               </div>
@@ -133,11 +133,11 @@ const AdminCredits = () => {
 
       {/* PLAN editor */}
       <Dialog open={!!editingPlan} onOpenChange={(o) => !o && setEditingPlan(null)}>
-        <DialogContent className="max-w-xl">
+        <DialogContent className="max-w-xl max-h-[90vh] overflow-y-auto w-[calc(100vw-1.5rem)]">
           <DialogHeader><DialogTitle>{editingPlan?.id ? "Edit" : "New"} plan</DialogTitle></DialogHeader>
           {editingPlan && (
             <div className="space-y-3">
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div><Label>Name</Label><Input value={editingPlan.name} onChange={e => setEditingPlan({ ...editingPlan, name: e.target.value })} /></div>
                 <div><Label>Slug</Label><Input value={editingPlan.slug} onChange={e => setEditingPlan({ ...editingPlan, slug: e.target.value })} /></div>
               </div>

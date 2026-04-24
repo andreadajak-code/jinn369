@@ -174,3 +174,7 @@
   0%, 100% { transform: scale(1); opacity: 0.85; }
   50% { transform: scale(1.4); opacity: 1; }
 }
+
+/* Hide scrollbars on horizontal tab strips while keeping scroll */
+.no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; }
