@@ -34,19 +34,8 @@ const Header = () => {
     >
       <div className="container mx-auto px-4">
         <div className="relative flex items-center justify-between h-20">
-          <nav className="hidden md:flex items-center gap-8">
-            {navLinks.map((link) => (
-              <Link
-                key={link.name}
-                to={link.href}
-                className={`font-display text-sm uppercase tracking-widest transition-colors duration-300 ${
-                  location.pathname === link.href ? "text-foreground" : "text-muted-foreground hover:text-foreground"
-                }`}
-              >
-                {link.name}
-              </Link>
-            ))}
-          </nav>
+          {/* Left slot — reserved for the Shop page back button (rendered via portal target) */}
+          <div id="header-left-slot" className="flex items-center min-w-[48px]" />
 
           <Link to="/" className="absolute left-1/2 -translate-x-1/2" aria-label="Jinn home">
             <motion.img
@@ -58,7 +47,21 @@ const Header = () => {
             />
           </Link>
 
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-6">
+            <nav className="hidden md:flex items-center gap-8">
+              {navLinks.map((link) => (
+                <Link
+                  key={link.name}
+                  to={link.href}
+                  className={`font-display text-sm uppercase tracking-widest transition-colors duration-300 ${
+                    location.pathname === link.href ? "text-foreground" : "text-muted-foreground hover:text-foreground"
+                  }`}
+                >
+                  {link.name}
+                </Link>
+              ))}
+            </nav>
+
             <button
               onClick={() => setIsOpen(true)}
               className="relative p-2 text-muted-foreground hover:text-foreground transition-colors"
