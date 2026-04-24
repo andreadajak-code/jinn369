@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { Search, Plus, Minus, Shield, ShieldOff } from "lucide-react";
+import { Search, Shield, ShieldOff, Plus, Minus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
@@ -53,13 +53,54 @@ const AdminUsers = () => {
   return (
     <div className="space-y-4">
       <div className="flex gap-3">
-        <div className="relative flex-1 max-w-sm">
+        <div className="relative flex-1 sm:max-w-sm">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
           <Input value={q} onChange={e => setQ(e.target.value)} placeholder="Search by email or name…" className="pl-10" />
         </div>
       </div>
 
-      <div className="glass-card rounded-2xl overflow-hidden">
+      {/* Mobile: stacked cards */}
+      <div className="space-y-2 sm:hidden">
+        {filtered.map(u => {
+          const isAdmin = u.roles.includes("admin");
+          return (
+            <div key={u.id} className="glass-card rounded-2xl p-3">
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0 flex-1">
+                  <div className="font-medium truncate">{u.full_name || "—"}</div>
+                  <div className="text-xs text-muted-foreground truncate">{u.email}</div>
+                </div>
+                <div className="text-right shrink-0">
+                  <div className="font-display tabular-nums text-base">{u.balance.toLocaleString()}</div>
+                  <div className="text-[10px] uppercase tracking-wider text-muted-foreground">credits</div>
+                </div>
+              </div>
+              <div className="flex items-center justify-between mt-2 pt-2 border-t border-border/30">
+                <div className="flex gap-1 flex-wrap">
+                  <span className="text-[10px] px-2 py-0.5 rounded-full bg-secondary">
+                    {u.plan_name ?? "free"}
+                  </span>
+                  {u.roles.map(r => (
+                    <span key={r} className={`text-[10px] px-2 py-0.5 rounded-full ${r === "admin" ? "bg-jinn-violet/20 text-primary" : "bg-secondary"}`}>{r}</span>
+                  ))}
+                </div>
+                <div className="flex gap-1">
+                  <Button size="sm" variant="ghost" className="h-9 w-9 p-0" onClick={() => adjustCredits(u.id)} disabled={adjusting === u.id} title="Adjust credits">
+                    <Plus className="w-4 h-4" />
+                  </Button>
+                  <Button size="sm" variant="ghost" className="h-9 w-9 p-0" onClick={() => toggleAdmin(u.id, isAdmin)} title={isAdmin ? "Remove admin" : "Grant admin"}>
+                    {isAdmin ? <ShieldOff className="w-4 h-4" /> : <Shield className="w-4 h-4" />}
+                  </Button>
+                </div>
+              </div>
+            </div>
+          );
+        })}
+        {filtered.length === 0 && <p className="p-6 text-center text-muted-foreground text-sm">No users found.</p>}
+      </div>
+
+      {/* Desktop: table */}
+      <div className="hidden sm:block glass-card rounded-2xl overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead className="bg-card/60 text-xs uppercase tracking-wider text-muted-foreground">
@@ -93,7 +134,7 @@ const AdminUsers = () => {
                     </td>
                     <td className="p-3 text-right whitespace-nowrap">
                       <Button size="sm" variant="ghost" onClick={() => adjustCredits(u.id)} disabled={adjusting === u.id} title="Adjust credits">
-                        <Sparkles2 />
+                        <Plus className="w-4 h-4" />
                       </Button>
                       <Button size="sm" variant="ghost" onClick={() => toggleAdmin(u.id, isAdmin)} title={isAdmin ? "Remove admin" : "Grant admin"}>
                         {isAdmin ? <ShieldOff className="w-4 h-4" /> : <Shield className="w-4 h-4" />}
@@ -110,9 +151,5 @@ const AdminUsers = () => {
     </div>
   );
 };
-
-const Sparkles2 = () => (
-  <svg viewBox="0 0 24 24" className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 3v18M3 12h18"/></svg>
-);
 
 export default AdminUsers;
