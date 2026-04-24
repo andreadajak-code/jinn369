@@ -202,8 +202,39 @@ Deno.serve(async (req) => {
     const result = await openaiRes.json();
     const item = result?.data?.[0];
     const b64: string | undefined = item?.b64_json;
-    const url: string | undefined = item?.url;
-    const imageUrl = b64 ? `data:image/png;base64,${b64}` : url ?? null;
+    const remoteUrl: string | undefined = item?.url;
+
+    // Always upload to storage so we have a stable URL we can show in the dashboard
+    let storagePath: string | null = null;
+    let publicImageUrl: string | null = null;
+    let imageBytes: Uint8Array | null = null;
+
+    if (b64) {
+      const bin = atob(b64);
+      imageBytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) imageBytes[i] = bin.charCodeAt(i);
+    } else if (remoteUrl) {
+      const r = await fetch(remoteUrl);
+      if (r.ok) imageBytes = new Uint8Array(await r.arrayBuffer());
+    }
+
+    if (imageBytes) {
+      const folder = userId ?? `guest/${guestHash ?? "anon"}`;
+      storagePath = `${folder}/${crypto.randomUUID()}.png`;
+      const { error: upErr } = await adminClient.storage
+        .from("generations")
+        .upload(storagePath, imageBytes, { contentType: "image/png", upsert: false });
+      if (upErr) {
+        console.error("storage upload error:", upErr);
+        storagePath = null;
+      } else {
+        const { data: pub } = adminClient.storage.from("generations").getPublicUrl(storagePath);
+        publicImageUrl = pub.publicUrl;
+      }
+    }
+
+    // Always return a usable URL to the client (data URL fallback)
+    const imageUrl = publicImageUrl ?? (b64 ? `data:image/png;base64,${b64}` : remoteUrl ?? null);
 
     if (!imageUrl) {
       if (userId) await adminClient.rpc("grant_credits", { _user_id: userId, _amount: cost, _reason: "refund:no_image", _metadata: {} });
@@ -228,6 +259,8 @@ Deno.serve(async (req) => {
     await adminClient.from("generations").insert({
       user_id: userId, guest_hash: guestHash, model, style: styleKey, prompt: prompt.trim(),
       credits_cost: userId ? cost : 0, success: true,
+      image_url: publicImageUrl,
+      storage_path: storagePath,
     });
 
     // Read fresh balance for response

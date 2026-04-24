@@ -285,8 +285,10 @@ export type Database = {
           error: string | null
           guest_hash: string | null
           id: string
+          image_url: string | null
           model: string
           prompt: string | null
+          storage_path: string | null
           style: string | null
           success: boolean
           user_id: string | null
@@ -297,8 +299,10 @@ export type Database = {
           error?: string | null
           guest_hash?: string | null
           id?: string
+          image_url?: string | null
           model: string
           prompt?: string | null
+          storage_path?: string | null
           style?: string | null
           success?: boolean
           user_id?: string | null
@@ -309,8 +313,10 @@ export type Database = {
           error?: string | null
           guest_hash?: string | null
           id?: string
+          image_url?: string | null
           model?: string
           prompt?: string | null
+          storage_path?: string | null
           style?: string | null
           success?: boolean
           user_id?: string | null
@@ -618,6 +624,24 @@ export type Database = {
       admin_adjust_credits: {
         Args: { _delta: number; _reason: string; _user_id: string }
         Returns: undefined
+      }
+      admin_list_generations: {
+        Args: { _limit?: number; _offset?: number }
+        Returns: {
+          created_at: string
+          credits_cost: number
+          error: string
+          guest_hash: string
+          id: string
+          image_url: string
+          model: string
+          prompt: string
+          storage_path: string
+          style: string
+          success: boolean
+          user_email: string
+          user_id: string
+        }[]
       }
       admin_list_users: {
         Args: never
