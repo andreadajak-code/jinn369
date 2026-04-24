@@ -210,20 +210,19 @@ Deno.serve(async (req) => {
       return jsonResponse({ error: "Image generation: no image returned" }, 502);
     }
 
-    // Track guest usage
+    // Track guest usage (read-modify-write)
     if (guestHash) {
+      const { data: existing } = await adminClient
+        .from("guest_usage")
+        .select("generations_used")
+        .eq("identifier_hash", guestHash)
+        .maybeSingle();
+      const nextCount = (existing?.generations_used ?? 0) + 1;
       await adminClient.from("guest_usage").upsert({
         identifier_hash: guestHash,
-        generations_used: 1,
+        generations_used: nextCount,
         last_seen_at: new Date().toISOString(),
       }, { onConflict: "identifier_hash" });
-      // Increment if existed
-      await adminClient.rpc("exec_sql", {}).then(() => {}).catch(() => {});
-      // Simpler: do an update using filter
-      await adminClient
-        .from("guest_usage")
-        .update({ generations_used: ((await adminClient.from("guest_usage").select("generations_used").eq("identifier_hash", guestHash).single()).data?.generations_used ?? 1), last_seen_at: new Date().toISOString() })
-        .eq("identifier_hash", guestHash);
     }
 
     await adminClient.from("generations").insert({
