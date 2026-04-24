@@ -21,10 +21,10 @@ interface ProductDef {
 }
 
 const PRODUCTS: ProductDef[] = [
-  { id: "bottle", url: "/models/bottle-webshop.glb", scale: 10.0, yOffset: 0.2, xPos: -4.2, fromLeft: true, color: "#ffffff", mobileXPos: -1.8, mobileYOffset: -2.2, mobileScale: 7.5 },
-  { id: "tshirt", url: "/models/tshirt_webshop.glb", scale: 4.5, yOffset: -1.0, xPos: -1.4, fromLeft: true, color: "#ec4899", mobileXPos: -1.8, mobileYOffset: 0.8, mobileScale: 3.2 },
-  { id: "hoodie", url: "/models/hoodie-webshop.glb", scale: 4.2, yOffset: -1.0, xPos: 1.4, fromLeft: false, color: "#22d3ee", mobileXPos: 1.5, mobileYOffset: -1.8, mobileScale: 3.0 },
-  { id: "cap", url: "/models/cap_webshop.glb", scale: 1.0, yOffset: 0.8, xPos: 4.2, fromLeft: false, color: "#231f20", mobileXPos: 2.2, mobileYOffset: 2.0, mobileScale: 0.8 },
+  { id: "bottle", url: "/models/bottle-webshop.glb", scale: 10.0, yOffset: 0.2, xPos: -3.0, fromLeft: true, color: "#ffffff", mobileXPos: -1.3, mobileYOffset: -2.2, mobileScale: 7.5 },
+  { id: "tshirt", url: "/models/tshirt_webshop.glb", scale: 4.5, yOffset: -1.0, xPos: -1.0, fromLeft: true, color: "#ec4899", mobileXPos: -1.3, mobileYOffset: 0.8, mobileScale: 3.2 },
+  { id: "hoodie", url: "/models/hoodie-webshop.glb", scale: 4.2, yOffset: -1.0, xPos: 1.0, fromLeft: false, color: "#22d3ee", mobileXPos: 1.1, mobileYOffset: -1.8, mobileScale: 3.0 },
+  { id: "cap", url: "/models/cap_webshop.glb", scale: 1.0, yOffset: 0.8, xPos: 3.0, fromLeft: false, color: "#231f20", mobileXPos: 1.6, mobileYOffset: 2.0, mobileScale: 0.8 },
 ];
 
 const SPIN_REVOLUTIONS = 3;
