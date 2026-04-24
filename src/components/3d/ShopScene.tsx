@@ -1488,7 +1488,7 @@ export const ShopScene = ({
                                     <ProductModel
                                         key="tshirt" modelUrl="/models/tshirt_webshop.glb"
                                         position={pos} scale={scale}
-                                        label="Manifest Tee" price={productData.tshirt?.price || 35}
+                                        label={productData.tshirt?.name || "T-shirt"} price={productData.tshirt?.price || 35}
                                         onClick={() => onSelectProduct('tshirt')}
                                         enableDesignCycle={true} enableColorCycle={true}
                                         cycleDesignsFront={tshirtCleanFront}
