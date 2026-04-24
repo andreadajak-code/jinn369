@@ -88,7 +88,7 @@ const AdminProducts = () => {
               <ProductPreview3D slug={p.slug} name={p.name} color={p.colors?.[0]} />
             </div>
             <div className="font-display font-bold">{p.name}</div>
-            <div className="text-xs text-muted-foreground mb-2">€{Number(p.price).toFixed(2)} · {p.collection}</div>
+            <div className="text-xs text-muted-foreground mb-2">€{Number(p.price).toFixed(2)}</div>
             <div className="flex gap-1">
               <Button size="sm" variant="ghost" onClick={() => openEdit(p)}><Edit className="w-4 h-4" /></Button>
               <Button size="sm" variant="ghost" onClick={() => toggleVisible(p)}>{p.is_visible ? <Eye className="w-4 h-4" /> : <EyeOff className="w-4 h-4" />}</Button>
@@ -118,8 +118,7 @@ const AdminProducts = () => {
                 <div><Label>Sizes (comma-separated)</Label><Input value={(editing as any).sizesInput ?? ""} onChange={e => setEditing({ ...editing, sizesInput: e.target.value } as any)} /></div>
                 <div><Label>Colors (comma-separated)</Label><Input value={(editing as any).colorsInput ?? ""} onChange={e => setEditing({ ...editing, colorsInput: e.target.value } as any)} /></div>
               </div>
-              <div className="grid grid-cols-3 gap-3">
-                <div><Label>Collection</Label><Input value={editing.collection ?? ""} onChange={e => setEditing({ ...editing, collection: e.target.value })} /></div>
+              <div className="grid grid-cols-2 gap-3">
                 <div><Label>Badge</Label><Input value={editing.badge ?? ""} onChange={e => setEditing({ ...editing, badge: e.target.value })} /></div>
                 <div><Label>Stock status</Label><Input value={editing.stock_status ?? "instock"} onChange={e => setEditing({ ...editing, stock_status: e.target.value })} /></div>
               </div>
