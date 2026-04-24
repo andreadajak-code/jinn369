@@ -6,11 +6,11 @@ import * as THREE from "three";
 const MysticalEnergy = () => (
   <group position={[0, -1, 0]}>
     <Clouds material={THREE.MeshBasicMaterial}>
-      <Cloud position={[-4, 0, -1]} opacity={0.18} speed={0.4} bounds={[6, 1.2, 1]} segments={18} color="#a855f7" />
-      <Cloud position={[4, 0.2, -2]} opacity={0.15} speed={0.35} bounds={[7, 1.4, 1]} segments={18} color="#c084fc" />
-      <Cloud position={[0, -0.3, -1.5]} opacity={0.12} speed={0.3} bounds={[8, 1, 1]} segments={15} color="#60a5fa" />
-      <Cloud position={[-2, 0.5, -3]} opacity={0.1} speed={0.25} bounds={[5, 1.2, 1]} segments={12} color="#93c5fd" />
-      <Cloud position={[2, 0, -2.5]} opacity={0.08} speed={0.2} bounds={[9, 1.8, 1]} segments={20} color="#ffffff" />
+      <Cloud position={[-4, 0, -1]} opacity={0.28} speed={0.4} bounds={[6, 1.2, 1]} segments={18} color="#0a1838" />
+      <Cloud position={[4, 0.2, -2]} opacity={0.25} speed={0.35} bounds={[7, 1.4, 1]} segments={18} color="#0e1f4a" />
+      <Cloud position={[0, -0.3, -1.5]} opacity={0.22} speed={0.3} bounds={[8, 1, 1]} segments={15} color="#1e3a8a" />
+      <Cloud position={[-2, 0.5, -3]} opacity={0.18} speed={0.25} bounds={[5, 1.2, 1]} segments={12} color="#1d4ed8" />
+      <Cloud position={[2, 0, -2.5]} opacity={0.15} speed={0.2} bounds={[9, 1.8, 1]} segments={20} color="#0c1e3d" />
     </Clouds>
   </group>
 );
