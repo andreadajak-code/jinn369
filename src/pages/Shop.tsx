@@ -450,18 +450,70 @@ const Shop = () => {
                           onSelectHistory={(url) => setDesign(url)}
                           downloadName={`${product.id}-design.png`}
                         />
+                  </div>
+                )}
+
+                {/* Size + Quantity + Add to Cart + Description — flow below the prompt card so canvas pushes them down */}
+                <div className="w-full max-w-2xl mx-auto space-y-4 mt-2">
+                  {product.sizes.length > 1 && (
+                    <div className="flex flex-col gap-2">
+                      <label className="text-xs font-display uppercase tracking-widest text-muted-foreground px-1 text-center">Size</label>
+                      <div className="flex justify-between items-center gap-2 bg-background/40 backdrop-blur-sm border border-border/50 rounded-lg px-2 py-1.5">
+                        {product.sizes.map((s) => (
+                          <button
+                            key={s}
+                            onClick={() => setSize(s)}
+                            className={`min-w-[40px] h-10 px-2 rounded-md font-display text-xs transition-all ${
+                              size === s
+                                ? "bg-gradient-to-r from-primary to-primary/70 text-primary-foreground shadow-glow-violet"
+                                : "text-muted-foreground hover:text-foreground hover:bg-primary/10"
+                            }`}
+                          >
+                            {s}
+                          </button>
+                        ))}
                       </div>
-                    )}
+                    </div>
+                  )}
+
+                  <div className="flex flex-col sm:flex-row items-stretch gap-4">
+                    <div className="flex items-center justify-between bg-background/40 backdrop-blur-sm border border-border/50 rounded-lg p-1.5 h-[52px] w-full sm:w-[160px] shrink-0">
+                      <button
+                        onClick={() => setQuantity(Math.max(1, quantity - 1))}
+                        className="w-10 h-full flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors"
+                      >
+                        <Minus className="w-4 h-4" />
+                      </button>
+                      <span className="flex-1 text-center font-display text-lg">{quantity}</span>
+                      <button
+                        onClick={() => setQuantity(quantity + 1)}
+                        className="w-10 h-full flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors"
+                      >
+                        <Plus className="w-4 h-4" />
+                      </button>
+                    </div>
+
+                    <Button variant="jinn" size="lg" className="flex-1 h-[52px] text-base" onClick={handleAddToCart}>
+                      <ShoppingBag className="w-5 h-5" />
+                      Add to Cart
+                      <span className="mx-2 opacity-50">|</span>
+                      <span className="tabular-nums">€{(product.price * quantity).toFixed(2)}</span>
+                    </Button>
+                  </div>
+
+                  <div className="glass-card rounded-2xl p-6 md:p-8">
+                    <h2 className="font-display text-2xl font-bold mb-3">{product.name}</h2>
+                    <p className="text-muted-foreground leading-relaxed">{product.description}</p>
                   </div>
                 </div>
-              </motion.div>
-            )}
-          </AnimatePresence>
-        </section>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
 
-        {/* Showcase: tagline + product info section */}
+        {/* Showcase tagline — only when not customizing */}
         <AnimatePresence mode="wait">
-          {!isCustomizing ? (
+          {!isCustomizing && (
             <motion.section
               key="showcase-info"
               initial={{ opacity: 0 }}
@@ -473,68 +525,7 @@ const Shop = () => {
                 Pick a product.
               </p>
             </motion.section>
-          ) : !isFullscreen ? (
-            <motion.section
-              key="customizer-info"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              className="container mx-auto px-4 pt-[490px] sm:pt-[410px] pb-12 md:pb-16 relative"
-            >
-              <div className="max-w-4xl mx-auto space-y-8">
-                {product.sizes.length > 1 && (
-                  <div className="flex flex-col gap-2 max-w-md mx-auto">
-                    <label className="text-xs font-display uppercase tracking-widest text-muted-foreground px-1 text-center">Size</label>
-                    <div className="flex justify-between items-center gap-2 bg-background/40 backdrop-blur-sm border border-border/50 rounded-lg px-2 py-1.5">
-                      {product.sizes.map((s) => (
-                        <button
-                          key={s}
-                          onClick={() => setSize(s)}
-                          className={`min-w-[40px] h-10 px-2 rounded-md font-display text-xs transition-all ${
-                            size === s
-                              ? "bg-gradient-to-r from-primary to-primary/70 text-primary-foreground shadow-glow-violet"
-                              : "text-muted-foreground hover:text-foreground hover:bg-primary/10"
-                          }`}
-                        >
-                          {s}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                )}
-
-                <div className="flex flex-col sm:flex-row items-stretch gap-4">
-                  <div className="flex items-center justify-between bg-background/40 backdrop-blur-sm border border-border/50 rounded-lg p-1.5 h-[52px] w-full sm:w-[160px] shrink-0">
-                    <button
-                      onClick={() => setQuantity(Math.max(1, quantity - 1))}
-                      className="w-10 h-full flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors"
-                    >
-                      <Minus className="w-4 h-4" />
-                    </button>
-                    <span className="flex-1 text-center font-display text-lg">{quantity}</span>
-                    <button
-                      onClick={() => setQuantity(quantity + 1)}
-                      className="w-10 h-full flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors"
-                    >
-                      <Plus className="w-4 h-4" />
-                    </button>
-                  </div>
-
-                  <Button variant="jinn" size="lg" className="flex-1 h-[52px] text-base" onClick={handleAddToCart}>
-                    <ShoppingBag className="w-5 h-5" />
-                    Add to Cart
-                    <span className="mx-2 opacity-50">|</span>
-                    <span className="tabular-nums">€{(product.price * quantity).toFixed(2)}</span>
-                  </Button>
-                </div>
-
-                <div className="glass-card rounded-2xl p-6 md:p-8">
-                  <h2 className="font-display text-2xl font-bold mb-3">{product.name}</h2>
-                  <p className="text-muted-foreground leading-relaxed">{product.description}</p>
-                </div>
-              </div>
-            </motion.section>
-          ) : null}
+          )}
         </AnimatePresence>
 
       </main>
