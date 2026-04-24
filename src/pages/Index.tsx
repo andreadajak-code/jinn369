@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
-import MysticalBackground from "@/components/3d/MysticalBackground";
+
 import Hero3DCarousel from "@/components/3d/Hero3DCarousel";
 import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
