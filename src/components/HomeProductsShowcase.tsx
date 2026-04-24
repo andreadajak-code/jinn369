@@ -121,8 +121,13 @@ const SpinningProduct = ({ product, isMobile }: { product: ProductDef; isMobile:
 };
 
 const HomeScene = ({ scrollProgress }: { scrollProgress: number }) => {
-  const { viewport } = useThree();
+  const { viewport, camera } = useThree();
   const isMobile = viewport.width < 8;
+  const isTablet = !isMobile && viewport.width < 14;
+  React.useEffect(() => {
+    camera.position.z = isTablet ? 16 : 12;
+    camera.updateProjectionMatrix();
+  }, [camera, isTablet]);
   return (
     <ScrollContext.Provider value={{ progress: scrollProgress }}>
       <ambientLight intensity={0.9} />
