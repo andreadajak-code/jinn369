@@ -106,6 +106,7 @@ interface ProductModelProps {
     onDesignsUpdate?: (designs: { front: string; back: string }) => void;
     designReplacements?: Record<string, string>;
     designVariantMap?: Record<string, { url: string; lightUrl?: string; darkColors?: string[]; lightColors?: string[] }>;
+    designSourceKey?: string | null;
 }
 
 const ProductModel = ({
@@ -124,7 +125,8 @@ const ProductModel = ({
     swipeDirection = 'down', swipeAxis = 'y',
     allowedCycleColors, productId,
     activeColorsRef, onDesignsUpdate,
-    designReplacements, designVariantMap
+    designReplacements, designVariantMap,
+    designSourceKey,
 }: ProductModelProps & { isLoaded?: boolean; onLoadComplete?: () => void }) => {
     const groupRef = useRef<THREE.Group>(null);
     const [hovered, setHovered] = useState(false);
