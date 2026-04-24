@@ -406,7 +406,126 @@ const Shop = () => {
                       }}
                     />
 
-                {/* Description */}
+                    <div className="flex flex-col sm:flex-row sm:items-center gap-1.5 mt-2 px-1">
+                      <span className="text-[10px] uppercase tracking-wider text-muted-foreground sm:mr-1">Style:</span>
+                      <div className="flex flex-wrap gap-1.5">
+                        {STYLES.map((s) => {
+                          const active = style === s.id;
+                          return (
+                            <button
+                              key={s.id}
+                              type="button"
+                              onClick={() => setStyle(s.id)}
+                              disabled={generating}
+                              className={`text-[10px] px-2.5 py-1 rounded-full border transition-colors disabled:opacity-50 uppercase tracking-wider ${
+                                active
+                                  ? "border-primary/80 bg-primary/15 text-foreground"
+                                  : "border-border/40 text-muted-foreground hover:text-foreground hover:border-primary/60"
+                              }`}
+                            >
+                              {s.label}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    {/* Touch-driven design canvas — appears once a design exists */}
+                    {(design || designHistory.length > 0) && (
+                      <div className="mt-3 pt-3 border-t border-primary/15">
+                        <DesignCanvas
+                          image={design}
+                          aspect={1}
+                          onComposite={setComposited}
+                          onClearDesign={() => setDesign(null)}
+                          onUploadDesign={(url) => {
+                            setDesign(url);
+                            setDesignHistory((h) => (h.includes(url) ? h : [...h, url]));
+                            toast.success("Design uploaded");
+                          }}
+                          history={designHistory}
+                          activeHistory={design}
+                          onSelectHistory={(url) => setDesign(url)}
+                          downloadName={`${product.id}-design.png`}
+                        />
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </section>
+
+        {/* Showcase: tagline + product info section */}
+        <AnimatePresence mode="wait">
+          {!isCustomizing ? (
+            <motion.section
+              key="showcase-info"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              className="container mx-auto px-4 py-16 text-center"
+            >
+              <p className="text-muted-foreground max-w-xl mx-auto">
+                Pick a product.
+              </p>
+            </motion.section>
+          ) : !isFullscreen ? (
+            <motion.section
+              key="customizer-info"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              className="container mx-auto px-4 pt-[490px] sm:pt-[410px] pb-12 md:pb-16 relative"
+            >
+              <div className="max-w-4xl mx-auto space-y-8">
+                {product.sizes.length > 1 && (
+                  <div className="flex flex-col gap-2 max-w-md mx-auto">
+                    <label className="text-xs font-display uppercase tracking-widest text-muted-foreground px-1 text-center">Size</label>
+                    <div className="flex justify-between items-center gap-2 bg-background/40 backdrop-blur-sm border border-border/50 rounded-lg px-2 py-1.5">
+                      {product.sizes.map((s) => (
+                        <button
+                          key={s}
+                          onClick={() => setSize(s)}
+                          className={`min-w-[40px] h-10 px-2 rounded-md font-display text-xs transition-all ${
+                            size === s
+                              ? "bg-gradient-to-r from-primary to-primary/70 text-primary-foreground shadow-glow-violet"
+                              : "text-muted-foreground hover:text-foreground hover:bg-primary/10"
+                          }`}
+                        >
+                          {s}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                <div className="flex flex-col sm:flex-row items-stretch gap-4">
+                  <div className="flex items-center justify-between bg-background/40 backdrop-blur-sm border border-border/50 rounded-lg p-1.5 h-[52px] w-full sm:w-[160px] shrink-0">
+                    <button
+                      onClick={() => setQuantity(Math.max(1, quantity - 1))}
+                      className="w-10 h-full flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors"
+                    >
+                      <Minus className="w-4 h-4" />
+                    </button>
+                    <span className="flex-1 text-center font-display text-lg">{quantity}</span>
+                    <button
+                      onClick={() => setQuantity(quantity + 1)}
+                      className="w-10 h-full flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors"
+                    >
+                      <Plus className="w-4 h-4" />
+                    </button>
+                  </div>
+
+                  <Button variant="jinn" size="lg" className="flex-1 h-[52px] text-base" onClick={handleAddToCart}>
+                    <ShoppingBag className="w-5 h-5" />
+                    Add to Cart
+                    <span className="mx-2 opacity-50">|</span>
+                    <span className="tabular-nums">€{(product.price * quantity).toFixed(2)}</span>
+                  </Button>
+                </div>
+
                 <div className="glass-card rounded-2xl p-6 md:p-8">
                   <h2 className="font-display text-2xl font-bold mb-3">{product.name}</h2>
                   <p className="text-muted-foreground leading-relaxed">{product.description}</p>
@@ -415,6 +534,7 @@ const Shop = () => {
             </motion.section>
           ) : null}
         </AnimatePresence>
+
       </main>
       {!isFullscreen && <Footer />}
     </div>
