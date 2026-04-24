@@ -4,7 +4,7 @@ const corsHeaders = {
     "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
 };
 
-const TRANSPARENT_RULE = `CRITICAL: The background MUST be FULLY TRANSPARENT (alpha = 0). Do NOT render any background color, sky, gradient, paper, frame, shadow plate, or scene behind the subject. Only the subject itself should have visible pixels — every pixel outside the subject must be transparent. Output as a PNG with a true alpha channel, with clean anti-aliased edges and no white or colored halo around the subject.`;
+const TRANSPARENT_RULE = `CRITICAL BACKGROUND RULE: Place the subject on a PURE SOLID WHITE background (#FFFFFF). The background must be a single, completely flat, uniform white — no gradients, no textures, no patterns, no checkered/checkerboard pattern, no shadows, no scenery, no frame, no paper texture, no off-white tints. The subject must be fully contained within the image with clean, well-defined edges and clear separation from the white background so it can be isolated cleanly. Do NOT depict transparency or alpha visualizations.`;
 
 const STYLE_TEMPLATES: Record<string, string> = {
   inkpunk: `Create a high-resolution, print-ready illustration of {user_prompt} in a square aspect ratio. Use aggressive ink-driven styling with bold vector outlines (4–6px), high-contrast brush strokes, splatter textures, and controlled chaos composition. Combine sharp ink linework with selective neon accents applied sparingly to key focal areas.
