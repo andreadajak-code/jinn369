@@ -551,7 +551,7 @@ const HomeProductsShowcase = () => {
   const stepIndex = progress < STEP1_END + 0.02 ? 1 : progress < STEP2_END + 0.02 ? 2 : 3;
 
   return (
-    <section ref={sectionRef} className="relative" style={{ height: "450vh" }}>
+    <section ref={sectionRef} className="relative" style={{ height: "350vh" }}>
       <div className="sticky top-0 h-screen w-full overflow-hidden">
         {/* Heading — swaps from "The Collection" to "Three wishes" */}
         <div className="absolute top-0 left-0 right-0 z-20 pt-20 md:pt-24 px-5 md:px-12 text-center pointer-events-none">
