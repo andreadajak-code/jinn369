@@ -364,7 +364,25 @@ const DesignCanvas = forwardRef<DesignCanvasHandle, DesignCanvasProps>(function 
     }
   };
 
-  const download = () => {
+  const download = async () => {
+    // When toggled to original (with background), download that raw image directly
+    if (showOriginal && hasOriginal && originalImage) {
+      try {
+        const res = await fetch(originalImage);
+        const blob = await res.blob();
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = downloadName.replace(/\.png$/i, "-original.png");
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        return;
+      } catch {
+        /* fall through to canvas download */
+      }
+    }
     const canvas = offscreenRef.current;
     if (!canvas) return;
     canvas.toBlob((blob) => {
