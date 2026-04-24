@@ -311,8 +311,8 @@ const Shop = () => {
                           }
                         }}
                         placeholder="A celestial wolf howling at twin moons..."
-                        rows={1}
-                        className="min-h-[44px] max-h-[88px] resize-none bg-background/40 border-border/40 text-sm flex-1"
+                        rows={2}
+                        className="min-h-[64px] max-h-[120px] resize-none bg-background/40 border-border/40 text-sm flex-1"
                         disabled={generating}
                       />
                       <Button
