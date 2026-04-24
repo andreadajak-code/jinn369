@@ -113,6 +113,7 @@ const Shop = () => {
       if (data?.error) throw new Error(data.error);
       if (!data?.imageUrl) throw new Error("No image returned");
       setDesign(data.imageUrl);
+      setDesignHistory((h) => (h.includes(data.imageUrl) ? h : [...h, data.imageUrl]));
       toast.success("Design summoned ✨");
     } catch (e: any) {
       const msg = e?.message || "Failed to generate";
