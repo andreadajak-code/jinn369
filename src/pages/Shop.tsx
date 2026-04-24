@@ -163,7 +163,7 @@ const Shop = () => {
                 exit={{ opacity: 0 }}
                 className="absolute inset-0 z-20 pointer-events-none container mx-auto px-4 sm:px-6 md:px-8"
               >
-                <div className="relative w-full h-full flex flex-col justify-between pt-6 sm:pt-10 md:pt-16 pb-56">
+                <div className="relative w-full h-full flex flex-col justify-between pt-24 sm:pt-10 md:pt-16 pb-56">
                   <div className="flex justify-between items-start w-full gap-2">
                     <motion.h1
                       key={`title-${selected}`}
@@ -213,7 +213,7 @@ const Shop = () => {
                 initial={{ opacity: 0, y: 30 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: 30 }}
-                className="absolute bottom-4 left-0 right-0 z-40 flex flex-col items-center justify-end pointer-events-none"
+                className="absolute bottom-4 left-0 right-0 z-40 flex flex-col items-center justify-end pointer-events-none translate-y-64 sm:translate-y-0"
               >
                 <div className="pointer-events-auto w-full max-w-3xl px-4 flex flex-col items-center gap-3">
                   {/* Color picker with Front/Back toggle (left) and Expand (right) */}
