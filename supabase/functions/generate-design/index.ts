@@ -4,7 +4,7 @@ const corsHeaders = {
     "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
 };
 
-const TRANSPARENT_RULE = `CRITICAL BACKGROUND RULE: Place the subject on a PURE SOLID WHITE background (#FFFFFF). The background must be a single, completely flat, uniform white — no gradients, no textures, no patterns, no checkered/checkerboard pattern, no shadows, no scenery, no frame, no paper texture, no off-white tints. The subject must be fully contained within the image with clean, well-defined edges and clear separation from the white background so it can be isolated cleanly. Do NOT depict transparency or alpha visualizations.`;
+const TRANSPARENT_RULE = `CRITICAL BACKGROUND RULE: The image MUST have a fully transparent background (alpha channel). Do NOT render any background, scenery, frame, paper texture, gradient, solid color fill, or checkerboard/checkered transparency-indicator pattern. Only the subject itself should be visible — every pixel outside the subject must be transparent. The subject must have clean, well-defined edges with crisp separation from the transparent background.`;
 
 const STYLE_TEMPLATES: Record<string, string> = {
   inkpunk: `Create a high-resolution, print-ready illustration of {user_prompt} in a square aspect ratio. Use aggressive ink-driven styling with bold vector outlines (4–6px), high-contrast brush strokes, splatter textures, and controlled chaos composition. Combine sharp ink linework with selective neon accents applied sparingly to key focal areas.
@@ -39,62 +39,8 @@ Incorporate comic-style shading, speech-bubble energy, and strong visual framing
 ${TRANSPARENT_RULE}`,
 };
 
-const FAL_SUBMIT_TEXT_TO_IMAGE = "https://queue.fal.run/openai/gpt-image-2";
-const FAL_SUBMIT_EDIT = "https://queue.fal.run/openai/gpt-image-2/edit";
-const FAL_SUBMIT_BIREFNET = "https://queue.fal.run/fal-ai/birefnet/v2";
-
-async function removeBackground(imageUrl: string, falKey: string): Promise<string | null> {
-  try {
-    const submit = await fetch(FAL_SUBMIT_BIREFNET, {
-      method: "POST",
-      headers: {
-        "Authorization": `Key ${falKey}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        image_url: imageUrl,
-        model: "Matting",
-        operating_resolution: "2048x2048",
-        output_format: "png",
-        output_mask: false,
-        refine_foreground: true,
-      }),
-    });
-    if (!submit.ok) {
-      console.error("birefnet submit failed:", submit.status, await submit.text());
-      return null;
-    }
-    const submitData = await submit.json();
-    const statusUrl: string | undefined = submitData?.status_url;
-    const responseUrl: string | undefined = submitData?.response_url;
-    if (!statusUrl || !responseUrl) return null;
-
-    const start = Date.now();
-    const TIMEOUT_MS = 45_000;
-    let attempt = 0;
-    while (Date.now() - start < TIMEOUT_MS) {
-      const delay = attempt < 8 ? 600 : 1200;
-      await new Promise((r) => setTimeout(r, delay));
-      attempt++;
-      const statusRes = await fetch(statusUrl, { headers: { "Authorization": `Key ${falKey}` } });
-      if (!statusRes.ok) continue;
-      const statusData = await statusRes.json();
-      if (statusData?.status === "COMPLETED") break;
-      if (statusData?.status === "FAILED" || statusData?.status === "ERROR") {
-        console.error("birefnet job failed:", statusData);
-        return null;
-      }
-    }
-
-    const resultRes = await fetch(responseUrl, { headers: { "Authorization": `Key ${falKey}` } });
-    if (!resultRes.ok) return null;
-    const result = await resultRes.json();
-    return (result?.image?.url as string | undefined) ?? null;
-  } catch (e) {
-    console.error("removeBackground error:", e);
-    return null;
-  }
-}
+const OPENAI_GENERATE_URL = "https://api.openai.com/v1/images/generations";
+const OPENAI_EDIT_URL = "https://api.openai.com/v1/images/edits";
 
 function detectContentPolicyError(text: string, status: number): string | null {
   const t = (text || "").toLowerCase();
@@ -122,6 +68,18 @@ function detectContentPolicyError(text: string, status: number): string | null {
   return null;
 }
 
+function dataUrlToBlob(dataUrl: string): { blob: Blob; filename: string } {
+  const m = dataUrl.match(/^data:(.+?);base64,(.+)$/);
+  if (!m) throw new Error("Invalid data URL");
+  const mime = m[1];
+  const b64 = m[2];
+  const bin = atob(b64);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  const ext = mime.includes("png") ? "png" : mime.includes("webp") ? "webp" : "jpg";
+  return { blob: new Blob([bytes], { type: mime }), filename: `reference.${ext}` };
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
@@ -137,7 +95,6 @@ Deno.serve(async (req) => {
       });
     }
 
-    // Validate optional reference image (data URL). fal accepts data URIs directly.
     let refDataUrl: string | null = null;
     if (referenceImage) {
       if (typeof referenceImage !== "string") {
@@ -162,9 +119,9 @@ Deno.serve(async (req) => {
       refDataUrl = referenceImage;
     }
 
-    const FAL_KEY = Deno.env.get("FAL_KEY");
-    if (!FAL_KEY) {
-      return new Response(JSON.stringify({ error: "FAL_KEY is not configured" }), {
+    const OPENAI_API_KEY = Deno.env.get("OPENAI_API_KEY");
+    if (!OPENAI_API_KEY) {
+      return new Response(JSON.stringify({ error: "OPENAI_API_KEY is not configured" }), {
         status: 500,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
@@ -174,39 +131,51 @@ Deno.serve(async (req) => {
     const template = STYLE_TEMPLATES[styleKey];
     const fullPrompt = template.replace("{user_prompt}", prompt.trim());
 
-    // Choose endpoint + payload depending on whether a reference image is provided
-    const submitUrl = refDataUrl ? FAL_SUBMIT_EDIT : FAL_SUBMIT_TEXT_TO_IMAGE;
-    const payload: Record<string, unknown> = {
-      prompt: fullPrompt,
-      image_size: "square",
-      quality: "medium",
-      num_images: 1,
-      output_format: "png",
-    };
+    let openaiRes: Response;
+
     if (refDataUrl) {
-      payload.image_urls = [refDataUrl];
-      payload.image_size = "square";
+      // Edit endpoint requires multipart/form-data
+      const form = new FormData();
+      form.append("model", "gpt-image-2");
+      form.append("prompt", fullPrompt);
+      form.append("size", "1024x1024");
+      form.append("background", "transparent");
+      form.append("n", "1");
+      const { blob, filename } = dataUrlToBlob(refDataUrl);
+      form.append("image[]", blob, filename);
+
+      openaiRes = await fetch(OPENAI_EDIT_URL, {
+        method: "POST",
+        headers: { "Authorization": `Bearer ${OPENAI_API_KEY}` },
+        body: form,
+      });
+    } else {
+      openaiRes = await fetch(OPENAI_GENERATE_URL, {
+        method: "POST",
+        headers: {
+          "Authorization": `Bearer ${OPENAI_API_KEY}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          model: "gpt-image-2",
+          prompt: fullPrompt,
+          size: "1024x1024",
+          background: "transparent",
+          n: 1,
+        }),
+      });
     }
 
-    const submitRes = await fetch(submitUrl, {
-      method: "POST",
-      headers: {
-        "Authorization": `Key ${FAL_KEY}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify(payload),
-    });
-
-    if (!submitRes.ok) {
-      const errText = await submitRes.text();
-      console.error("fal submit failed:", submitRes.status, errText);
-      if (submitRes.status === 429) {
+    if (!openaiRes.ok) {
+      const errText = await openaiRes.text();
+      console.error("OpenAI image error:", openaiRes.status, errText);
+      if (openaiRes.status === 429) {
         return new Response(
           JSON.stringify({ error: "Rate limit exceeded — try again in a moment." }),
           { status: 429, headers: { ...corsHeaders, "Content-Type": "application/json" } },
         );
       }
-      const policyMsg = detectContentPolicyError(errText, submitRes.status);
+      const policyMsg = detectContentPolicyError(errText, openaiRes.status);
       if (policyMsg) {
         return new Response(
           JSON.stringify({ error: policyMsg }),
@@ -214,85 +183,32 @@ Deno.serve(async (req) => {
         );
       }
       return new Response(
-        JSON.stringify({ error: "Image generation submit failed", detail: errText }),
+        JSON.stringify({ error: "Image generation failed", detail: errText }),
         { status: 502, headers: { ...corsHeaders, "Content-Type": "application/json" } },
       );
     }
 
-    const submitData = await submitRes.json();
-    const statusUrl: string | undefined = submitData?.status_url;
-    const responseUrl: string | undefined = submitData?.response_url;
+    const result = await openaiRes.json();
+    const item = result?.data?.[0];
+    const b64: string | undefined = item?.b64_json;
+    const url: string | undefined = item?.url;
 
-    if (!statusUrl || !responseUrl) {
-      console.error("fal missing urls:", submitData);
-      return new Response(
-        JSON.stringify({ error: "Image generation: invalid queue response" }),
-        { status: 502, headers: { ...corsHeaders, "Content-Type": "application/json" } },
-      );
+    let imageUrl: string | null = null;
+    if (b64) {
+      imageUrl = `data:image/png;base64,${b64}`;
+    } else if (url) {
+      imageUrl = url;
     }
 
-    // Poll for completion — fast initial poll, then back off
-    const start = Date.now();
-    const TIMEOUT_MS = 120_000;
-    let attempt = 0;
-    while (Date.now() - start < TIMEOUT_MS) {
-      // 600ms for first ~6s, then 1200ms
-      const delay = attempt < 10 ? 600 : 1200;
-      await new Promise((r) => setTimeout(r, delay));
-      attempt++;
-      const statusRes = await fetch(statusUrl, {
-        headers: { "Authorization": `Key ${FAL_KEY}` },
-      });
-      if (!statusRes.ok) continue;
-      const statusData = await statusRes.json();
-      if (statusData?.status === "COMPLETED") break;
-      if (statusData?.status === "FAILED" || statusData?.status === "ERROR") {
-        console.error("fal job failed:", statusData);
-        const raw = JSON.stringify(statusData);
-        const policyMsg = detectContentPolicyError(raw, 400);
-        if (policyMsg) {
-          return new Response(
-            JSON.stringify({ error: policyMsg }),
-            { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } },
-          );
-        }
-        return new Response(
-          JSON.stringify({ error: "Image generation job failed" }),
-          { status: 502, headers: { ...corsHeaders, "Content-Type": "application/json" } },
-        );
-      }
-    }
-
-    const resultRes = await fetch(responseUrl, {
-      headers: { "Authorization": `Key ${FAL_KEY}` },
-    });
-    if (!resultRes.ok) {
-      const errText = await resultRes.text();
-      console.error("fal result fetch failed:", resultRes.status, errText);
-      return new Response(
-        JSON.stringify({ error: "Image generation: failed to fetch result", detail: errText }),
-        { status: 502, headers: { ...corsHeaders, "Content-Type": "application/json" } },
-      );
-    }
-
-    const result = await resultRes.json();
-    const outUrl: string | undefined = result?.images?.[0]?.url;
-    if (!outUrl) {
-      console.error("fal result missing image url:", JSON.stringify(result).slice(0, 800));
+    if (!imageUrl) {
+      console.error("OpenAI result missing image:", JSON.stringify(result).slice(0, 800));
       return new Response(
         JSON.stringify({ error: "Image generation: no image returned" }),
         { status: 502, headers: { ...corsHeaders, "Content-Type": "application/json" } },
       );
     }
 
-    // Pipe through birefnet to remove the white background and produce a true
-    // alpha-channel PNG. fal's GPT Image 2 endpoint does NOT support a
-    // `background: transparent` parameter, so the model paints a fake checkered
-    // pattern when prompted for transparency. We instead generate on solid
-    // white and matte it out here.
-    const cutoutUrl = await removeBackground(outUrl, FAL_KEY);
-
-    return new Response(JSON.stringify({ imageUrl: cutoutUrl ?? outUrl }), {
+    return new Response(JSON.stringify({ imageUrl }), {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   } catch (e) {
