@@ -164,6 +164,8 @@ const Shop = () => {
   };
 
   const isCustomizing = viewMode === "customizing";
+  const mysticalUrl = useMysticalDesign(generating);
+  const projectedDesign = mysticalUrl || composited || design || undefined;
 
   return (
     <div className="min-h-screen overflow-x-hidden relative">
