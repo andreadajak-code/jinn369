@@ -3,7 +3,8 @@ import { motion } from "framer-motion";
 import { ShoppingBag, Check } from "lucide-react";
 import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
-import ProductViewer from "@/components/3d/ProductViewer";
+import MysticalBackground from "@/components/3d/MysticalBackground";
+import { ShopScene } from "@/components/3d/ShopScene";
 import AIDesignGenerator from "@/components/shop/AIDesignGenerator";
 import { Button } from "@/components/ui/button";
 import { PRODUCTS, PRODUCT_LIST, type ProductId } from "@/data/products";
@@ -14,23 +15,25 @@ const Shop = () => {
   const [selected, setSelected] = useState<ProductId>("hoodie");
   const product = PRODUCTS[selected];
 
-  const [color, setColor] = useState<string>(() => product.colors[0]?.hex ?? "#F0F0F0");
+  const [color, setColor] = useState<string>(() => product.colors[0]?.hex ?? "#231f20");
   const [size, setSize] = useState<string>(product.sizes[0]);
   const [design, setDesign] = useState<string | null>(null);
   const [quantity, setQuantity] = useState(1);
 
   const { addItem } = useCart();
 
-  // Reset color/size when product changes
   const handleProductChange = (id: ProductId) => {
     setSelected(id);
     const p = PRODUCTS[id];
-    setColor(p.colors[0]?.hex ?? "#F0F0F0");
+    setColor(p.colors[0]?.hex ?? "#231f20");
     setSize(p.sizes[0]);
     setQuantity(1);
   };
 
-  const colorName = useMemo(() => product.colors.find((c) => c.hex === color)?.name, [product, color]);
+  const colorName = useMemo(
+    () => product.colors.find((c) => c.hex === color)?.name,
+    [product, color],
+  );
 
   const handleAddToCart = () => {
     addItem({
@@ -47,18 +50,18 @@ const Shop = () => {
   };
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen bg-background overflow-x-hidden relative">
+      <MysticalBackground />
       <Header />
-      <main className="pt-28 pb-20">
+      <main className="pt-28 pb-20 relative z-10">
         <div className="container mx-auto px-4">
-          {/* Header */}
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6 }}
             className="text-center mb-10"
           >
-            <p className="text-jinn-violet font-display uppercase tracking-[0.3em] text-sm mb-4">The Atelier</p>
+            <p className="text-primary font-display uppercase tracking-[0.3em] text-sm mb-4">The Atelier</p>
             <h1 className="font-display text-4xl md:text-6xl font-bold mb-4">
               <span className="text-gradient-violet">Manifest</span> Your Wear
             </h1>
@@ -76,7 +79,7 @@ const Shop = () => {
                   onClick={() => handleProductChange(p.id)}
                   className={`px-5 py-2 rounded-full font-display uppercase tracking-widest text-xs transition-all ${
                     selected === p.id
-                      ? "bg-gradient-to-r from-jinn-violet to-jinn-violet-glow text-white shadow-glow-violet"
+                      ? "bg-gradient-to-r from-primary to-primary/70 text-primary-foreground shadow-glow-violet"
                       : "text-muted-foreground hover:text-foreground"
                   }`}
                 >
@@ -94,16 +97,18 @@ const Shop = () => {
               initial={{ opacity: 0, scale: 0.98 }}
               animate={{ opacity: 1, scale: 1 }}
               transition={{ duration: 0.4 }}
-              className="relative h-[60vh] min-h-[500px] lg:sticky lg:top-28"
+              className="relative h-[60vh] min-h-[500px] lg:sticky lg:top-28 rounded-2xl overflow-hidden glass-card"
             >
-              <ProductViewer
-                modelUrl={product.modelUrl}
-                decalUrl={design}
-                decalScale={product.decalScale}
-                decalPosition={product.decalPosition}
-                textureSettings={product.textureSettings}
-                colorOverride={product.disableColorTint ? undefined : color}
-                disableColorTint={product.disableColorTint}
+              <ShopScene
+                onSelectProduct={(p) => handleProductChange(p)}
+                selectedProduct={selected}
+                isCustomizing={true}
+                selectedColor={color}
+                selectedDesign={design || undefined}
+                designs={design ? { front: design, back: design } : undefined}
+                activeZone="front"
+                mode="customizing"
+                hasUserInteracted={true}
               />
             </motion.div>
 
@@ -116,11 +121,13 @@ const Shop = () => {
                     <h2 className="font-display text-2xl font-semibold">{product.name}</h2>
                     <p className="text-muted-foreground text-sm mt-1">{product.description}</p>
                   </div>
-                  <p className="font-display text-2xl text-gradient-ember whitespace-nowrap">€{product.price.toFixed(2)}</p>
+                  <p className="font-display text-2xl text-gradient-ember whitespace-nowrap">
+                    €{product.price.toFixed(2)}
+                  </p>
                 </div>
 
                 {/* Color picker */}
-                {!product.disableColorTint && product.colors.length > 0 && (
+                {product.colors.length > 0 && (
                   <div className="mt-5">
                     <p className="text-xs font-display uppercase tracking-widest text-muted-foreground mb-3">
                       Color {colorName ? `· ${colorName}` : ""}
@@ -132,12 +139,22 @@ const Shop = () => {
                           onClick={() => setColor(c.hex)}
                           aria-label={c.name}
                           className={`w-9 h-9 rounded-full border-2 transition-all flex items-center justify-center ${
-                            color === c.hex ? "border-primary scale-110 shadow-glow-violet" : "border-border/50 hover:border-primary/60"
+                            color === c.hex
+                              ? "border-primary scale-110 shadow-glow-violet"
+                              : "border-border/50 hover:border-primary/60"
                           }`}
                           style={{ background: c.hex }}
                         >
                           {color === c.hex && (
-                            <Check className="w-4 h-4" style={{ color: c.hex === "#F0F0F0" || c.hex === "#f5f0e6" || c.hex === "#cbd5e1" ? "#000" : "#fff" }} />
+                            <Check
+                              className="w-4 h-4"
+                              style={{
+                                color:
+                                  c.hex === "#ffffff" || c.hex === "#f5f0e6" || c.hex === "#cbd5e1" || c.hex === "#d1d5db"
+                                    ? "#000"
+                                    : "#fff",
+                              }}
+                            />
                           )}
                         </button>
                       ))}
@@ -166,15 +183,27 @@ const Shop = () => {
                     </div>
                   </div>
                 ) : (
-                  <p className="mt-5 text-xs font-display uppercase tracking-widest text-muted-foreground">Size · {product.sizes[0]}</p>
+                  <p className="mt-5 text-xs font-display uppercase tracking-widest text-muted-foreground">
+                    Size · {product.sizes[0]}
+                  </p>
                 )}
 
                 {/* Quantity & Add */}
                 <div className="mt-6 flex items-center gap-3">
                   <div className="flex items-center border border-border/50 rounded-lg">
-                    <button onClick={() => setQuantity((q) => Math.max(1, q - 1))} className="px-3 h-11 text-muted-foreground hover:text-foreground">−</button>
+                    <button
+                      onClick={() => setQuantity((q) => Math.max(1, q - 1))}
+                      className="px-3 h-11 text-muted-foreground hover:text-foreground"
+                    >
+                      −
+                    </button>
                     <span className="px-4 font-display">{quantity}</span>
-                    <button onClick={() => setQuantity((q) => q + 1)} className="px-3 h-11 text-muted-foreground hover:text-foreground">+</button>
+                    <button
+                      onClick={() => setQuantity((q) => q + 1)}
+                      className="px-3 h-11 text-muted-foreground hover:text-foreground"
+                    >
+                      +
+                    </button>
                   </div>
                   <Button variant="jinn" size="lg" className="flex-1" onClick={handleAddToCart}>
                     <ShoppingBag className="w-4 h-4" /> Add to Cart

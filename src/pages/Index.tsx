@@ -1,6 +1,8 @@
+import { Suspense } from "react";
 import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
 import MysticalBackground from "@/components/3d/MysticalBackground";
+import Hero3DCarousel from "@/components/3d/Hero3DCarousel";
 import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
 import { Sparkles, Wand2, Shirt } from "lucide-react";
@@ -12,12 +14,13 @@ const Index = () => {
       <Header />
       <main className="relative z-10">
         {/* Hero */}
-        <section className="min-h-screen flex items-center justify-center px-4 pt-20">
-          <div className="container mx-auto text-center max-w-4xl">
+        <section className="min-h-screen flex items-center px-4 pt-24 pb-12">
+          <div className="container mx-auto grid lg:grid-cols-2 gap-8 items-center">
             <motion.div
               initial={{ opacity: 0, y: 30 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.8 }}
+              className="text-center lg:text-left"
             >
               <span className="inline-flex items-center gap-2 glass-card px-4 py-2 rounded-full text-sm text-muted-foreground mb-8">
                 <Sparkles className="w-4 h-4 text-primary" />
@@ -26,10 +29,10 @@ const Index = () => {
               <h1 className="text-5xl md:text-7xl lg:text-8xl font-display mb-6 leading-tight">
                 Wear what you <span className="text-gradient-violet">imagine</span>
               </h1>
-              <p className="text-lg md:text-xl text-muted-foreground max-w-2xl mx-auto mb-10">
+              <p className="text-lg md:text-xl text-muted-foreground max-w-2xl mx-auto lg:mx-0 mb-10">
                 Jinn manifests your creative will into premium apparel. Describe it. Generate it. Wear it.
               </p>
-              <div className="flex flex-col sm:flex-row gap-4 justify-center">
+              <div className="flex flex-col sm:flex-row gap-4 justify-center lg:justify-start">
                 <Link to="/shop" className="btn-primary inline-flex items-center justify-center gap-2">
                   <Wand2 className="w-4 h-4" /> Start Creating
                 </Link>
@@ -38,12 +41,24 @@ const Index = () => {
                 </Link>
               </div>
             </motion.div>
+
+            {/* 3D Carousel */}
+            <motion.div
+              initial={{ opacity: 0, scale: 0.95 }}
+              animate={{ opacity: 1, scale: 1 }}
+              transition={{ duration: 1, delay: 0.2 }}
+              className="relative h-[500px] lg:h-[600px] w-full"
+            >
+              <Suspense fallback={null}>
+                <Hero3DCarousel />
+              </Suspense>
+            </motion.div>
           </div>
         </section>
 
         {/* Features */}
-        <section className="section-padding relative z-10">
-          <div className="container mx-auto">
+        <section className="py-24 relative z-10">
+          <div className="container mx-auto px-4">
             <div className="text-center mb-16">
               <h2 className="text-4xl md:text-5xl font-display mb-4">Three wishes, infinite designs</h2>
               <p className="text-muted-foreground max-w-2xl mx-auto">From thought to garment in seconds.</p>
