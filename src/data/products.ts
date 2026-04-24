@@ -15,7 +15,7 @@ const APPAREL_COLORS: ProductColor[] = [
   { name: "Black", hex: "#231f20" },
   { name: "White", hex: "#ffffff" },
   { name: "Mint", hex: "#a7f3d0" },
-  { name: "Purple", hex: "#7c3aed" },
+  { name: "Pink", hex: "#ec4899" },
   { name: "Cyan", hex: "#22d3ee" },
   { name: "Green", hex: "#22c55e" },
 ];
