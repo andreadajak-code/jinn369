@@ -132,7 +132,7 @@ const Shop = () => {
           className={
             isFullscreen
               ? "fixed inset-0 z-[100] w-screen h-screen overflow-hidden"
-              : "relative w-full h-[90vh] sm:h-screen overflow-visible sm:overflow-hidden"
+              : "relative w-full h-[90vh] sm:h-screen overflow-visible"
           }
         >
           {/* Customizer-only: Prev / Next product arrows */}
