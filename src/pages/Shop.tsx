@@ -458,27 +458,10 @@ const Shop = () => {
                           aspect={1}
                           onComposite={setComposited}
                           onClearDesign={() => setDesign(null)}
-                          onUploadDesign={async (url) => {
-                            // Show immediately, then strip background in the background
+                          onUploadDesign={(url) => {
                             setDesign(url);
                             setDesignHistory((h) => (h.includes(url) ? h : [...h, url]));
                             toast.success("Design uploaded");
-                            try {
-                              const { data: bgData, error: bgErr } = await supabase.functions.invoke(
-                                "remove-background",
-                                { body: { imageUrl: url } },
-                              );
-                              if (!bgErr && bgData?.imageUrl && bgData.imageUrl !== url) {
-                                const processed: string = bgData.imageUrl;
-                                setOriginalsMap((m) => ({ ...m, [processed]: url }));
-                                setDesign(processed);
-                                setDesignHistory((h) =>
-                                  h.map((u) => (u === url ? processed : u)),
-                                );
-                              }
-                            } catch (e) {
-                              console.warn("Background removal failed for upload:", e);
-                            }
                           }}
                           history={designHistory}
                           activeHistory={design}
