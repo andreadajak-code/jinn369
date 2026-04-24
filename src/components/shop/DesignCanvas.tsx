@@ -375,9 +375,21 @@ const DesignCanvas = forwardRef<DesignCanvasHandle, DesignCanvasProps>(function 
         className="relative w-full max-w-[260px] sm:max-w-[300px] mx-auto rounded-xl overflow-hidden bg-white/95 border-2 border-dashed border-primary/40 shadow-2xl select-none touch-none"
         style={{ aspectRatio: String(aspect) }}
       >
-        <div className="absolute top-1.5 left-2 text-[9px] uppercase tracking-[0.25em] text-foreground/40 font-display pointer-events-none">
+        <div className="absolute top-1.5 left-2 text-[9px] uppercase tracking-[0.25em] text-foreground/40 font-display pointer-events-none z-10">
           Print Area
         </div>
+
+        {/* Snap-to-grid overlay */}
+        {snapEnabled && (
+          <div
+            className="absolute inset-0 pointer-events-none"
+            style={{
+              backgroundImage:
+                "linear-gradient(to right, hsl(var(--primary) / 0.18) 1px, transparent 1px), linear-gradient(to bottom, hsl(var(--primary) / 0.18) 1px, transparent 1px)",
+              backgroundSize: "12.5% 12.5%",
+            }}
+          />
+        )}
 
         <img
           src={image}
@@ -391,9 +403,127 @@ const DesignCanvas = forwardRef<DesignCanvasHandle, DesignCanvasProps>(function 
           onClick={reset}
           aria-label="Reset transform"
           title="Reset (or double-tap)"
-          className="absolute top-2 right-2 w-8 h-8 rounded-full bg-background/80 backdrop-blur text-foreground hover:bg-primary hover:text-primary-foreground transition-all flex items-center justify-center shadow-md"
+          className="absolute top-2 right-2 w-8 h-8 rounded-full bg-background/80 backdrop-blur text-foreground hover:bg-primary hover:text-primary-foreground transition-all flex items-center justify-center shadow-md z-10"
         >
           <RotateCcw className="w-3.5 h-3.5" />
+        </button>
+      </div>
+
+      {/* Layer controls — visible nudge / scale / rotate */}
+      <div className="flex items-center justify-center gap-3 mt-1">
+        {/* Position pad */}
+        <div className="grid grid-cols-3 grid-rows-3 gap-0.5">
+          <span />
+          <button
+            onClick={() => adjust({ y: -NUDGE_POS })}
+            className="w-7 h-7 rounded-md bg-background/60 hover:bg-primary hover:text-primary-foreground border border-primary/20 flex items-center justify-center transition-all"
+            title="Nudge up"
+            aria-label="Nudge up"
+          >
+            <ArrowUp className="w-3.5 h-3.5" />
+          </button>
+          <span />
+          <button
+            onClick={() => adjust({ x: -NUDGE_POS })}
+            className="w-7 h-7 rounded-md bg-background/60 hover:bg-primary hover:text-primary-foreground border border-primary/20 flex items-center justify-center transition-all"
+            title="Nudge left"
+            aria-label="Nudge left"
+          >
+            <ArrowLeft className="w-3.5 h-3.5" />
+          </button>
+          <button
+            onClick={() => { transformRef.current = { ...IDENTITY_TRANSFORM }; requestRender(); }}
+            className="w-7 h-7 rounded-md bg-background/60 hover:bg-primary hover:text-primary-foreground border border-primary/20 flex items-center justify-center transition-all"
+            title="Center"
+            aria-label="Center"
+          >
+            <Move className="w-3 h-3" />
+          </button>
+          <button
+            onClick={() => adjust({ x: NUDGE_POS })}
+            className="w-7 h-7 rounded-md bg-background/60 hover:bg-primary hover:text-primary-foreground border border-primary/20 flex items-center justify-center transition-all"
+            title="Nudge right"
+            aria-label="Nudge right"
+          >
+            <ArrowRight className="w-3.5 h-3.5" />
+          </button>
+          <span />
+          <button
+            onClick={() => adjust({ y: NUDGE_POS })}
+            className="w-7 h-7 rounded-md bg-background/60 hover:bg-primary hover:text-primary-foreground border border-primary/20 flex items-center justify-center transition-all"
+            title="Nudge down"
+            aria-label="Nudge down"
+          >
+            <ArrowDown className="w-3.5 h-3.5" />
+          </button>
+          <span />
+        </div>
+
+        {/* Scale + rotate stack */}
+        <div className="flex flex-col gap-1">
+          <div className="flex gap-1">
+            <button
+              onClick={() => adjust({ scale: 1 + NUDGE_SCALE })}
+              className="w-7 h-7 rounded-md bg-background/60 hover:bg-primary hover:text-primary-foreground border border-primary/20 flex items-center justify-center transition-all"
+              title="Scale up"
+              aria-label="Scale up"
+            >
+              <ZoomIn className="w-3.5 h-3.5" />
+            </button>
+            <button
+              onClick={() => adjust({ scale: 1 - NUDGE_SCALE })}
+              className="w-7 h-7 rounded-md bg-background/60 hover:bg-primary hover:text-primary-foreground border border-primary/20 flex items-center justify-center transition-all"
+              title="Scale down"
+              aria-label="Scale down"
+            >
+              <ZoomOut className="w-3.5 h-3.5" />
+            </button>
+          </div>
+          <div className="flex gap-1">
+            <button
+              onClick={() => adjust({ rotation: -NUDGE_ROT })}
+              className="w-7 h-7 rounded-md bg-background/60 hover:bg-primary hover:text-primary-foreground border border-primary/20 flex items-center justify-center transition-all"
+              title="Rotate left"
+              aria-label="Rotate left"
+            >
+              <RotateCcw className="w-3.5 h-3.5" />
+            </button>
+            <button
+              onClick={() => adjust({ rotation: NUDGE_ROT })}
+              className="w-7 h-7 rounded-md bg-background/60 hover:bg-primary hover:text-primary-foreground border border-primary/20 flex items-center justify-center transition-all"
+              title="Rotate right"
+              aria-label="Rotate right"
+            >
+              <RotateCw className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        </div>
+
+        {/* Snap-to-grid toggle */}
+        <button
+          onClick={() => {
+            setSnapEnabled((v) => {
+              const next = !v;
+              snapEnabledRef.current = next;
+              // Re-apply snap to current transform when enabling
+              if (next) {
+                transformRef.current = applySnap(transformRef.current);
+                requestRender();
+              }
+              return next;
+            });
+          }}
+          className={cn(
+            "h-7 px-2 rounded-md border flex items-center gap-1 text-[10px] uppercase tracking-wider transition-all",
+            snapEnabled
+              ? "bg-primary text-primary-foreground border-primary shadow-glow-violet"
+              : "bg-background/60 text-foreground border-primary/20 hover:bg-primary/10",
+          )}
+          title="Snap to grid"
+          aria-pressed={snapEnabled}
+        >
+          <Grid3x3 className="w-3.5 h-3.5" />
+          Snap
         </button>
       </div>
 
