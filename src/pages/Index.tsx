@@ -35,7 +35,7 @@ const Index = () => {
               className="text-center lg:text-left px-4 lg:px-0 order-2 lg:order-1"
             >
               <h1 className="text-5xl md:text-7xl lg:text-8xl font-display mb-6 leading-tight">
-                Wear what you <span className="text-gradient-violet">imagine</span>
+                Wear your <span className="text-gradient-violet">imagination</span>
               </h1>
               <p className="text-lg md:text-xl text-muted-foreground max-w-2xl mx-auto lg:mx-0 mb-10">
                 Jinn manifests your creative will into premium apparel. Dream it. Wear it.
