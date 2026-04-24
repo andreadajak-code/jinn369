@@ -396,20 +396,23 @@ const HomeWishesSequence = () => {
 
   const { scrollYProgress } = useScroll({
     target: wrapRef,
-    offset: ["start start", "end end"],
+    offset: ["start end", "end start"],
   });
   useMotionValueEvent(scrollYProgress, "change", (v) => setProgress(v));
 
   if (reducedMotion) return <StaticFallback />;
 
-  const s1 = clamp(progress * 3);
-  const s2 = clamp(progress * 3 - 1);
-  const s3 = clamp(progress * 3 - 2);
+  // Remap raw 0→1 scroll into the active animation window (0.15 → 0.85)
+  // so the cap arrives in view, plays the 3 steps, then exits cleanly.
+  const active = clamp((progress - 0.15) / 0.7);
+  const s1 = clamp(active * 3);
+  const s2 = clamp(active * 3 - 1);
+  const s3 = clamp(active * 3 - 2);
 
   return (
-    <section ref={wrapRef} className="relative w-full" style={{ height: "300vh" }}>
-      <div className="sticky top-0 h-screen w-full overflow-hidden">
-        <ScrollCtx.Provider value={{ p: progress, s1, s2, s3, isMobile }}>
+    <section ref={wrapRef} className="relative w-full" style={{ height: "200vh" }}>
+      <div className="h-screen w-full overflow-hidden">
+        <ScrollCtx.Provider value={{ p: active, s1, s2, s3, isMobile }}>
           <Canvas
             camera={{ position: [0, 0, 7], fov: 35 }}
             dpr={[1, 1.5]}
