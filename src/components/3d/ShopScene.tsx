@@ -1170,32 +1170,34 @@ const ProductModel = ({
             </Float>
 
             {mode === 'showcase' && hovered && (
-                <group position={[0, textYOffset / (scale || 1) + 0.2, 2.0 / (scale || 1)]}>
-                    <Text
-                        font="/fonts/SpaceGrotesk/SpaceGrotesk-Bold.ttf"
-                        fontSize={0.25 / (scale || 1)}
-                        color="#5cc6f5"
-                        anchorX="center"
-                        anchorY="bottom"
-                        textAlign="center"
-                        maxWidth={2}
-                        lineHeight={1.1}
-                    >
-                        {label}
-                    </Text>
-                    {price && (
+                <Suspense fallback={null}>
+                    <group position={[0, textYOffset / (scale || 1) + 0.2, 2.0 / (scale || 1)]}>
                         <Text
                             font="/fonts/SpaceGrotesk/SpaceGrotesk-Bold.ttf"
-                            fontSize={0.2 / (scale || 1)}
-                            color="#f57f3a"
+                            fontSize={0.25 / (scale || 1)}
+                            color="#5cc6f5"
                             anchorX="center"
-                            anchorY="top"
-                            position={[0, -0.05 / (scale || 1), 0]}
+                            anchorY="bottom"
+                            textAlign="center"
+                            maxWidth={2}
+                            lineHeight={1.1}
                         >
-                            {price.toFixed(2)}€
+                            {label}
                         </Text>
-                    )}
-                </group>
+                        {price && (
+                            <Text
+                                font="/fonts/SpaceGrotesk/SpaceGrotesk-Bold.ttf"
+                                fontSize={0.2 / (scale || 1)}
+                                color="#f57f3a"
+                                anchorX="center"
+                                anchorY="top"
+                                position={[0, -0.05 / (scale || 1), 0]}
+                            >
+                                {price.toFixed(2)}€
+                            </Text>
+                        )}
+                    </group>
+                </Suspense>
             )}
         </group>
     );
