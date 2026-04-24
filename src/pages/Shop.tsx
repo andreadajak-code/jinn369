@@ -190,14 +190,14 @@ const Shop = () => {
                 <button
                   onClick={() => cycleProduct("prev")}
                   aria-label="Previous product"
-                  className="pointer-events-auto w-12 h-12 md:w-16 md:h-16 bg-background/20 backdrop-blur-md border border-white/30 flex items-center justify-center text-foreground hover:bg-primary hover:text-primary-foreground hover:border-primary transition-all hover:scale-110 shadow-glow-violet"
+                  className="pointer-events-auto w-12 h-12 md:w-16 md:h-16 bg-background/20 backdrop-blur-md border border-white/30 flex items-center justify-center text-foreground hover:bg-accent hover:text-accent-foreground hover:border-accent transition-all hover:scale-110 shadow-glow-ember"
                 >
                   <ChevronLeft className="w-7 h-7 md:w-9 md:h-9" />
                 </button>
                 <button
                   onClick={() => cycleProduct("next")}
                   aria-label="Next product"
-                  className="pointer-events-auto w-12 h-12 md:w-16 md:h-16 bg-background/20 backdrop-blur-md border border-white/30 flex items-center justify-center text-foreground hover:bg-primary hover:text-primary-foreground hover:border-primary transition-all hover:scale-110 shadow-glow-violet"
+                  className="pointer-events-auto w-12 h-12 md:w-16 md:h-16 bg-background/20 backdrop-blur-md border border-white/30 flex items-center justify-center text-foreground hover:bg-accent hover:text-accent-foreground hover:border-accent transition-all hover:scale-110 shadow-glow-ember"
                 >
                   <ChevronRight className="w-7 h-7 md:w-9 md:h-9" />
                 </button>
@@ -275,7 +275,7 @@ const Shop = () => {
                     {!isFullscreen && (selected === "hoodie" || selected === "tshirt") ? (
                       <button
                         onClick={() => setActiveZone(activeZone === "front" ? "back" : "front")}
-                        className="w-11 h-11 rounded-full bg-background/40 hover:bg-primary hover:text-primary-foreground backdrop-blur-md text-foreground transition-all shadow-lg border border-primary/20 group flex items-center justify-center shrink-0"
+                        className="w-11 h-11 rounded-full bg-background/40 hover:bg-accent hover:text-accent-foreground backdrop-blur-md text-foreground transition-all shadow-lg border border-accent/20 group flex items-center justify-center shrink-0"
                         title={activeZone === "front" ? "Switch to Back" : "Switch to Front"}
                         aria-label={activeZone === "front" ? "Switch to Back" : "Switch to Front"}
                       >
@@ -284,7 +284,7 @@ const Shop = () => {
                     ) : null}
 
                     {product.colors.length > 0 && (
-                      <div className="flex gap-2 bg-background/30 backdrop-blur-md p-3 rounded-full border border-primary/20 shadow-2xl">
+                      <div className="flex gap-2 bg-background/30 backdrop-blur-md p-3 rounded-full border border-accent/20 shadow-2xl">
                         {product.colors.map((c) => (
                           <button
                             key={c.hex}
@@ -293,7 +293,7 @@ const Shop = () => {
                             title={c.name}
                             className={`w-7 h-7 md:w-8 md:h-8 rounded-full border transition-transform hover:scale-110 ${
                               color === c.hex
-                                ? "ring-2 ring-primary scale-110 shadow-glow-violet border-white/50"
+                                ? "ring-2 ring-accent scale-110 shadow-glow-ember border-white/50"
                                 : "border-white/20 opacity-80 hover:opacity-100"
                             }`}
                             style={{ backgroundColor: c.hex }}
@@ -304,7 +304,7 @@ const Shop = () => {
 
                     <button
                       onClick={() => setIsFullscreen((v) => !v)}
-                      className="w-11 h-11 rounded-full bg-background/40 hover:bg-primary hover:text-primary-foreground backdrop-blur-md text-foreground transition-all shadow-lg border border-primary/20 group flex items-center justify-center shrink-0"
+                      className="w-11 h-11 rounded-full bg-background/40 hover:bg-accent hover:text-accent-foreground backdrop-blur-md text-foreground transition-all shadow-lg border border-accent/20 group flex items-center justify-center shrink-0"
                       title={isFullscreen ? "Exit fullscreen" : "Expand 3D view"}
                       aria-label={isFullscreen ? "Exit fullscreen" : "Expand 3D view"}
                     >
@@ -318,14 +318,14 @@ const Shop = () => {
 
 
                   {/* AI prompt bar */}
-                  <div className="w-full bg-background/40 backdrop-blur-xl border border-primary/20 rounded-2xl shadow-2xl p-3">
+                  <div className="w-full bg-background/40 backdrop-blur-xl border border-accent/20 rounded-2xl shadow-2xl p-3">
                     <div className="flex items-center gap-2 mb-2 px-1">
-                      <Sparkles className="w-4 h-4 text-primary" />
+                      <Sparkles className="w-4 h-4 text-accent" />
                       <span className="font-display text-xs uppercase tracking-[0.2em] text-foreground/90">
                         Summon a design
                       </span>
                       {referenceImage && (
-                        <div className="ml-auto flex items-center gap-1.5 bg-background/40 border border-primary/30 rounded-full pl-1 pr-2 py-0.5">
+                        <div className="ml-auto flex items-center gap-1.5 bg-background/40 border border-accent/30 rounded-full pl-1 pr-2 py-0.5">
                           <img src={referenceImage} alt="ref" className="w-5 h-5 rounded-full object-cover" />
                           <span className="text-[10px] uppercase tracking-wider text-foreground/80">Ref</span>
                           <button
@@ -366,24 +366,24 @@ const Shop = () => {
                           <PopoverTrigger asChild>
                             <button
                               type="button"
-                              className="absolute bottom-2 right-2 w-8 h-8 rounded-full bg-background/60 hover:bg-primary hover:text-primary-foreground backdrop-blur-md text-foreground transition-all border border-primary/20 flex items-center justify-center"
+                              className="absolute bottom-2 right-2 w-8 h-8 rounded-full bg-background/60 hover:bg-accent hover:text-accent-foreground backdrop-blur-md text-foreground transition-all border border-accent/20 flex items-center justify-center"
                               title="Add reference image to prompt"
                               aria-label="Add reference image"
                             >
                               <ImagePlus className="w-4 h-4" />
                             </button>
                           </PopoverTrigger>
-                          <PopoverContent align="end" className="w-44 p-2 bg-background/95 backdrop-blur border-primary/20">
+                          <PopoverContent align="end" className="w-44 p-2 bg-background/95 backdrop-blur border-accent/20">
                             <div className="flex flex-col gap-1">
                               <button
                                 onClick={() => refUploadRef.current?.click()}
-                                className="flex items-center gap-2 px-3 py-2 rounded-md text-sm hover:bg-primary/10 text-foreground transition-colors"
+                                className="flex items-center gap-2 px-3 py-2 rounded-md text-sm hover:bg-accent/10 text-foreground transition-colors"
                               >
                                 <Upload className="w-4 h-4" /> Upload image
                               </button>
                               <button
                                 onClick={() => refCameraRef.current?.click()}
-                                className="flex items-center gap-2 px-3 py-2 rounded-md text-sm hover:bg-primary/10 text-foreground transition-colors"
+                                className="flex items-center gap-2 px-3 py-2 rounded-md text-sm hover:bg-accent/10 text-foreground transition-colors"
                               >
                                 <Camera className="w-4 h-4" /> Take picture
                               </button>
@@ -392,7 +392,7 @@ const Shop = () => {
                         </Popover>
                       </div>
                       <Button
-                        variant="jinn"
+                        variant="ember"
                         onClick={() => generate(prompt)}
                         disabled={generating || !prompt.trim()}
                         className="h-auto px-4 self-stretch"
@@ -461,7 +461,7 @@ const Shop = () => {
 
                     {/* Touch-driven design canvas — appears once a design exists */}
                     {(design || designHistory.length > 0) && (
-                      <div className="mt-3 pt-3 border-t border-primary/15">
+                      <div className="mt-3 pt-3 border-t border-accent/15">
                         <DesignCanvas
                           image={design}
                           originalImage={design ? originalsMap[design] ?? null : null}
@@ -512,8 +512,8 @@ const Shop = () => {
                             onClick={() => setSize(s)}
                             className={`min-w-[40px] h-10 px-2 rounded-md font-display text-xs transition-all ${
                               size === s
-                                ? "bg-gradient-to-r from-primary to-primary/70 text-primary-foreground shadow-glow-violet"
-                                : "text-muted-foreground hover:text-foreground hover:bg-primary/10"
+                                ? "bg-gradient-to-r from-primary to-primary/70 text-accent-foreground shadow-glow-ember"
+                                : "text-muted-foreground hover:text-foreground hover:bg-accent/10"
                             }`}
                           >
                             {s}
@@ -540,7 +540,7 @@ const Shop = () => {
                       </button>
                     </div>
 
-                    <Button variant="jinn" size="lg" className="flex-1 h-[52px] text-base" onClick={handleAddToCart}>
+                    <Button variant="ember" size="lg" className="flex-1 h-[52px] text-base" onClick={handleAddToCart}>
                       <ShoppingBag className="w-5 h-5" />
                       Add to Cart
                       <span className="mx-2 opacity-50">|</span>
@@ -595,7 +595,7 @@ const BackButtonPortal = ({ show, onClick }: { show: boolean; onClick: () => voi
           animate={{ opacity: 1, x: 0 }}
           exit={{ opacity: 0, x: -10 }}
           onClick={onClick}
-          className="h-12 w-12 rounded-full bg-background/30 backdrop-blur-md border border-white/20 text-foreground hover:bg-primary hover:text-primary-foreground hover:border-primary transition-all flex items-center justify-center"
+          className="h-12 w-12 rounded-full bg-background/30 backdrop-blur-md border border-white/20 text-foreground hover:bg-accent hover:text-accent-foreground hover:border-accent transition-all flex items-center justify-center"
           aria-label="Back to all products"
         >
           <ChevronLeft className="w-5 h-5" />
