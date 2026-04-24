@@ -701,6 +701,12 @@ const ProductModel = ({
         });
     }, [safeBackUrl, initialSafeBack, initialBackTex]);
 
+    // Track the design source key so live-transform updates can be detected
+    useEffect(() => {
+        prevDesignSourceKeyRef.current = designSourceKey;
+    }, [designSourceKey]);
+
+
     const frontTexture = useMemo(() => {
         const t = frontTextureBase.clone();
         t.needsUpdate = true;
