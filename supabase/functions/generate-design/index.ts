@@ -41,6 +41,60 @@ ${TRANSPARENT_RULE}`,
 
 const FAL_SUBMIT_TEXT_TO_IMAGE = "https://queue.fal.run/openai/gpt-image-2";
 const FAL_SUBMIT_EDIT = "https://queue.fal.run/openai/gpt-image-2/edit";
+const FAL_SUBMIT_BIREFNET = "https://queue.fal.run/fal-ai/birefnet/v2";
+
+async function removeBackground(imageUrl: string, falKey: string): Promise<string | null> {
+  try {
+    const submit = await fetch(FAL_SUBMIT_BIREFNET, {
+      method: "POST",
+      headers: {
+        "Authorization": `Key ${falKey}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        image_url: imageUrl,
+        model: "Matting",
+        operating_resolution: "2048x2048",
+        output_format: "png",
+        output_mask: false,
+        refine_foreground: true,
+      }),
+    });
+    if (!submit.ok) {
+      console.error("birefnet submit failed:", submit.status, await submit.text());
+      return null;
+    }
+    const submitData = await submit.json();
+    const statusUrl: string | undefined = submitData?.status_url;
+    const responseUrl: string | undefined = submitData?.response_url;
+    if (!statusUrl || !responseUrl) return null;
+
+    const start = Date.now();
+    const TIMEOUT_MS = 45_000;
+    let attempt = 0;
+    while (Date.now() - start < TIMEOUT_MS) {
+      const delay = attempt < 8 ? 600 : 1200;
+      await new Promise((r) => setTimeout(r, delay));
+      attempt++;
+      const statusRes = await fetch(statusUrl, { headers: { "Authorization": `Key ${falKey}` } });
+      if (!statusRes.ok) continue;
+      const statusData = await statusRes.json();
+      if (statusData?.status === "COMPLETED") break;
+      if (statusData?.status === "FAILED" || statusData?.status === "ERROR") {
+        console.error("birefnet job failed:", statusData);
+        return null;
+      }
+    }
+
+    const resultRes = await fetch(responseUrl, { headers: { "Authorization": `Key ${falKey}` } });
+    if (!resultRes.ok) return null;
+    const result = await resultRes.json();
+    return (result?.image?.url as string | undefined) ?? null;
+  } catch (e) {
+    console.error("removeBackground error:", e);
+    return null;
+  }
+}
 
 function detectContentPolicyError(text: string, status: number): string | null {
   const t = (text || "").toLowerCase();
@@ -231,10 +285,14 @@ Deno.serve(async (req) => {
       );
     }
 
-    // Return the fal CDN URL directly — fal serves PNGs with permissive CORS,
-    // so the frontend can use it as a Three.js texture without re-encoding.
-    // This avoids a multi-second base64 round-trip on a ~1MB PNG.
-    return new Response(JSON.stringify({ imageUrl: outUrl }), {
+    // Pipe through birefnet to remove the white background and produce a true
+    // alpha-channel PNG. fal's GPT Image 2 endpoint does NOT support a
+    // `background: transparent` parameter, so the model paints a fake checkered
+    // pattern when prompted for transparency. We instead generate on solid
+    // white and matte it out here.
+    const cutoutUrl = await removeBackground(outUrl, FAL_KEY);
+
+    return new Response(JSON.stringify({ imageUrl: cutoutUrl ?? outUrl }), {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   } catch (e) {
