@@ -30,11 +30,16 @@ const Shop = () => {
   const [size, setSize] = useState<string>(product.sizes[0]);
   const [design, setDesign] = useState<string | null>(null);
   const [quantity, setQuantity] = useState(1);
+  const [activeZone, setActiveZone] = useState<"front" | "back">("front");
+  const [isFullscreen, setIsFullscreen] = useState(false);
 
   const [prompt, setPrompt] = useState("");
   const [generating, setGenerating] = useState(false);
 
   const { addItem } = useCart();
+
+  const defaultZoneFor = (id: ProductId): "front" | "back" =>
+    id === "hoodie" || id === "tshirt" ? "back" : "front";
 
   const handleProductChange = (id: ProductId) => {
     setSelected(id);
@@ -42,6 +47,7 @@ const Shop = () => {
     setColor(p.colors[0]?.hex ?? "#231f20");
     setSize(p.sizes[0]);
     setQuantity(1);
+    setActiveZone(defaultZoneFor(id));
   };
 
   // Click on a product in showcase → switch into customizer for that product
