@@ -1420,7 +1420,7 @@ export const ShopScene = ({
                                     <ProductModel
                                         key="cap" modelUrl="/models/cap_webshop.glb"
                                         position={pos} scale={scale}
-                                        label="Ember Cap" price={productData.cap?.price || 25}
+                                        label={productData.cap?.name || "Cap"} price={productData.cap?.price || 25}
                                         onClick={() => onSelectProduct('cap')}
                                         enableDesignCycle={true} enableColorCycle={false}
                                         cycleDesignsFront={capCleanList}
@@ -1453,7 +1453,7 @@ export const ShopScene = ({
                                     <ProductModel
                                         key="bottle" modelUrl="/models/bottle-webshop.glb"
                                         position={pos} scale={scale}
-                                        label="Genie Flask" price={productData.bottle?.price || 20}
+                                        label={productData.bottle?.name || "Bottle"} price={productData.bottle?.price || 20}
                                         onClick={() => onSelectProduct('bottle')}
                                         enableDesignCycle={true} enableColorCycle={true}
                                         cycleDesignsFront={bottleCleanList || (logoList || [])}
@@ -1488,7 +1488,7 @@ export const ShopScene = ({
                                     <ProductModel
                                         key="tshirt" modelUrl="/models/tshirt_webshop.glb"
                                         position={pos} scale={scale}
-                                        label="Manifest Tee" price={productData.tshirt?.price || 35}
+                                        label={productData.tshirt?.name || "T-shirt"} price={productData.tshirt?.price || 35}
                                         onClick={() => onSelectProduct('tshirt')}
                                         enableDesignCycle={true} enableColorCycle={true}
                                         cycleDesignsFront={tshirtCleanFront}
@@ -1524,7 +1524,7 @@ export const ShopScene = ({
                                     <ProductModel
                                         key="hoodie" modelUrl="/models/hoodie-webshop.glb"
                                         position={pos} scale={scale}
-                                        label="Smokeless Hoodie" price={productData.hoodie?.price || 50}
+                                        label={productData.hoodie?.name || "Hoodie"} price={productData.hoodie?.price || 50}
                                         onClick={() => onSelectProduct('hoodie')}
                                         enableDesignCycle={true} enableColorCycle={true}
                                         cycleDesignsFront={hoodieCleanFront}
