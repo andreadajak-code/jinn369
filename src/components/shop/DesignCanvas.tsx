@@ -1,6 +1,5 @@
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from "react";
-import { Download, RotateCcw, X, Upload, Magnet, Move, RotateCw, Maximize2, Eye } from "lucide-react";
-import { Slider } from "@/components/ui/slider";
+import { Download, RotateCcw, X, Upload, Magnet, Eye } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export type DesignTransform = { x: number; y: number; scale: number; rotation: number };
