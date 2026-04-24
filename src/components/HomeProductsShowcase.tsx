@@ -6,15 +6,6 @@ import { motion, useScroll, useMotionValueEvent, AnimatePresence } from "framer-
 import { Sparkles, Wand2, ShoppingBag, Check } from "lucide-react";
 import donkeyDesign from "@/assets/donkey-guitar-design.png";
 
-/* ============================================================
-   ONE pinned section that drives:
-   PHASE 1 (intro 0 → 0.20): all 4 products fly in & spin into resting positions (the original collection animation)
-   PHASE 2 (0.20 → 0.35):    bottle/tee/hoodie drift away & fade; cap glides to center & scales up
-   PHASE 3 (0.35 → 0.55):    Step 1 — prompt input + "Donkey plays guitar" typed, generate clicked
-   PHASE 4 (0.55 → 0.75):    Step 2 — cap goes crazy then settles, donkey design appears on print panel with glitch
-   PHASE 5 (0.75 → 1.00):    Step 3 — add-to-cart UI appears and is clicked
-============================================================ */
-
 interface ProductDef {
   id: "bottle" | "tshirt" | "hoodie" | "cap";
   url: string;
@@ -39,22 +30,24 @@ const PRODUCTS: ProductDef[] = [
 
 const SPIN_REVOLUTIONS = 3;
 
-/* progress windows — total section height controls feel; tuned for ~350vh */
-const INTRO_END = 0.12;   // collection animation completes (quick)
-const DRIFT_END = 0.22;   // others gone, cap centered
-const STEP1_END = 0.48;   // big window so typing reads well
-const STEP2_END = 0.74;   // crazy moves + glitch reveal
+const INTRO_END = 0.07;
+const DRIFT_END = 0.14;
+const STEP1_START = DRIFT_END;
+const STEP2_START = 0.34;
+const STEP3_START = 0.56;
+const STEP3_CLICK = 0.68;
+const STEP3_DONE = 0.74;
 
 const ScrollContext = React.createContext<{ progress: number }>({ progress: 0 });
 
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 const clamp = (v: number, mn: number, mx: number) => Math.max(mn, Math.min(mx, v));
+const phaseProgress = (start: number, end: number, value: number) => clamp((value - start) / (end - start), 0, 1);
 const smoothstep = (e0: number, e1: number, x: number) => {
   const t = clamp((x - e0) / (e1 - e0), 0, 1);
   return t * t * (3 - 2 * t);
 };
 
-/* ---------- Non-cap product: intro spin-in, then drift away ---------- */
 const IntroAndDriftProduct = ({ product, isMobile }: { product: ProductDef; isMobile: boolean }) => {
   const { scene } = useGLTF(product.url);
   const groupRef = useRef<THREE.Group>(null);
@@ -65,13 +58,26 @@ const IntroAndDriftProduct = ({ product, isMobile }: { product: ProductDef; isMo
     clone.traverse((child) => {
       if ((child as THREE.Mesh).isMesh) {
         const m = child as THREE.Mesh;
-        if (m.name.toLowerCase().includes("print")) { m.visible = false; return; }
+        if (m.name.toLowerCase().includes("print")) {
+          m.visible = false;
+          return;
+        }
         const proc = (mat: THREE.Material) => {
           const std = (mat as THREE.MeshStandardMaterial).clone();
           const n = std.name.toLowerCase();
-          if (n.includes("blackring")) { std.color.set("#000000"); std.roughness = 0.5; std.metalness = 0; }
-          else { std.color.set(product.color); std.map = null; std.roughness = 0.85; std.metalness = 0.05; }
-          std.transparent = true; std.depthWrite = true; std.needsUpdate = true;
+          if (n.includes("blackring")) {
+            std.color.set("#000000");
+            std.roughness = 0.5;
+            std.metalness = 0;
+          } else {
+            std.color.set(product.color);
+            std.map = null;
+            std.roughness = 0.85;
+            std.metalness = 0.05;
+          }
+          std.transparent = true;
+          std.depthWrite = true;
+          std.needsUpdate = true;
           return std;
         };
         if (Array.isArray(m.material)) m.material = m.material.map(proc);
@@ -89,8 +95,7 @@ const IntroAndDriftProduct = ({ product, isMobile }: { product: ProductDef; isMo
     const restY = isMobile ? product.mobileYOffset : product.yOffset;
     const restScale = isMobile ? product.mobileScale : product.scale;
 
-    // PHASE 1: intro
-    const introP = clamp(p / INTRO_END, 0, 1);
+    const introP = phaseProgress(0, INTRO_END, p);
     const eased = 1 - Math.pow(1 - introP, 3);
     const totalSpin = SPIN_REVOLUTIONS * Math.PI * 2;
     const direction = product.fromLeft ? 1 : -1;
@@ -104,7 +109,6 @@ const IntroAndDriftProduct = ({ product, isMobile }: { product: ProductDef; isMo
     const introY = restY + bounce * (1 - eased);
     const introScale = restScale * (0.3 + 0.7 * eased);
 
-    // PHASE 2: drift away (after INTRO_END → DRIFT_END)
     const driftT = smoothstep(INTRO_END, DRIFT_END, p);
 
     const x = introX + product.driftX * driftT;
@@ -115,7 +119,6 @@ const IntroAndDriftProduct = ({ product, isMobile }: { product: ProductDef; isMo
     groupRef.current.rotation.y = spinY;
     groupRef.current.scale.setScalar(s);
 
-    // opacity: fade in during intro, fade out during drift
     const introOpacity = Math.min(1, eased * 2);
     const opacity = Math.max(0, introOpacity * (1 - driftT));
     groupRef.current.visible = opacity > 0.01;
@@ -140,7 +143,6 @@ const IntroAndDriftProduct = ({ product, isMobile }: { product: ProductDef; isMo
   );
 };
 
-/* ---------- The Cap: intro spin-in → moves to center → crazy moves → settles, with print decal ---------- */
 const HeroCap = ({
   isMobile,
   printTexture,
@@ -164,14 +166,13 @@ const HeroCap = ({
         const m = child as THREE.Mesh;
         const isPrint = m.name.toLowerCase().includes("print");
         if (isPrint) {
-          // Keep the print mesh in place but make it transparent until we reveal the design
           printMeshRef.current = m;
           const stdMat = new THREE.MeshStandardMaterial({
             transparent: true,
             opacity: 0,
             depthWrite: false,
             roughness: 0.6,
-            metalness: 0.0,
+            metalness: 0,
           });
           m.material = stdMat;
           return;
@@ -179,9 +180,19 @@ const HeroCap = ({
         const proc = (mat: THREE.Material) => {
           const std = (mat as THREE.MeshStandardMaterial).clone();
           const n = std.name.toLowerCase();
-          if (n.includes("blackring")) { std.color.set("#000000"); std.roughness = 0.5; std.metalness = 0; }
-          else { std.color.set("#231f20"); std.map = null; std.roughness = 0.85; std.metalness = 0.05; }
-          std.transparent = true; std.depthWrite = true; std.needsUpdate = true;
+          if (n.includes("blackring")) {
+            std.color.set("#000000");
+            std.roughness = 0.5;
+            std.metalness = 0;
+          } else {
+            std.color.set("#231f20");
+            std.map = null;
+            std.roughness = 0.85;
+            std.metalness = 0.05;
+          }
+          std.transparent = true;
+          std.depthWrite = true;
+          std.needsUpdate = true;
           return std;
         };
         if (Array.isArray(m.material)) m.material = m.material.map(proc);
@@ -191,7 +202,6 @@ const HeroCap = ({
     return clone;
   }, [scene]);
 
-  // Apply texture once loaded
   useEffect(() => {
     if (!printMeshRef.current || !printTexture) return;
     const mat = printMeshRef.current.material as THREE.MeshStandardMaterial;
@@ -208,8 +218,7 @@ const HeroCap = ({
     if (!groupRef.current) return;
     const p = clamp(ctx.progress, 0, 1);
 
-    // PHASE 1: intro spin-in (same as IntroAndDriftProduct)
-    const introP = clamp(p / INTRO_END, 0, 1);
+    const introP = phaseProgress(0, INTRO_END, p);
     const eased = 1 - Math.pow(1 - introP, 3);
     const totalSpin = SPIN_REVOLUTIONS * Math.PI * 2;
     const direction = PRODUCTS[3].fromLeft ? 1 : -1;
@@ -223,8 +232,7 @@ const HeroCap = ({
     const introRotY = direction * totalSpin * (1 - eased);
     const introOpacity = Math.min(1, eased * 2);
 
-    // PHASE 2: glide to center & scale up
-    const moveT = smoothstep(INTRO_END, DRIFT_END, p);
+    const moveT = smoothstep(INTRO_END, STEP1_START, p);
     const centerY = isMobile ? 0.2 : 0.4;
     let x = lerp(introX, 0, moveT);
     let y = lerp(introY, centerY, moveT);
@@ -233,30 +241,27 @@ const HeroCap = ({
     let rotY = lerp(introRotY, Math.PI * 2, moveT);
     let rotZ = 0;
 
-    // PHASE 3: idle float during step 1 (DRIFT_END → STEP1_END)
-    if (p > DRIFT_END && p <= STEP1_END) {
+    if (p >= STEP1_START && p < STEP2_START) {
       const t = state.clock.getElapsedTime();
       y += Math.sin(t * 1.5) * 0.08;
       rotY += Math.sin(t * 0.6) * 0.15;
     }
 
-    // PHASE 4: crazy moves then settle facing camera (STEP1_END → STEP2_END)
-    if (p > STEP1_END && p <= STEP2_END) {
-      const local = (p - STEP1_END) / (STEP2_END - STEP1_END);
-      const crazy = 1 - smoothstep(0.5, 1, local);
+    if (p >= STEP2_START && p < STEP3_START) {
+      const local = phaseProgress(STEP2_START, STEP3_START, p);
+      const crazy = 1 - smoothstep(0.52, 1, local);
       const t = state.clock.getElapsedTime();
       rotY += crazy * (Math.sin(t * 6) * 1.2 + local * Math.PI * 4);
       rotX += crazy * Math.sin(t * 7) * 0.6;
       rotZ += crazy * Math.cos(t * 5) * 0.4;
-      const settle = smoothstep(0.6, 1, local);
+      const settle = smoothstep(0.62, 1, local);
       rotX = lerp(rotX, -0.25, settle);
       rotY = lerp(rotY, 0, settle);
       rotZ = lerp(rotZ, 0, settle);
       s = lerp(s, heroScale * 1.15, settle);
     }
 
-    // PHASE 5: hold (STEP2_END → 1)
-    if (p > STEP2_END) {
+    if (p >= STEP3_START) {
       const t = state.clock.getElapsedTime();
       y += Math.sin(t * 1.2) * 0.05;
       rotX = -0.25;
@@ -269,11 +274,10 @@ const HeroCap = ({
     groupRef.current.scale.setScalar(s);
     groupRef.current.rotation.set(rotX, rotY, rotZ);
 
-    // opacity fade in during intro
     groupRef.current.traverse((child) => {
       if ((child as THREE.Mesh).isMesh) {
         const m = child as THREE.Mesh;
-        if (m === printMeshRef.current) return; // handled separately
+        if (m === printMeshRef.current) return;
         const mats = Array.isArray(m.material) ? m.material : [m.material];
         mats.forEach((mat) => {
           const std = mat as THREE.MeshStandardMaterial;
@@ -284,17 +288,15 @@ const HeroCap = ({
       }
     });
 
-    // Print decal opacity: 0 until step 2 settle, then 1
     if (printMeshRef.current && printTexture) {
-      const stepLocal = (p - STEP1_END) / (STEP2_END - STEP1_END);
-      const printOpacity = clamp(smoothstep(0.55, 0.95, stepLocal), 0, 1);
+      const step2Local = phaseProgress(STEP2_START, STEP3_START, p);
+      const printOpacity = smoothstep(0.58, 0.94, step2Local);
       const mat = printMeshRef.current.material as THREE.MeshStandardMaterial;
       mat.opacity = printOpacity;
       mat.needsUpdate = true;
     }
 
-    // Project the print anchor to screen coords for the HTML glitch overlay
-    if (printAnchorRef.current && p > STEP1_END && p < STEP2_END + 0.05) {
+    if (printAnchorRef.current && p >= STEP2_START && p < STEP3_START) {
       const world = new THREE.Vector3();
       printAnchorRef.current.getWorldPosition(world);
       const projected = world.clone().project(camera);
@@ -315,7 +317,6 @@ const HeroCap = ({
   );
 };
 
-/* ---------- Scene ---------- */
 const Scene = ({
   scrollProgress,
   printTexture,
@@ -328,10 +329,12 @@ const Scene = ({
   const { viewport, camera } = useThree();
   const isMobile = viewport.width < 8;
   const isTablet = !isMobile && viewport.width < 14;
+
   useEffect(() => {
     camera.position.z = isTablet ? 16 : 12;
     camera.updateProjectionMatrix();
   }, [camera, isTablet]);
+
   return (
     <ScrollContext.Provider value={{ progress: scrollProgress }}>
       <ambientLight intensity={0.9} />
@@ -350,7 +353,6 @@ const Scene = ({
   );
 };
 
-/* ---------- UI overlays ---------- */
 const StepBadge = React.forwardRef<HTMLDivElement, { n: number; title: string; desc: string }>(
   ({ n, title, desc }, ref) => (
     <div ref={ref} className="flex items-start gap-4">
@@ -366,27 +368,14 @@ const StepBadge = React.forwardRef<HTMLDivElement, { n: number; title: string; d
 );
 StepBadge.displayName = "StepBadge";
 
-const useTypewriter = (text: string, active: boolean, speed = 55) => {
-  const [out, setOut] = useState("");
-  useEffect(() => {
-    if (!active) { setOut(""); return; }
-    let i = 0;
-    setOut("");
-    const id = setInterval(() => {
-      i++;
-      setOut(text.slice(0, i));
-      if (i >= text.length) clearInterval(id);
-    }, speed);
-    return () => clearInterval(id);
-  }, [active, text, speed]);
-  return out;
-};
+const STEP_PROMPT = "Donkey plays guitar";
 
 const Step1Card = ({ progress }: { progress: number }) => {
-  const visible = progress > DRIFT_END && progress < STEP1_END + 0.02;
-  const typingActive = progress > DRIFT_END + 0.02 && progress < STEP1_END;
-  const typed = useTypewriter("Donkey plays guitar", typingActive);
-  const buttonPressed = progress > STEP1_END - 0.04 && progress < STEP1_END + 0.02;
+  const visible = progress >= STEP1_START && progress < STEP2_START;
+  const local = phaseProgress(STEP1_START, STEP2_START, progress);
+  const typedChars = Math.floor(STEP_PROMPT.length * smoothstep(0.08, 0.74, local));
+  const typed = STEP_PROMPT.slice(0, typedChars);
+  const buttonPressed = local >= 0.84 && local < 0.98;
 
   return (
     <AnimatePresence>
@@ -395,7 +384,7 @@ const Step1Card = ({ progress }: { progress: number }) => {
           initial={{ opacity: 0, y: 30, scale: 0.95 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}
           exit={{ opacity: 0, y: -20, scale: 0.95 }}
-          transition={{ duration: 0.5 }}
+          transition={{ duration: 0.35 }}
           className="glass-card p-5 md:p-6 rounded-2xl border border-border/50 backdrop-blur-md w-[88vw] max-w-md pointer-events-none"
         >
           <div className="flex items-center gap-2 text-xs uppercase tracking-[0.2em] text-muted-foreground mb-3">
@@ -411,7 +400,7 @@ const Step1Card = ({ progress }: { progress: number }) => {
               scale: buttonPressed ? 0.94 : 1,
               boxShadow: buttonPressed ? "0 0 30px hsl(var(--jinn-violet) / 0.7)" : "0 0 0 hsl(var(--jinn-violet) / 0)",
             }}
-            transition={{ duration: 0.25 }}
+            transition={{ duration: 0.18 }}
             className="w-full bg-gradient-to-r from-jinn-violet to-jinn-violet-glow text-primary-foreground font-display rounded-full py-3 text-sm md:text-base flex items-center justify-center gap-2"
           >
             <Sparkles className="w-4 h-4" /> Generate
@@ -423,9 +412,10 @@ const Step1Card = ({ progress }: { progress: number }) => {
 };
 
 const Step3Card = ({ progress }: { progress: number }) => {
-  const visible = progress > STEP2_END;
-  const buttonPressed = progress > 0.9;
-  const added = progress > 0.95;
+  const visible = progress >= STEP3_START;
+  const buttonPressed = progress >= STEP3_CLICK && progress < STEP3_DONE;
+  const added = progress >= STEP3_DONE;
+
   return (
     <AnimatePresence>
       {visible && (
@@ -433,7 +423,7 @@ const Step3Card = ({ progress }: { progress: number }) => {
           initial={{ opacity: 0, y: 30, scale: 0.95 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}
           exit={{ opacity: 0, y: -20, scale: 0.95 }}
-          transition={{ duration: 0.5 }}
+          transition={{ duration: 0.35 }}
           className="glass-card p-5 md:p-6 rounded-2xl border border-border/50 backdrop-blur-md w-[88vw] max-w-md pointer-events-none"
         >
           <div className="flex items-center justify-between mb-3">
@@ -449,7 +439,7 @@ const Step3Card = ({ progress }: { progress: number }) => {
               scale: buttonPressed ? 0.94 : 1,
               boxShadow: buttonPressed ? "0 0 30px hsl(var(--jinn-ember) / 0.7)" : "0 0 0 hsl(var(--jinn-ember) / 0)",
             }}
-            transition={{ duration: 0.25 }}
+            transition={{ duration: 0.18 }}
             className="w-full bg-gradient-to-r from-jinn-ember to-jinn-ember-glow text-primary-foreground font-display rounded-full py-3 text-sm md:text-base flex items-center justify-center gap-2"
           >
             {added ? (<><Check className="w-4 h-4" /> Added to cart</>) : (<><ShoppingBag className="w-4 h-4" /> Add to cart</>)}
@@ -467,53 +457,68 @@ const PrintGlitchOverlay = ({
   frame: { visible: boolean; screen: { x: number; y: number }; size: number } | null;
   progress: number;
 }) => {
-  const active = progress > STEP1_END + 0.05 && progress < STEP2_END + 0.02;
-  const localT = clamp((progress - (STEP1_END + 0.05)) / (STEP2_END - STEP1_END - 0.05), 0, 1);
-  const glitching = localT < 0.85;
+  const active = progress >= STEP2_START && progress < STEP3_START;
+  const local = phaseProgress(STEP2_START, STEP3_START, progress);
 
   if (!frame || !frame.visible || !active) return null;
 
-  const baseStyle: React.CSSProperties = {
-    position: "absolute",
-    left: frame.screen.x,
-    top: frame.screen.y,
-    width: frame.size,
-    height: frame.size,
-    transform: "translate(-50%, -50%)",
-    pointerEvents: "none",
-    zIndex: 25,
-  };
-
-  const jitter = glitching ? Math.sin(localT * 80) * 6 : 0;
+  const glitchStrength = 1 - smoothstep(0.7, 1, local);
+  const designOpacity = smoothstep(0.18, 0.82, local);
+  const jitter = Math.sin(local * 90) * 6 * glitchStrength;
 
   return (
-    <div style={baseStyle} className="select-none">
-      {glitching && (
+    <div
+      style={{
+        position: "absolute",
+        left: frame.screen.x,
+        top: frame.screen.y,
+        width: frame.size,
+        height: frame.size,
+        transform: "translate(-50%, -50%)",
+        pointerEvents: "none",
+        zIndex: 25,
+      }}
+      className="select-none"
+    >
+      <img
+        src={donkeyDesign}
+        alt=""
+        className="absolute inset-0 w-full h-full object-contain"
+        style={{
+          opacity: designOpacity,
+          transform: `translate(${jitter * 0.15}px, ${-jitter * 0.15}px)`,
+          filter: `contrast(${1 + glitchStrength * 0.4}) saturate(${1 + glitchStrength * 0.5})`,
+        }}
+      />
+      {glitchStrength > 0.01 && (
         <>
-          <div
-            className="absolute inset-0 mix-blend-screen"
+          <img
+            src={donkeyDesign}
+            alt=""
+            className="absolute inset-0 w-full h-full object-contain mix-blend-screen"
             style={{
-              background: "linear-gradient(90deg, hsl(var(--jinn-violet)) 0%, transparent 60%)",
-              transform: `translate(${jitter}px, ${jitter * 0.5}px) skewX(${jitter * 0.5}deg)`,
-              opacity: 0.6 * (1 - localT),
-              clipPath: "polygon(0 10%, 100% 10%, 100% 35%, 0 35%)",
+              opacity: glitchStrength * 0.65,
+              transform: `translate(${jitter}px, ${jitter * 0.4}px)`,
+              filter: "hue-rotate(240deg) saturate(1.8)",
+              clipPath: "polygon(0 8%, 100% 8%, 100% 38%, 0 38%)",
             }}
           />
-          <div
-            className="absolute inset-0 mix-blend-screen"
+          <img
+            src={donkeyDesign}
+            alt=""
+            className="absolute inset-0 w-full h-full object-contain mix-blend-screen"
             style={{
-              background: "linear-gradient(90deg, hsl(var(--jinn-ember)) 0%, transparent 70%)",
-              transform: `translate(${-jitter}px, ${-jitter * 0.5}px) skewX(${-jitter * 0.5}deg)`,
-              opacity: 0.6 * (1 - localT),
-              clipPath: "polygon(0 55%, 100% 55%, 100% 80%, 0 80%)",
+              opacity: glitchStrength * 0.65,
+              transform: `translate(${-jitter}px, ${-jitter * 0.4}px)`,
+              filter: "hue-rotate(20deg) saturate(1.8)",
+              clipPath: "polygon(0 58%, 100% 58%, 100% 88%, 0 88%)",
             }}
           />
           <div
             className="absolute inset-0 mix-blend-overlay"
             style={{
-              backgroundImage:
-                "repeating-linear-gradient(0deg, hsl(var(--foreground) / 0.18) 0 1px, transparent 1px 3px)",
-              opacity: 0.6 * (1 - localT),
+              backgroundImage: "repeating-linear-gradient(0deg, hsl(var(--foreground) / 0.18) 0 1px, transparent 1px 3px)",
+              opacity: glitchStrength * 0.7,
             }}
           />
         </>
@@ -522,7 +527,6 @@ const PrintGlitchOverlay = ({
   );
 };
 
-/* ---------- Main exported section ---------- */
 const HomeProductsShowcase = () => {
   const sectionRef = useRef<HTMLDivElement>(null);
   const [progress, setProgress] = useState(0);
@@ -532,9 +536,9 @@ const HomeProductsShowcase = () => {
     target: sectionRef,
     offset: ["start start", "end end"],
   });
+
   useMotionValueEvent(scrollYProgress, "change", (v) => setProgress(v));
 
-  // Load donkey design as a texture
   const [printTexture, setPrintTexture] = useState<THREE.Texture | null>(null);
   useEffect(() => {
     const loader = new THREE.TextureLoader();
@@ -546,23 +550,21 @@ const HomeProductsShowcase = () => {
     });
   }, []);
 
-  // step badge: 1 during step1 window, 2 during step2, 3 during step3
-  const showStepBadge = progress > DRIFT_END;
-  const stepIndex = progress < STEP1_END + 0.02 ? 1 : progress < STEP2_END + 0.02 ? 2 : 3;
+  const showStepBadge = progress >= STEP1_START;
+  const stepIndex = progress < STEP2_START ? 1 : progress < STEP3_START ? 2 : 3;
 
   return (
-    <section ref={sectionRef} className="relative" style={{ height: "350vh" }}>
+    <section ref={sectionRef} className="relative" style={{ height: "300vh" }}>
       <div className="sticky top-0 h-screen w-full overflow-hidden">
-        {/* Heading — swaps from "The Collection" to "Three wishes" */}
         <div className="absolute top-0 left-0 right-0 z-20 pt-20 md:pt-24 px-5 md:px-12 text-center pointer-events-none">
           <AnimatePresence mode="wait">
-            {progress < DRIFT_END ? (
+            {progress < STEP1_START ? (
               <motion.h2
                 key="collection"
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -20 }}
-                transition={{ duration: 0.5 }}
+                transition={{ duration: 0.35 }}
                 className="text-2xl sm:text-3xl md:text-5xl font-display uppercase tracking-[0.15em] sm:tracking-[0.2em]"
               >
                 The Collection
@@ -573,7 +575,7 @@ const HomeProductsShowcase = () => {
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -20 }}
-                transition={{ duration: 0.5 }}
+                transition={{ duration: 0.35 }}
               >
                 <h2 className="text-2xl sm:text-3xl md:text-5xl font-display uppercase tracking-[0.15em] sm:tracking-[0.2em]">
                   Three wishes, infinite designs
@@ -584,14 +586,8 @@ const HomeProductsShowcase = () => {
           </AnimatePresence>
         </div>
 
-        {/* 3D canvas */}
         <div className="absolute inset-0">
-          <Canvas
-            camera={{ position: [0, 0, 12], fov: 35 }}
-            dpr={[1, 1.5]}
-            gl={{ alpha: true }}
-            style={{ background: "transparent" }}
-          >
+          <Canvas camera={{ position: [0, 0, 12], fov: 35 }} dpr={[1, 1.5]} gl={{ alpha: true }} style={{ background: "transparent" }}>
             <Suspense fallback={null}>
               <Scene scrollProgress={progress} printTexture={printTexture} onPrintFrame={setPrintFrame} />
             </Suspense>
@@ -600,7 +596,6 @@ const HomeProductsShowcase = () => {
 
         <PrintGlitchOverlay frame={printFrame} progress={progress} />
 
-        {/* Step number + description (top-left) */}
         <AnimatePresence>
           {showStepBadge && (
             <motion.div
@@ -616,7 +611,7 @@ const HomeProductsShowcase = () => {
                   initial={{ opacity: 0, x: -30 }}
                   animate={{ opacity: 1, x: 0 }}
                   exit={{ opacity: 0, x: 30 }}
-                  transition={{ duration: 0.5 }}
+                  transition={{ duration: 0.35 }}
                 >
                   {stepIndex === 1 && <StepBadge n={1} title="Imagine" desc="Type any idea — abstract, literal, surreal." />}
                   {stepIndex === 2 && <StepBadge n={2} title="Manifest" desc="Jinn conjures your wish onto the product." />}
@@ -627,7 +622,6 @@ const HomeProductsShowcase = () => {
           )}
         </AnimatePresence>
 
-        {/* Step UI cards (bottom-center) */}
         <div className="absolute bottom-10 md:bottom-16 left-0 right-0 z-30 flex justify-center px-4">
           <Step1Card progress={progress} />
           <Step3Card progress={progress} />
