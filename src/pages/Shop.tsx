@@ -318,17 +318,28 @@ const Shop = () => {
                         )}
                       </Button>
                     </div>
-                    <div className="flex flex-wrap gap-1.5 mt-2">
-                      {SUGGESTIONS.map((s) => (
-                        <button
-                          key={s}
-                          onClick={() => { setPrompt(s); generate(s); }}
-                          disabled={generating}
-                          className="text-[10px] px-2.5 py-1 rounded-full border border-border/40 text-muted-foreground hover:text-foreground hover:border-primary/60 transition-colors disabled:opacity-50 uppercase tracking-wider"
-                        >
-                          {s}
-                        </button>
-                      ))}
+                    <div className="flex items-center gap-1.5 mt-2 px-1">
+                      <span className="text-[10px] uppercase tracking-wider text-muted-foreground mr-1">Style:</span>
+                      <div className="flex flex-wrap gap-1.5">
+                        {STYLES.map((s) => {
+                          const active = style === s.id;
+                          return (
+                            <button
+                              key={s.id}
+                              type="button"
+                              onClick={() => setStyle(s.id)}
+                              disabled={generating}
+                              className={`text-[10px] px-2.5 py-1 rounded-full border transition-colors disabled:opacity-50 uppercase tracking-wider ${
+                                active
+                                  ? "border-primary/80 bg-primary/15 text-foreground"
+                                  : "border-border/40 text-muted-foreground hover:text-foreground hover:border-primary/60"
+                              }`}
+                            >
+                              {s.label}
+                            </button>
+                          );
+                        })}
+                      </div>
                     </div>
                   </div>
                 </div>
