@@ -1,0 +1,15 @@
+{
+  "name": "Jinn Admin",
+  "short_name": "Jinn Admin",
+  "description": "Manage your Jinn store on the go.",
+  "start_url": "/admin",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0b0613",
+  "theme_color": "#0b0613",
+  "icons": [
+    { "src": "/admin-icon.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/admin-icon.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
