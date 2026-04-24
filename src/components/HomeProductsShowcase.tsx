@@ -39,11 +39,11 @@ const PRODUCTS: ProductDef[] = [
 
 const SPIN_REVOLUTIONS = 3;
 
-/* progress windows */
-const INTRO_END = 0.20;   // collection animation completes
-const DRIFT_END = 0.35;   // others gone, cap centered
-const STEP1_END = 0.55;
-const STEP2_END = 0.75;
+/* progress windows — total section height controls feel; tuned for ~350vh */
+const INTRO_END = 0.12;   // collection animation completes (quick)
+const DRIFT_END = 0.22;   // others gone, cap centered
+const STEP1_END = 0.48;   // big window so typing reads well
+const STEP2_END = 0.74;   // crazy moves + glitch reveal
 
 const ScrollContext = React.createContext<{ progress: number }>({ progress: 0 });
 
@@ -351,17 +351,20 @@ const Scene = ({
 };
 
 /* ---------- UI overlays ---------- */
-const StepBadge = ({ n, title, desc }: { n: number; title: string; desc: string }) => (
-  <div className="flex items-start gap-4">
-    <div className="flex-shrink-0 w-12 h-12 rounded-full bg-gradient-to-br from-jinn-violet to-jinn-violet-glow flex items-center justify-center text-primary-foreground font-display text-xl shadow-glow-violet">
-      {n}
+const StepBadge = React.forwardRef<HTMLDivElement, { n: number; title: string; desc: string }>(
+  ({ n, title, desc }, ref) => (
+    <div ref={ref} className="flex items-start gap-4">
+      <div className="flex-shrink-0 w-12 h-12 rounded-full bg-gradient-to-br from-jinn-violet to-jinn-violet-glow flex items-center justify-center text-primary-foreground font-display text-xl shadow-glow-violet">
+        {n}
+      </div>
+      <div>
+        <h3 className="text-2xl md:text-3xl font-display mb-1">{title}</h3>
+        <p className="text-muted-foreground text-sm md:text-base max-w-xs">{desc}</p>
+      </div>
     </div>
-    <div>
-      <h3 className="text-2xl md:text-3xl font-display mb-1">{title}</h3>
-      <p className="text-muted-foreground text-sm md:text-base max-w-xs">{desc}</p>
-    </div>
-  </div>
+  ),
 );
+StepBadge.displayName = "StepBadge";
 
 const useTypewriter = (text: string, active: boolean, speed = 55) => {
   const [out, setOut] = useState("");
