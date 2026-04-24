@@ -37,7 +37,7 @@ const Admin = () => {
               <TabsTrigger value="users"><Users className="w-4 h-4 mr-2" />Users</TabsTrigger>
               <TabsTrigger value="orders"><ShoppingCart className="w-4 h-4 mr-2" />Orders</TabsTrigger>
               <TabsTrigger value="products"><Package className="w-4 h-4 mr-2" />Products</TabsTrigger>
-              <TabsTrigger value="collections"><Layers className="w-4 h-4 mr-2" />Collections</TabsTrigger>
+              
               <TabsTrigger value="credits"><Sparkles className="w-4 h-4 mr-2" />Credits</TabsTrigger>
               <TabsTrigger value="settings"><Settings className="w-4 h-4 mr-2" />Settings</TabsTrigger>
             </TabsList>
@@ -46,7 +46,7 @@ const Admin = () => {
             <TabsContent value="users"><AdminUsers /></TabsContent>
             <TabsContent value="orders"><AdminOrders /></TabsContent>
             <TabsContent value="products"><AdminProducts /></TabsContent>
-            <TabsContent value="collections"><AdminCollections /></TabsContent>
+            
             <TabsContent value="credits"><AdminCredits /></TabsContent>
             <TabsContent value="settings"><AdminSettings /></TabsContent>
           </Tabs>
