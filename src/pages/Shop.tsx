@@ -251,9 +251,9 @@ const Shop = () => {
               selectedProduct={selected}
               isCustomizing={isCustomizing}
               selectedColor={color}
-              selectedDesign={composited || design || undefined}
-              designs={composited || design ? { front: composited || design!, back: composited || design! } : undefined}
-              designSourceKey={design ?? null}
+              selectedDesign={projectedDesign}
+              designs={projectedDesign ? { front: projectedDesign, back: projectedDesign } : undefined}
+              designSourceKey={mysticalUrl ? "__mystical__" : design ?? null}
               activeZone={activeZone}
               isFullscreen={isFullscreen}
               mode={viewMode}
