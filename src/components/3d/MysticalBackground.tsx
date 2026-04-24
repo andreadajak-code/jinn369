@@ -15,21 +15,24 @@ const MysticalEnergy = () => (
   </group>
 );
 
-const MysticalBackground = memo(() => (
-  <div className="absolute inset-0 pointer-events-none">
-    <Canvas
-      camera={{ position: [0, 0, 5], fov: 50 }}
-      gl={{ antialias: true, alpha: true }}
-      style={{ background: "transparent" }}
-      dpr={[1, 1.5]}
-    >
-      <ambientLight intensity={0.5} />
-      <MysticalEnergy />
-    </Canvas>
-  </div>
-));
+function MysticalBackgroundImpl() {
+  return (
+    <div className="absolute inset-0 pointer-events-none">
+      <Canvas
+        camera={{ position: [0, 0, 5], fov: 50 }}
+        gl={{ antialias: true, alpha: true }}
+        style={{ background: "transparent" }}
+        dpr={[1, 1.5]}
+      >
+        <ambientLight intensity={0.5} />
+        <MysticalEnergy />
+      </Canvas>
+    </div>
+  );
+}
 
-MysticalBackground.displayName = "MysticalBackground";
+const MysticalBackground = memo(MysticalBackgroundImpl);
 
 export default MysticalBackground;
+
 
