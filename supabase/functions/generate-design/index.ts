@@ -124,14 +124,14 @@ Deno.serve(async (req) => {
     const submitUrl = refDataUrl ? FAL_SUBMIT_EDIT : FAL_SUBMIT_TEXT_TO_IMAGE;
     const payload: Record<string, unknown> = {
       prompt: fullPrompt,
-      image_size: "square_hd",
-      quality: "high",
+      image_size: "square",
+      quality: "medium",
       num_images: 1,
       output_format: "png",
     };
     if (refDataUrl) {
       payload.image_urls = [refDataUrl];
-      payload.image_size = "square_hd";
+      payload.image_size = "square";
     }
 
     const submitRes = await fetch(submitUrl, {
@@ -177,11 +177,15 @@ Deno.serve(async (req) => {
       );
     }
 
-    // Poll for completion
+    // Poll for completion — fast initial poll, then back off
     const start = Date.now();
     const TIMEOUT_MS = 120_000;
+    let attempt = 0;
     while (Date.now() - start < TIMEOUT_MS) {
-      await new Promise((r) => setTimeout(r, 1500));
+      // 600ms for first ~6s, then 1200ms
+      const delay = attempt < 10 ? 600 : 1200;
+      await new Promise((r) => setTimeout(r, delay));
+      attempt++;
       const statusRes = await fetch(statusUrl, {
         headers: { "Authorization": `Key ${FAL_KEY}` },
       });
@@ -227,20 +231,10 @@ Deno.serve(async (req) => {
       );
     }
 
-    // Inline as data URL so the frontend can use it as a texture without CORS issues
-    const pngRes = await fetch(outUrl);
-    if (!pngRes.ok) {
-      return new Response(JSON.stringify({ imageUrl: outUrl }), {
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
-    }
-    const buf = new Uint8Array(await pngRes.arrayBuffer());
-    let bin = "";
-    for (let i = 0; i < buf.length; i++) bin += String.fromCharCode(buf[i]);
-    const b64 = btoa(bin);
-    const dataUrl = `data:image/png;base64,${b64}`;
-
-    return new Response(JSON.stringify({ imageUrl: dataUrl }), {
+    // Return the fal CDN URL directly — fal serves PNGs with permissive CORS,
+    // so the frontend can use it as a Three.js texture without re-encoding.
+    // This avoids a multi-second base64 round-trip on a ~1MB PNG.
+    return new Response(JSON.stringify({ imageUrl: outUrl }), {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   } catch (e) {
