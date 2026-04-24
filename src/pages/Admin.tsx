@@ -32,38 +32,41 @@ const Admin = () => {
   if (!isAdmin) return <Navigate to="/" replace />;
 
   return (
-    <div className="min-h-screen relative pb-[env(safe-area-inset-bottom)]">
+    <div className="min-h-screen relative overflow-x-hidden pb-[env(safe-area-inset-bottom)]">
       <Header />
       <PWAInstallPrompt />
-      <main className="relative z-10 pt-24 sm:pt-28 pb-20 px-3 sm:px-4">
-        <div className="container mx-auto max-w-7xl">
+      <main className="relative z-10 pt-24 sm:pt-28 pb-20">
+        <div className="container mx-auto max-w-7xl px-4">
           <div className="mb-4 sm:mb-6">
             <h1 className="font-display text-2xl sm:text-3xl md:text-4xl font-bold text-gradient-violet">Admin Dashboard</h1>
             <p className="text-muted-foreground text-xs sm:text-sm">Manage your store, users, and credits</p>
           </div>
+        </div>
 
-          <Tabs value={tab} onValueChange={setTab}>
-            {/* Scrollable tab strip on mobile */}
-            <div className="-mx-3 sm:mx-0 mb-4 sm:mb-6">
-              <TabsList className="bg-card/40 backdrop-blur-md border border-border/40 flex w-max min-w-full sm:min-w-0 sm:w-auto sm:flex-wrap h-auto overflow-x-auto sm:overflow-visible no-scrollbar mx-3 sm:mx-0">
+        <Tabs value={tab} onValueChange={setTab}>
+          {/* Edge-to-edge scrollable tab strip on mobile */}
+          <div className="overflow-x-auto no-scrollbar mb-4 sm:mb-6">
+            <div className="container mx-auto max-w-7xl px-4">
+              <TabsList className="bg-card/40 backdrop-blur-md border border-border/40 inline-flex w-auto sm:flex sm:flex-wrap h-auto p-1">
                 {TABS.map(({ value, label, icon: Icon }) => (
-                  <TabsTrigger key={value} value={value} className="shrink-0 whitespace-nowrap text-xs sm:text-sm">
-                    <Icon className="w-4 h-4 sm:mr-2" />
-                    <span className="hidden sm:inline">{label}</span>
-                    <span className="sm:hidden ml-1.5">{label}</span>
+                  <TabsTrigger key={value} value={value} className="shrink-0 whitespace-nowrap text-xs sm:text-sm gap-1.5 px-3">
+                    <Icon className="w-4 h-4" />
+                    <span>{label}</span>
                   </TabsTrigger>
                 ))}
               </TabsList>
             </div>
+          </div>
 
+          <div className="container mx-auto max-w-7xl px-4">
             <TabsContent value="analytics"><AdminAnalytics /></TabsContent>
             <TabsContent value="users"><AdminUsers /></TabsContent>
             <TabsContent value="orders"><AdminOrders /></TabsContent>
             <TabsContent value="products"><AdminProducts /></TabsContent>
             <TabsContent value="credits"><AdminCredits /></TabsContent>
             <TabsContent value="settings"><AdminSettings /></TabsContent>
-          </Tabs>
-        </div>
+          </div>
+        </Tabs>
       </main>
     </div>
   );
