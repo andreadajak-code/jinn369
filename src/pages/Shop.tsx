@@ -117,6 +117,7 @@ const Shop = () => {
 
       // Strip the white background so the design floats cleanly on the canvas / model
       let finalUrl: string = data.imageUrl;
+      const originalUrl: string = data.imageUrl;
       try {
         const { data: bgData, error: bgErr } = await supabase.functions.invoke(
           "remove-background",
@@ -124,6 +125,9 @@ const Shop = () => {
         );
         if (!bgErr && bgData?.imageUrl) {
           finalUrl = bgData.imageUrl;
+          if (finalUrl !== originalUrl) {
+            setOriginalsMap((m) => ({ ...m, [finalUrl]: originalUrl }));
+          }
         } else if (bgErr || bgData?.error) {
           console.warn("Background removal failed, using original:", bgErr || bgData?.error);
         }
