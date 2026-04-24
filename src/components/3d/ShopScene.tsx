@@ -106,6 +106,7 @@ interface ProductModelProps {
     onDesignsUpdate?: (designs: { front: string; back: string }) => void;
     designReplacements?: Record<string, string>;
     designVariantMap?: Record<string, { url: string; lightUrl?: string; darkColors?: string[]; lightColors?: string[] }>;
+    designSourceKey?: string | null;
 }
 
 const ProductModel = ({
@@ -124,7 +125,8 @@ const ProductModel = ({
     swipeDirection = 'down', swipeAxis = 'y',
     allowedCycleColors, productId,
     activeColorsRef, onDesignsUpdate,
-    designReplacements, designVariantMap
+    designReplacements, designVariantMap,
+    designSourceKey,
 }: ProductModelProps & { isLoaded?: boolean; onLoadComplete?: () => void }) => {
     const groupRef = useRef<THREE.Group>(null);
     const [hovered, setHovered] = useState(false);
@@ -603,7 +605,17 @@ const ProductModel = ({
 
     const prevFrontUrlRef = useRef<string | null>(null);
     const prevBackUrlRef = useRef<string | null>(null);
+    const prevDesignSourceKeyRef = useRef<string | null | undefined>(designSourceKey);
     const hasInitializedUrls = useRef(false);
+
+    // True when the underlying design source has not changed (e.g. user is just
+    // moving/scaling/rotating the design on the print canvas, which produces a
+    // new composited data-URL each frame). In that case we must NOT re-trigger
+    // the glitch transition — only swap the texture in place.
+    const isLiveTransformUpdate = (): boolean => {
+        if (designSourceKey === undefined) return false;
+        return prevDesignSourceKeyRef.current === designSourceKey;
+    };
 
     const isColorOnlyChange = (prevUrl: string | null, newUrl: string): boolean => {
         if (!prevUrl || prevUrl === newUrl) return false;
@@ -644,7 +656,7 @@ const ProductModel = ({
             setFrontTextureBase(initialFrontTex);
             return;
         }
-        const skipGlitch = isColorOnlyChange(prevFrontUrlRef.current, safeFrontUrl);
+        const skipGlitch = isLiveTransformUpdate() || isColorOnlyChange(prevFrontUrlRef.current, safeFrontUrl);
         new THREE.TextureLoader().load(safeFrontUrl, (tex) => {
             tex.colorSpace = THREE.SRGBColorSpace;
             pendingFrontTexRef.current = tex;
@@ -669,7 +681,7 @@ const ProductModel = ({
             setBackTextureBase(initialBackTex);
             return;
         }
-        const skipGlitch = isColorOnlyChange(prevBackUrlRef.current, safeBackUrl);
+        const skipGlitch = isLiveTransformUpdate() || isColorOnlyChange(prevBackUrlRef.current, safeBackUrl);
         new THREE.TextureLoader().load(safeBackUrl, (tex) => {
             tex.colorSpace = THREE.SRGBColorSpace;
             pendingBackTexRef.current = tex;
@@ -688,6 +700,12 @@ const ProductModel = ({
             prevBackUrlRef.current = safeBackUrl;
         });
     }, [safeBackUrl, initialSafeBack, initialBackTex]);
+
+    // Track the design source key so live-transform updates can be detected
+    useEffect(() => {
+        prevDesignSourceKeyRef.current = designSourceKey;
+    }, [designSourceKey]);
+
 
     const frontTexture = useMemo(() => {
         const t = frontTextureBase.clone();
@@ -1207,6 +1225,10 @@ interface ShopSceneProps {
     productAllowedColors?: { tshirt?: string[]; hoodie?: string[]; cap?: string[]; bottle?: string[]; };
     productRestrictedDesigns?: { tshirt?: string[]; hoodie?: string[]; cap?: string[]; bottle?: string[]; };
     designVariantMap?: Record<string, { url: string; lightUrl?: string; darkColors?: string[]; lightColors?: string[] }>;
+    /** Stable key identifying the underlying design source. When unchanged but the
+     *  composited URL changes (e.g. user moving design on the print canvas), the
+     *  glitch transition is skipped so projection updates feel smooth. */
+    designSourceKey?: string | null;
 }
 
 export const ShopScene = ({
@@ -1219,7 +1241,8 @@ export const ShopScene = ({
     designColorMap, urlToFilename,
     onCycleDesignUpdate, designReplacements,
     productAllowedColors, productRestrictedDesigns,
-    designVariantMap
+    designVariantMap,
+    designSourceKey,
 }: ShopSceneProps) => {
 
     const capCleanList = useMemo(() => {
@@ -1421,6 +1444,7 @@ export const ShopScene = ({
                                         onDesignsUpdate={onCycleDesignUpdate}
                                         designReplacements={designReplacements}
                                         designVariantMap={designVariantMap}
+                                        designSourceKey={designSourceKey}
                                     />
                                 );
                             })()}
@@ -1454,6 +1478,7 @@ export const ShopScene = ({
                                         onDesignsUpdate={onCycleDesignUpdate}
                                         designReplacements={designReplacements}
                                         designVariantMap={designVariantMap}
+                                        designSourceKey={designSourceKey}
                                         textYOffset={-0.5}
                                     />
                                 );
@@ -1490,6 +1515,7 @@ export const ShopScene = ({
                                         onDesignsUpdate={onCycleDesignUpdate}
                                         designReplacements={designReplacements}
                                         designVariantMap={designVariantMap}
+                                        designSourceKey={designSourceKey}
                                     />
                                 );
                             })()}
@@ -1525,6 +1551,7 @@ export const ShopScene = ({
                                         onDesignsUpdate={onCycleDesignUpdate}
                                         designReplacements={designReplacements}
                                         designVariantMap={designVariantMap}
+                                        designSourceKey={designSourceKey}
                                     />
                                 );
                             })()}

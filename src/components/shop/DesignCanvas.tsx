@@ -1,5 +1,5 @@
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from "react";
-import { Download, RotateCcw, X, Upload } from "lucide-react";
+import { Download, RotateCcw, X, Upload, Grid3x3, Move, ZoomIn, ZoomOut, RotateCw, ArrowUp, ArrowDown, ArrowLeft, ArrowRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export type DesignTransform = { x: number; y: number; scale: number; rotation: number };
@@ -65,6 +65,42 @@ const DesignCanvas = forwardRef<DesignCanvasHandle, DesignCanvasProps>(function 
   } | null>(null);
 
   const lastTapRef = useRef<number>(0);
+
+  // Snap-to-grid: snaps translation to 1/8 of the canvas, rotation to 15°, scale to 0.1 steps
+  const [snapEnabled, setSnapEnabled] = useState(false);
+  const snapEnabledRef = useRef(snapEnabled);
+  useEffect(() => { snapEnabledRef.current = snapEnabled; }, [snapEnabled]);
+
+  const SNAP_POS = 1 / 8;     // canvas-fraction grid step
+  const SNAP_ROT = 15;        // degrees
+  const SNAP_SCALE = 0.1;     // multiplicative step
+  const snapValue = (v: number, step: number) => Math.round(v / step) * step;
+  const applySnap = (t: DesignTransform): DesignTransform => {
+    if (!snapEnabledRef.current) return t;
+    return {
+      x: snapValue(t.x, SNAP_POS),
+      y: snapValue(t.y, SNAP_POS),
+      rotation: snapValue(t.rotation, SNAP_ROT),
+      scale: Math.max(0.2, Math.min(3, snapValue(t.scale, SNAP_SCALE))),
+    };
+  };
+
+  // Discrete nudges for layer controls
+  const NUDGE_POS = 0.05;
+  const NUDGE_SCALE = 0.1;
+  const NUDGE_ROT = 5;
+  const adjust = (delta: Partial<DesignTransform>) => {
+    const t = transformRef.current;
+    let next: DesignTransform = {
+      x: clamp((t.x ?? 0) + (delta.x ?? 0), -0.6, 0.6),
+      y: clamp((t.y ?? 0) + (delta.y ?? 0), -0.6, 0.6),
+      scale: clamp((t.scale ?? 1) * (delta.scale ?? 1), 0.2, 3),
+      rotation: (t.rotation ?? 0) + (delta.rotation ?? 0),
+    };
+    next = applySnap(next);
+    transformRef.current = next;
+    requestRender();
+  };
 
   const requestRender = useCallback(() => {
     if (rafRef.current != null) return;
@@ -234,7 +270,7 @@ const DesignCanvas = forwardRef<DesignCanvasHandle, DesignCanvasProps>(function 
     next.x = clamp(start.transform.x + dx, -0.6, 0.6);
     next.y = clamp(start.transform.y + dy, -0.6, 0.6);
 
-    transformRef.current = next;
+    transformRef.current = applySnap(next);
     requestRender();
   };
 
@@ -252,10 +288,10 @@ const DesignCanvas = forwardRef<DesignCanvasHandle, DesignCanvasProps>(function 
     e.preventDefault();
     const t = transformRef.current;
     if (e.altKey) {
-      transformRef.current = { ...t, rotation: t.rotation + (e.deltaY > 0 ? 5 : -5) };
+      transformRef.current = applySnap({ ...t, rotation: t.rotation + (e.deltaY > 0 ? 5 : -5) });
     } else {
       const factor = e.deltaY > 0 ? 0.95 : 1.05;
-      transformRef.current = { ...t, scale: clamp(t.scale * factor, 0.2, 3) };
+      transformRef.current = applySnap({ ...t, scale: clamp(t.scale * factor, 0.2, 3) });
     }
     requestRender();
   };
@@ -339,9 +375,21 @@ const DesignCanvas = forwardRef<DesignCanvasHandle, DesignCanvasProps>(function 
         className="relative w-full max-w-[260px] sm:max-w-[300px] mx-auto rounded-xl overflow-hidden bg-white/95 border-2 border-dashed border-primary/40 shadow-2xl select-none touch-none"
         style={{ aspectRatio: String(aspect) }}
       >
-        <div className="absolute top-1.5 left-2 text-[9px] uppercase tracking-[0.25em] text-foreground/40 font-display pointer-events-none">
+        <div className="absolute top-1.5 left-2 text-[9px] uppercase tracking-[0.25em] text-foreground/40 font-display pointer-events-none z-10">
           Print Area
         </div>
+
+        {/* Snap-to-grid overlay */}
+        {snapEnabled && (
+          <div
+            className="absolute inset-0 pointer-events-none"
+            style={{
+              backgroundImage:
+                "linear-gradient(to right, hsl(var(--primary) / 0.18) 1px, transparent 1px), linear-gradient(to bottom, hsl(var(--primary) / 0.18) 1px, transparent 1px)",
+              backgroundSize: "12.5% 12.5%",
+            }}
+          />
+        )}
 
         <img
           src={image}
@@ -355,9 +403,127 @@ const DesignCanvas = forwardRef<DesignCanvasHandle, DesignCanvasProps>(function 
           onClick={reset}
           aria-label="Reset transform"
           title="Reset (or double-tap)"
-          className="absolute top-2 right-2 w-8 h-8 rounded-full bg-background/80 backdrop-blur text-foreground hover:bg-primary hover:text-primary-foreground transition-all flex items-center justify-center shadow-md"
+          className="absolute top-2 right-2 w-8 h-8 rounded-full bg-background/80 backdrop-blur text-foreground hover:bg-primary hover:text-primary-foreground transition-all flex items-center justify-center shadow-md z-10"
         >
           <RotateCcw className="w-3.5 h-3.5" />
+        </button>
+      </div>
+
+      {/* Layer controls — visible nudge / scale / rotate */}
+      <div className="flex items-center justify-center gap-3 mt-1">
+        {/* Position pad */}
+        <div className="grid grid-cols-3 grid-rows-3 gap-0.5">
+          <span />
+          <button
+            onClick={() => adjust({ y: -NUDGE_POS })}
+            className="w-7 h-7 rounded-md bg-background/60 hover:bg-primary hover:text-primary-foreground border border-primary/20 flex items-center justify-center transition-all"
+            title="Nudge up"
+            aria-label="Nudge up"
+          >
+            <ArrowUp className="w-3.5 h-3.5" />
+          </button>
+          <span />
+          <button
+            onClick={() => adjust({ x: -NUDGE_POS })}
+            className="w-7 h-7 rounded-md bg-background/60 hover:bg-primary hover:text-primary-foreground border border-primary/20 flex items-center justify-center transition-all"
+            title="Nudge left"
+            aria-label="Nudge left"
+          >
+            <ArrowLeft className="w-3.5 h-3.5" />
+          </button>
+          <button
+            onClick={() => { transformRef.current = { ...IDENTITY_TRANSFORM }; requestRender(); }}
+            className="w-7 h-7 rounded-md bg-background/60 hover:bg-primary hover:text-primary-foreground border border-primary/20 flex items-center justify-center transition-all"
+            title="Center"
+            aria-label="Center"
+          >
+            <Move className="w-3 h-3" />
+          </button>
+          <button
+            onClick={() => adjust({ x: NUDGE_POS })}
+            className="w-7 h-7 rounded-md bg-background/60 hover:bg-primary hover:text-primary-foreground border border-primary/20 flex items-center justify-center transition-all"
+            title="Nudge right"
+            aria-label="Nudge right"
+          >
+            <ArrowRight className="w-3.5 h-3.5" />
+          </button>
+          <span />
+          <button
+            onClick={() => adjust({ y: NUDGE_POS })}
+            className="w-7 h-7 rounded-md bg-background/60 hover:bg-primary hover:text-primary-foreground border border-primary/20 flex items-center justify-center transition-all"
+            title="Nudge down"
+            aria-label="Nudge down"
+          >
+            <ArrowDown className="w-3.5 h-3.5" />
+          </button>
+          <span />
+        </div>
+
+        {/* Scale + rotate stack */}
+        <div className="flex flex-col gap-1">
+          <div className="flex gap-1">
+            <button
+              onClick={() => adjust({ scale: 1 + NUDGE_SCALE })}
+              className="w-7 h-7 rounded-md bg-background/60 hover:bg-primary hover:text-primary-foreground border border-primary/20 flex items-center justify-center transition-all"
+              title="Scale up"
+              aria-label="Scale up"
+            >
+              <ZoomIn className="w-3.5 h-3.5" />
+            </button>
+            <button
+              onClick={() => adjust({ scale: 1 - NUDGE_SCALE })}
+              className="w-7 h-7 rounded-md bg-background/60 hover:bg-primary hover:text-primary-foreground border border-primary/20 flex items-center justify-center transition-all"
+              title="Scale down"
+              aria-label="Scale down"
+            >
+              <ZoomOut className="w-3.5 h-3.5" />
+            </button>
+          </div>
+          <div className="flex gap-1">
+            <button
+              onClick={() => adjust({ rotation: -NUDGE_ROT })}
+              className="w-7 h-7 rounded-md bg-background/60 hover:bg-primary hover:text-primary-foreground border border-primary/20 flex items-center justify-center transition-all"
+              title="Rotate left"
+              aria-label="Rotate left"
+            >
+              <RotateCcw className="w-3.5 h-3.5" />
+            </button>
+            <button
+              onClick={() => adjust({ rotation: NUDGE_ROT })}
+              className="w-7 h-7 rounded-md bg-background/60 hover:bg-primary hover:text-primary-foreground border border-primary/20 flex items-center justify-center transition-all"
+              title="Rotate right"
+              aria-label="Rotate right"
+            >
+              <RotateCw className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        </div>
+
+        {/* Snap-to-grid toggle */}
+        <button
+          onClick={() => {
+            setSnapEnabled((v) => {
+              const next = !v;
+              snapEnabledRef.current = next;
+              // Re-apply snap to current transform when enabling
+              if (next) {
+                transformRef.current = applySnap(transformRef.current);
+                requestRender();
+              }
+              return next;
+            });
+          }}
+          className={cn(
+            "h-7 px-2 rounded-md border flex items-center gap-1 text-[10px] uppercase tracking-wider transition-all",
+            snapEnabled
+              ? "bg-primary text-primary-foreground border-primary shadow-glow-violet"
+              : "bg-background/60 text-foreground border-primary/20 hover:bg-primary/10",
+          )}
+          title="Snap to grid"
+          aria-pressed={snapEnabled}
+        >
+          <Grid3x3 className="w-3.5 h-3.5" />
+          Snap
         </button>
       </div>
 
