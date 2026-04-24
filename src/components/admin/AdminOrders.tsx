@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, Fragment as FragmentRow } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -62,8 +62,8 @@ const AdminOrders = () => {
             </thead>
             <tbody className="divide-y divide-border/30">
               {filtered.map(o => (
-                <>
-                  <tr key={o.id} className="hover:bg-card/30 cursor-pointer" onClick={() => setExpanded(expanded === o.id ? null : o.id)}>
+                <FragmentRow key={o.id}>
+                  <tr className="hover:bg-card/30 cursor-pointer" onClick={() => setExpanded(expanded === o.id ? null : o.id)}>
                     <td className="p-3">
                       <div className="font-medium">{o.customer_name || "—"}</div>
                       <div className="text-xs text-muted-foreground">{o.customer_email}</div>
@@ -101,7 +101,7 @@ const AdminOrders = () => {
                       </td>
                     </tr>
                   )}
-                </>
+                </FragmentRow>
               ))}
             </tbody>
           </table>
