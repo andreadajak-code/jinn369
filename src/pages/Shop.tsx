@@ -244,6 +244,22 @@ const Shop = () => {
           {/* "All products" button — fixed to header bar, left of centered logo */}
           <BackButtonPortal show={isCustomizing} onClick={() => setViewMode("showcase")} />
 
+          {/* Expand / Shrink toggle — fixed to viewport so it stays in place when entering/exiting fullscreen */}
+          {isCustomizing && (
+            <button
+              onClick={() => setIsFullscreen((v) => !v)}
+              className="fixed bottom-6 right-4 sm:right-6 z-[110] w-11 h-11 rounded-full bg-background/40 hover:bg-accent hover:text-accent-foreground backdrop-blur-md text-foreground transition-all shadow-lg border border-accent/20 group flex items-center justify-center"
+              title={isFullscreen ? "Exit fullscreen" : "Expand 3D view"}
+              aria-label={isFullscreen ? "Exit fullscreen" : "Expand 3D view"}
+            >
+              {isFullscreen ? (
+                <Shrink className="w-5 h-5 group-hover:scale-110 transition-transform" />
+              ) : (
+                <Expand className="w-5 h-5 group-hover:scale-110 transition-transform" />
+              )}
+            </button>
+          )}
+
           {/* 3D Scene */}
           <div className="absolute inset-0 z-10">
             <ShopScene
