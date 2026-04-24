@@ -1393,7 +1393,7 @@ export const ShopScene = ({
                         />
                     )}
 
-                    <group position={[0, -1.7, 0]}>
+                    <group position={[0, -1.0, 0]}>
                         <Suspense fallback={null}>
                             {shouldRenderModel('cap') && (() => {
                                 const { pos, scale, isActive } = getProductState('cap');
