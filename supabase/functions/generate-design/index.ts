@@ -136,7 +136,7 @@ Deno.serve(async (req) => {
     if (refDataUrl) {
       // Edit endpoint requires multipart/form-data
       const form = new FormData();
-      form.append("model", "gpt-image-1");
+      form.append("model", "gpt-image-2");
       form.append("prompt", fullPrompt);
       form.append("size", "1024x1024");
       form.append("background", "transparent");
@@ -157,7 +157,7 @@ Deno.serve(async (req) => {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          model: "gpt-image-1",
+          model: "gpt-image-2",
           prompt: fullPrompt,
           size: "1024x1024",
           background: "transparent",
