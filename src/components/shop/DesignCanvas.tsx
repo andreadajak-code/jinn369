@@ -1,6 +1,5 @@
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from "react";
-import { Download, RotateCcw, X, Upload, Magnet, Move, RotateCw, Maximize2, Eye } from "lucide-react";
-import { Slider } from "@/components/ui/slider";
+import { Download, RotateCcw, X, Upload, Magnet, Eye } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export type DesignTransform = { x: number; y: number; scale: number; rotation: number };
@@ -185,12 +184,15 @@ const DesignCanvas = forwardRef<DesignCanvasHandle, DesignCanvasProps>(function 
     scheduleComposite();
   }, [aspect, outputWidth, scheduleComposite]);
 
+  const [imgDims, setImgDims] = useState<{ w: number; h: number } | null>(null);
+
   useEffect(() => {
     transformRef.current = { ...IDENTITY_TRANSFORM };
     setTick((t) => t + 1);
 
     if (!image) {
       imgElRef.current = null;
+      setImgDims(null);
       scheduleComposite();
       return;
     }
@@ -198,6 +200,7 @@ const DesignCanvas = forwardRef<DesignCanvasHandle, DesignCanvasProps>(function 
     img.crossOrigin = "anonymous";
     img.onload = () => {
       imgElRef.current = img;
+      setImgDims({ w: img.naturalWidth || 1, h: img.naturalHeight || 1 });
       scheduleComposite();
     };
     img.src = image;
@@ -304,6 +307,61 @@ const DesignCanvas = forwardRef<DesignCanvasHandle, DesignCanvasProps>(function 
   const reset = () => {
     transformRef.current = { ...IDENTITY_TRANSFORM };
     requestRender();
+  };
+
+  // Handle (corner) drag → resize (scale from opposite corner) + rotate
+  const handleStartRef = useRef<{
+    startTransform: DesignTransform;
+    centerClient: { x: number; y: number };
+    startVec: { x: number; y: number };
+    startDist: number;
+    startAngle: number;
+  } | null>(null);
+
+  const onHandlePointerDown = (e: React.PointerEvent) => {
+    if (!image) return;
+    e.stopPropagation();
+    e.preventDefault();
+    const stage = stageRef.current;
+    if (!stage) return;
+    (e.target as Element).setPointerCapture?.(e.pointerId);
+    const rect = stage.getBoundingClientRect();
+    const t = transformRef.current;
+    const cx = rect.left + rect.width / 2 + t.x * rect.width;
+    const cy = rect.top + rect.height / 2 + t.y * rect.height;
+    const vx = e.clientX - cx;
+    const vy = e.clientY - cy;
+    handleStartRef.current = {
+      startTransform: { ...t },
+      centerClient: { x: cx, y: cy },
+      startVec: { x: vx, y: vy },
+      startDist: Math.hypot(vx, vy) || 1,
+      startAngle: (Math.atan2(vy, vx) * 180) / Math.PI,
+    };
+  };
+
+  const onHandlePointerMove = (e: React.PointerEvent) => {
+    const s = handleStartRef.current;
+    if (!s) return;
+    e.stopPropagation();
+    const vx = e.clientX - s.centerClient.x;
+    const vy = e.clientY - s.centerClient.y;
+    const dist = Math.hypot(vx, vy) || 1;
+    const ang = (Math.atan2(vy, vx) * 180) / Math.PI;
+    const next: DesignTransform = {
+      ...s.startTransform,
+      scale: clamp(s.startTransform.scale * (dist / s.startDist), 0.2, 3),
+      rotation: s.startTransform.rotation + (ang - s.startAngle),
+    };
+    transformRef.current = applySnap(next, true);
+    requestRender();
+  };
+
+  const onHandlePointerUp = (e: React.PointerEvent) => {
+    if (handleStartRef.current) {
+      e.stopPropagation();
+      handleStartRef.current = null;
+    }
   };
 
   const download = () => {
@@ -434,11 +492,87 @@ const DesignCanvas = forwardRef<DesignCanvasHandle, DesignCanvasProps>(function 
           </div>
         )}
 
+        {/* Selection bounding box with corner handles */}
+        {imgDims && (() => {
+          // Compute the image's rendered base size in % of the stage (object-contain inside max-w/max-h-full).
+          // Stage box has aspect=`aspect`; image natural ratio = imgDims.w/imgDims.h.
+          // object-contain → fit one axis fully (100%) and shrink the other.
+          const imgRatio = imgDims.w / imgDims.h;
+          const stageRatio = aspect;
+          // wPct, hPct of stage occupied by base (unscaled) image
+          let wPct = 100, hPct = 100;
+          if (imgRatio > stageRatio) {
+            // image wider → width fills, height shrinks
+            hPct = (stageRatio / imgRatio) * 100;
+          } else {
+            wPct = (imgRatio / stageRatio) * 100;
+          }
+          const boxStyle: React.CSSProperties = {
+            width: `${wPct}%`,
+            height: `${hPct}%`,
+            transform: `translate(-50%, -50%) translate(${t.x * 100}%, ${t.y * 100}%) rotate(${t.rotation}deg) scale(${t.scale})`,
+          };
+          const dot =
+            "absolute w-3.5 h-3.5 rounded-full bg-[hsl(190_95%_60%)] border-2 border-white shadow-lg pointer-events-auto cursor-grab active:cursor-grabbing touch-none";
+          return (
+            <div
+              className="absolute top-1/2 left-1/2 pointer-events-none z-30 will-change-transform"
+              style={boxStyle}
+            >
+              {/* dashed outline */}
+              <div
+                className="absolute inset-0 border border-dashed pointer-events-none"
+                style={{ borderColor: "hsl(190 95% 60%)" }}
+              />
+              {/* corner resize/rotate handles */}
+              <div
+                className={cn(dot, "-top-1.5 -left-1.5")}
+                onPointerDown={onHandlePointerDown}
+                onPointerMove={onHandlePointerMove}
+                onPointerUp={onHandlePointerUp}
+                onPointerCancel={onHandlePointerUp}
+                aria-label="Resize / rotate"
+              />
+              <div
+                className={cn(dot, "-bottom-1.5 -left-1.5")}
+                onPointerDown={onHandlePointerDown}
+                onPointerMove={onHandlePointerMove}
+                onPointerUp={onHandlePointerUp}
+                onPointerCancel={onHandlePointerUp}
+                aria-label="Resize / rotate"
+              />
+              <div
+                className={cn(dot, "-bottom-1.5 -right-1.5")}
+                onPointerDown={onHandlePointerDown}
+                onPointerMove={onHandlePointerMove}
+                onPointerUp={onHandlePointerUp}
+                onPointerCancel={onHandlePointerUp}
+                aria-label="Resize / rotate"
+              />
+              {/* top-right: delete */}
+              <button
+                type="button"
+                onPointerDown={(e) => e.stopPropagation()}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onClearDesign?.();
+                }}
+                aria-label="Remove design"
+                title="Remove design"
+                className="absolute -top-3 -right-3 w-6 h-6 rounded-full bg-destructive text-destructive-foreground border-2 border-white shadow-lg flex items-center justify-center pointer-events-auto hover:scale-110 transition-transform"
+                style={{ transform: `scale(${1 / Math.max(0.5, t.scale)})`, transformOrigin: "center" }}
+              >
+                <X className="w-3 h-3" strokeWidth={3} />
+              </button>
+            </div>
+          );
+        })()}
+
         <button
           onClick={reset}
           aria-label="Reset transform"
           title="Reset (or double-tap)"
-          className="absolute top-2 right-2 w-8 h-8 rounded-full bg-background/80 backdrop-blur text-foreground hover:bg-accent hover:text-accent-foreground transition-all flex items-center justify-center shadow-md z-30"
+          className="absolute bottom-2 left-2 w-8 h-8 rounded-full bg-background/80 backdrop-blur text-foreground hover:bg-accent hover:text-accent-foreground transition-all flex items-center justify-center shadow-md z-30"
         >
           <RotateCcw className="w-3.5 h-3.5" />
         </button>
@@ -482,81 +616,6 @@ const DesignCanvas = forwardRef<DesignCanvasHandle, DesignCanvasProps>(function 
           <Magnet className="w-3 h-3" />
           Snap
         </button>
-      </div>
-
-      {/* Illustrator-style transform widgets */}
-      <div className="w-full max-w-[300px] mx-auto bg-background/30 backdrop-blur-md border border-accent/20 rounded-lg px-3 py-2.5 space-y-2">
-        {/* X position */}
-        <div className="flex items-center gap-2">
-          <div className="w-12 flex items-center gap-1 text-[9px] uppercase tracking-wider text-foreground/70 font-display">
-            <Move className="w-3 h-3 text-accent" /> X
-          </div>
-          <Slider
-            value={[t.x]}
-            min={-0.6}
-            max={0.6}
-            step={0.005}
-            onValueChange={([v]) => setT({ x: v })}
-            className="flex-1 [&_[role=slider]]:border-accent [&_[role=slider]]:bg-background [&>span:first-child>span]:bg-accent [&>span:first-child]:bg-accent/15"
-          />
-          <span className="w-9 text-right text-[9px] tabular-nums text-foreground/60 font-mono">
-            {Math.round(t.x * 100)}
-          </span>
-        </div>
-
-        {/* Y position */}
-        <div className="flex items-center gap-2">
-          <div className="w-12 flex items-center gap-1 text-[9px] uppercase tracking-wider text-foreground/70 font-display">
-            <Move className="w-3 h-3 text-accent rotate-90" /> Y
-          </div>
-          <Slider
-            value={[t.y]}
-            min={-0.6}
-            max={0.6}
-            step={0.005}
-            onValueChange={([v]) => setT({ y: v })}
-            className="flex-1 [&_[role=slider]]:border-accent [&_[role=slider]]:bg-background [&>span:first-child>span]:bg-accent [&>span:first-child]:bg-accent/15"
-          />
-          <span className="w-9 text-right text-[9px] tabular-nums text-foreground/60 font-mono">
-            {Math.round(t.y * 100)}
-          </span>
-        </div>
-
-        {/* Scale */}
-        <div className="flex items-center gap-2">
-          <div className="w-12 flex items-center gap-1 text-[9px] uppercase tracking-wider text-foreground/70 font-display">
-            <Maximize2 className="w-3 h-3 text-accent" /> S
-          </div>
-          <Slider
-            value={[t.scale]}
-            min={0.2}
-            max={3}
-            step={0.01}
-            onValueChange={([v]) => setT({ scale: v })}
-            className="flex-1 [&_[role=slider]]:border-accent [&_[role=slider]]:bg-background [&>span:first-child>span]:bg-accent [&>span:first-child]:bg-accent/15"
-          />
-          <span className="w-9 text-right text-[9px] tabular-nums text-foreground/60 font-mono">
-            {t.scale.toFixed(2)}
-          </span>
-        </div>
-
-        {/* Rotation */}
-        <div className="flex items-center gap-2">
-          <div className="w-12 flex items-center gap-1 text-[9px] uppercase tracking-wider text-foreground/70 font-display">
-            <RotateCw className="w-3 h-3 text-accent" /> R
-          </div>
-          <Slider
-            value={[t.rotation]}
-            min={-180}
-            max={180}
-            step={1}
-            onValueChange={([v]) => setT({ rotation: v })}
-            className="flex-1 [&_[role=slider]]:border-accent [&_[role=slider]]:bg-background [&>span:first-child>span]:bg-accent [&>span:first-child]:bg-accent/15"
-          />
-          <span className="w-9 text-right text-[9px] tabular-nums text-foreground/60 font-mono">
-            {Math.round(t.rotation)}°
-          </span>
-        </div>
       </div>
 
       {/* History carousel */}
