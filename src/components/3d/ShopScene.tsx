@@ -58,7 +58,7 @@ const CameraHandler = ({ isFullscreen }: { isFullscreen: boolean }) => {
 
     useEffect(() => {
         if (!isFullscreen) {
-            camera.position.set(0, 0, 10);
+            camera.position.set(0, 0, 15);
             camera.lookAt(0, 0, 0);
             camera.updateProjectionMatrix();
         }
