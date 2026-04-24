@@ -22,22 +22,22 @@ const APPAREL_COLORS: ProductColor[] = [
 
 export const PRODUCTS: Record<ProductId, ProductDef> = {
   hoodie: {
-    id: "hoodie", name: "Smokeless Hoodie", price: 89.0,
+    id: "hoodie", name: "Hoodie", price: 50.0,
     description: "Heavyweight hoodie summoned from the smokeless fire. Wear your wish.",
     sizes: ["S", "M", "L", "XL", "XXL"], colors: APPAREL_COLORS,
   },
   tshirt: {
-    id: "tshirt", name: "Manifest Tee", price: 49.0,
+    id: "tshirt", name: "T-shirt", price: 35.0,
     description: "Premium cotton tee. Manifest your style with a custom AI-generated print.",
     sizes: ["S", "M", "L", "XL", "XXL"], colors: APPAREL_COLORS,
   },
   cap: {
-    id: "cap", name: "Ember Cap", price: 34.0,
+    id: "cap", name: "Cap", price: 25.0,
     description: "Structured cap with a baked textured finish — the canvas speaks for itself.",
     sizes: ["One Size"], colors: [],
   },
   bottle: {
-    id: "bottle", name: "Genie Flask", price: 29.0,
+    id: "bottle", name: "Bottle", price: 20.0,
     description: "Insulated stainless steel flask. Keep your potions cold for 24 hours.",
     sizes: ["500ml"],
     colors: [
