@@ -119,7 +119,13 @@ const Shop = () => {
 
       <main className="pt-16 relative z-10">
         {/* 3D Viewer — full width hero */}
-        <section className="relative w-full h-[75vh] sm:h-[85vh] overflow-hidden">
+        <section
+          className={
+            isFullscreen
+              ? "fixed inset-0 z-[100] w-screen h-screen overflow-hidden bg-background"
+              : "relative w-full h-[75vh] sm:h-[85vh] overflow-hidden"
+          }
+        >
           {/* Customizer-only: Prev / Next product arrows */}
           <AnimatePresence>
             {isCustomizing && (
