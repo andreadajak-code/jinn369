@@ -321,20 +321,50 @@ const Shop = () => {
                       )}
                     </div>
                     <div className="flex gap-2">
-                      <Textarea
-                        value={prompt}
-                        onChange={(e) => setPrompt(e.target.value)}
-                        onKeyDown={(e) => {
-                          if (e.key === "Enter" && !e.shiftKey) {
-                            e.preventDefault();
-                            generate(prompt);
-                          }
-                        }}
-                        placeholder="A celestial wolf howling at twin moons..."
-                        rows={2}
-                        className="min-h-[64px] max-h-[120px] resize-none bg-background/40 border-border/40 text-sm flex-1"
-                        disabled={generating}
-                      />
+                      <div className="relative flex-1">
+                        <Textarea
+                          value={prompt}
+                          onChange={(e) => setPrompt(e.target.value)}
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter" && !e.shiftKey) {
+                              e.preventDefault();
+                              generate(prompt);
+                            }
+                          }}
+                          placeholder="A celestial wolf howling at twin moons..."
+                          rows={2}
+                          className="min-h-[64px] max-h-[120px] resize-none bg-background/40 border-border/40 text-sm w-full pr-12"
+                          disabled={generating}
+                        />
+                        <Popover>
+                          <PopoverTrigger asChild>
+                            <button
+                              type="button"
+                              className="absolute bottom-2 right-2 w-8 h-8 rounded-full bg-background/60 hover:bg-primary hover:text-primary-foreground backdrop-blur-md text-foreground transition-all border border-primary/20 flex items-center justify-center"
+                              title="Add reference image to prompt"
+                              aria-label="Add reference image"
+                            >
+                              <ImagePlus className="w-4 h-4" />
+                            </button>
+                          </PopoverTrigger>
+                          <PopoverContent align="end" className="w-44 p-2 bg-background/95 backdrop-blur border-primary/20">
+                            <div className="flex flex-col gap-1">
+                              <button
+                                onClick={() => refUploadRef.current?.click()}
+                                className="flex items-center gap-2 px-3 py-2 rounded-md text-sm hover:bg-primary/10 text-foreground transition-colors"
+                              >
+                                <Upload className="w-4 h-4" /> Upload image
+                              </button>
+                              <button
+                                onClick={() => refCameraRef.current?.click()}
+                                className="flex items-center gap-2 px-3 py-2 rounded-md text-sm hover:bg-primary/10 text-foreground transition-colors"
+                              >
+                                <Camera className="w-4 h-4" /> Take picture
+                              </button>
+                            </div>
+                          </PopoverContent>
+                        </Popover>
+                      </div>
                       <Button
                         variant="jinn"
                         onClick={() => generate(prompt)}
@@ -354,121 +384,27 @@ const Shop = () => {
                         )}
                       </Button>
                     </div>
-                    <div className="flex flex-col sm:flex-row sm:items-center gap-1.5 mt-2 px-1">
-                      <span className="text-[10px] uppercase tracking-wider text-muted-foreground sm:mr-1">Style:</span>
-                      <div className="flex flex-wrap gap-1.5">
-                        {STYLES.map((s) => {
-                          const active = style === s.id;
-                          return (
-                            <button
-                              key={s.id}
-                              type="button"
-                              onClick={() => setStyle(s.id)}
-                              disabled={generating}
-                              className={`text-[10px] px-2.5 py-1 rounded-full border transition-colors disabled:opacity-50 uppercase tracking-wider ${
-                                active
-                                  ? "border-primary/80 bg-primary/15 text-foreground"
-                                  : "border-border/40 text-muted-foreground hover:text-foreground hover:border-primary/60"
-                              }`}
-                            >
-                              {s.label}
-                            </button>
-                          );
-                        })}
-                      </div>
-                    </div>
-
-                    {/* Touch-driven design canvas — projects live onto the 3D model */}
-                    <div className="mt-3 pt-3 border-t border-primary/15">
-                      <DesignCanvas
-                        image={design}
-                        aspect={selected === "cap" || selected === "bottle" ? 1 : 3 / 4}
-                        onComposite={setComposited}
-                        onClearDesign={() => setDesign(null)}
-                        onReferenceImage={(url) => {
-                          setReferenceImage(url);
-                          toast.success("Reference image attached");
-                        }}
-                        downloadName={`${product.id}-design.png`}
-                      />
-                    </div>
-                  </div>
-                </div>
-              </motion.div>
-            )}
-          </AnimatePresence>
-        </section>
-
-        {/* Showcase: tagline + shipping */}
-        <AnimatePresence mode="wait">
-          {!isCustomizing ? (
-            <motion.section
-              key="showcase-info"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              className="container mx-auto px-4 py-16 text-center"
-            >
-              <p className="text-muted-foreground max-w-xl mx-auto">
-                Pick a product.
-              </p>
-            </motion.section>
-          ) : !isFullscreen ? (
-            <motion.section
-              key="customizer-info"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              className="container mx-auto px-4 pt-[490px] sm:pt-[410px] pb-12 md:pb-16 relative"
-            >
-              <div className="max-w-4xl mx-auto space-y-8">
-                {/* Size row */}
-                {product.sizes.length > 1 && (
-                  <div className="flex flex-col gap-2 max-w-md mx-auto">
-                    <label className="text-xs font-display uppercase tracking-widest text-muted-foreground px-1 text-center">Size</label>
-                    <div className="flex justify-between items-center gap-2 bg-background/40 backdrop-blur-sm border border-border/50 rounded-lg px-2 py-1.5">
-                      {product.sizes.map((s) => (
-                        <button
-                          key={s}
-                          onClick={() => setSize(s)}
-                          className={`min-w-[40px] h-10 px-2 rounded-md font-display text-xs transition-all ${
-                            size === s
-                              ? "bg-gradient-to-r from-primary to-primary/70 text-primary-foreground shadow-glow-violet"
-                              : "text-muted-foreground hover:text-foreground hover:bg-primary/10"
-                          }`}
-                        >
-                          {s}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                )}
-
-                {/* Quantity + Add to Cart row */}
-                <div className="flex flex-col sm:flex-row items-stretch gap-4">
-                  <div className="flex items-center justify-between bg-background/40 backdrop-blur-sm border border-border/50 rounded-lg p-1.5 h-[52px] w-full sm:w-[160px] shrink-0">
-                    <button
-                      onClick={() => setQuantity(Math.max(1, quantity - 1))}
-                      className="w-10 h-full flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors"
-                    >
-                      <Minus className="w-4 h-4" />
-                    </button>
-                    <span className="flex-1 text-center font-display text-lg">{quantity}</span>
-                    <button
-                      onClick={() => setQuantity(quantity + 1)}
-                      className="w-10 h-full flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors"
-                    >
-                      <Plus className="w-4 h-4" />
-                    </button>
-                  </div>
-
-                  <Button variant="jinn" size="lg" className="flex-1 h-[52px] text-base" onClick={handleAddToCart}>
-                    <ShoppingBag className="w-5 h-5" />
-                    Add to Cart
-                    <span className="mx-2 opacity-50">|</span>
-                    <span className="tabular-nums">€{(product.price * quantity).toFixed(2)}</span>
-                  </Button>
-                </div>
+                    <input
+                      ref={refUploadRef}
+                      type="file"
+                      accept="image/*"
+                      className="hidden"
+                      onChange={(e) => {
+                        handleReferenceFile(e.target.files?.[0]);
+                        e.target.value = "";
+                      }}
+                    />
+                    <input
+                      ref={refCameraRef}
+                      type="file"
+                      accept="image/*"
+                      capture="environment"
+                      className="hidden"
+                      onChange={(e) => {
+                        handleReferenceFile(e.target.files?.[0]);
+                        e.target.value = "";
+                      }}
+                    />
 
                 {/* Description */}
                 <div className="glass-card rounded-2xl p-6 md:p-8">
