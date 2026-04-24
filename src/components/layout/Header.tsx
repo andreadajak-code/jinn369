@@ -1,27 +1,41 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import { ShoppingBag, Menu, X } from "lucide-react";
 import jinnLogo from "@/assets/jinn-logo.svg";
 import { useCart } from "@/lib/cart";
 
-const leftLinks = [
+const navLinks = [
   { name: "Home", href: "/" },
   { name: "Shop", href: "/shop" },
+  { name: "Contact", href: "/contact" },
 ];
-const rightLinks = [{ name: "Contact", href: "/contact" }];
 
 const Header = () => {
   const location = useLocation();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
   const { totalItems, setIsOpen } = useCart();
 
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 8);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+
   return (
-    <header className="fixed top-0 left-0 right-0 z-50 glass-card border-b border-border/30">
+    <header
+      className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${
+        scrolled || isMenuOpen
+          ? "glass-card border-b border-border/30"
+          : "bg-transparent border-b border-transparent"
+      }`}
+    >
       <div className="container mx-auto px-4">
-        <div className="flex items-center justify-between h-20">
+        <div className="relative flex items-center justify-between h-20">
           <nav className="hidden md:flex items-center gap-8">
-            {leftLinks.map((link) => (
+            {navLinks.map((link) => (
               <Link
                 key={link.name}
                 to={link.href}
@@ -34,23 +48,15 @@ const Header = () => {
             ))}
           </nav>
 
-          <Link to="/" className="absolute left-1/2 -translate-x-1/2">
-            <motion.img src={jinnLogo} alt="Jinn" className="h-12 w-auto" whileHover={{ scale: 1.05 }} transition={{ duration: 0.2 }} />
+          <Link to="/" className="absolute left-1/2 -translate-x-1/2" aria-label="Jinn home">
+            <motion.img
+              src={jinnLogo}
+              alt="Jinn"
+              className="h-12 w-auto"
+              whileHover={{ scale: 1.05 }}
+              transition={{ duration: 0.2 }}
+            />
           </Link>
-
-          <nav className="hidden md:flex items-center gap-8">
-            {rightLinks.map((link) => (
-              <Link
-                key={link.name}
-                to={link.href}
-                className={`font-display text-sm uppercase tracking-widest transition-colors duration-300 ${
-                  location.pathname === link.href ? "text-foreground" : "text-muted-foreground hover:text-foreground"
-                }`}
-              >
-                {link.name}
-              </Link>
-            ))}
-          </nav>
 
           <div className="flex items-center gap-4">
             <button
@@ -66,7 +72,11 @@ const Header = () => {
               )}
             </button>
 
-            <button className="md:hidden p-2 text-foreground" onClick={() => setIsMenuOpen(!isMenuOpen)} aria-label="Toggle menu">
+            <button
+              className="md:hidden p-2 text-foreground"
+              onClick={() => setIsMenuOpen(!isMenuOpen)}
+              aria-label="Toggle menu"
+            >
               {isMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
             </button>
           </div>
@@ -82,7 +92,7 @@ const Header = () => {
             className="md:hidden glass-card border-t border-border/30"
           >
             <nav className="container mx-auto px-4 py-6 flex flex-col gap-4">
-              {[...leftLinks, ...rightLinks].map((link) => (
+              {navLinks.map((link) => (
                 <Link
                   key={link.name}
                   to={link.href}
