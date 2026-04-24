@@ -334,8 +334,8 @@ const Shop = () => {
                         )}
                       </Button>
                     </div>
-                    <div className="flex items-center gap-1.5 mt-2 px-1">
-                      <span className="text-[10px] uppercase tracking-wider text-muted-foreground mr-1">Style:</span>
+                    <div className="flex flex-col sm:flex-row sm:items-center gap-1.5 mt-2 px-1">
+                      <span className="text-[10px] uppercase tracking-wider text-muted-foreground sm:mr-1">Style:</span>
                       <div className="flex flex-wrap gap-1.5">
                         {STYLES.map((s) => {
                           const active = style === s.id;
@@ -399,7 +399,7 @@ const Shop = () => {
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              className="container mx-auto px-4 pt-[480px] sm:pt-[560px] pb-12 md:pb-16 relative"
+              className="container mx-auto px-4 pt-[640px] sm:pt-[560px] pb-12 md:pb-16 relative"
             >
               <div className="max-w-4xl mx-auto space-y-8">
                 {/* Size row */}
