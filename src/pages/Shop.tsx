@@ -450,11 +450,13 @@ const Shop = () => {
                           onSelectHistory={(url) => setDesign(url)}
                           downloadName={`${product.id}-design.png`}
                         />
+                      </div>
+                    )}
                   </div>
-                )}
 
-                {/* Size + Quantity + Add to Cart + Description — flow below the prompt card so canvas pushes them down */}
-                <div className="w-full max-w-2xl mx-auto space-y-4 mt-2">
+                  {/* Size + Quantity + Add to Cart + Description — flow below the prompt card so canvas pushes them down */}
+                  <div className="w-full max-w-2xl mx-auto space-y-4 mt-2">
+
                   {product.sizes.length > 1 && (
                     <div className="flex flex-col gap-2">
                       <label className="text-xs font-display uppercase tracking-widest text-muted-foreground px-1 text-center">Size</label>
