@@ -1,4 +1,5 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { createPortal } from "react-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { ChevronLeft, ChevronRight, ShoppingBag, Plus, Minus, Wand2, Loader2, Sparkles, X, RefreshCcw, Expand, Shrink } from "lucide-react";
 import Header from "@/components/layout/Header";
@@ -187,20 +188,7 @@ const Shop = () => {
           </AnimatePresence>
 
           {/* "All products" button — fixed to header bar, left of centered logo */}
-          <AnimatePresence>
-            {isCustomizing && (
-              <motion.button
-                initial={{ opacity: 0, x: -10 }}
-                animate={{ opacity: 1, x: 0 }}
-                exit={{ opacity: 0, x: -10 }}
-                onClick={() => setViewMode("showcase")}
-                className="fixed top-4 left-4 md:left-8 z-[60] h-12 w-12 rounded-full bg-background/30 backdrop-blur-md border border-white/20 text-foreground hover:bg-primary hover:text-primary-foreground hover:border-primary transition-all flex items-center justify-center"
-                aria-label="Back to all products"
-              >
-                <ChevronLeft className="w-5 h-5" />
-              </motion.button>
-            )}
-          </AnimatePresence>
+          <BackButtonPortal show={isCustomizing} onClick={() => setViewMode("showcase")} />
 
           {/* 3D Scene */}
           <div className="absolute inset-0 z-10">
@@ -427,6 +415,31 @@ const Shop = () => {
       </main>
       <Footer />
     </div>
+  );
+};
+
+const BackButtonPortal = ({ show, onClick }: { show: boolean; onClick: () => void }) => {
+  const [target, setTarget] = useState<HTMLElement | null>(null);
+  useEffect(() => {
+    setTarget(document.getElementById("header-left-slot"));
+  }, []);
+  if (!target) return null;
+  return createPortal(
+    <AnimatePresence>
+      {show && (
+        <motion.button
+          initial={{ opacity: 0, x: -10 }}
+          animate={{ opacity: 1, x: 0 }}
+          exit={{ opacity: 0, x: -10 }}
+          onClick={onClick}
+          className="h-12 w-12 rounded-full bg-background/30 backdrop-blur-md border border-white/20 text-foreground hover:bg-primary hover:text-primary-foreground hover:border-primary transition-all flex items-center justify-center"
+          aria-label="Back to all products"
+        >
+          <ChevronLeft className="w-5 h-5" />
+        </motion.button>
+      )}
+    </AnimatePresence>,
+    target
   );
 };
 
