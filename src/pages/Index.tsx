@@ -14,13 +14,25 @@ const Index = () => {
       <Header />
       <main className="relative z-10">
         {/* Hero */}
-        <section className="min-h-screen flex items-center px-4 pt-24 pb-12">
+        <section className="min-h-screen flex items-center lg:px-4 pt-24 pb-12">
           <div className="container mx-auto grid lg:grid-cols-2 gap-8 items-center">
+            {/* 3D Carousel — first on mobile, second on desktop */}
+            <motion.div
+              initial={{ opacity: 0, scale: 0.95 }}
+              animate={{ opacity: 1, scale: 1 }}
+              transition={{ duration: 1, delay: 0.2 }}
+              className="relative h-[500px] lg:h-[600px] w-screen lg:w-full -mx-4 lg:mx-0 order-1 lg:order-2"
+            >
+              <Suspense fallback={null}>
+                <Hero3DCarousel />
+              </Suspense>
+            </motion.div>
+
             <motion.div
               initial={{ opacity: 0, y: 30 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.8 }}
-              className="text-center lg:text-left"
+              className="text-center lg:text-left px-4 lg:px-0 order-2 lg:order-1"
             >
               <span className="inline-flex items-center gap-2 glass-card px-4 py-2 rounded-full text-sm text-muted-foreground mb-8">
                 <Sparkles className="w-4 h-4 text-primary" />
@@ -40,18 +52,6 @@ const Index = () => {
                   Get in Touch
                 </Link>
               </div>
-            </motion.div>
-
-            {/* 3D Carousel */}
-            <motion.div
-              initial={{ opacity: 0, scale: 0.95 }}
-              animate={{ opacity: 1, scale: 1 }}
-              transition={{ duration: 1, delay: 0.2 }}
-              className="relative h-[500px] lg:h-[600px] w-full"
-            >
-              <Suspense fallback={null}>
-                <Hero3DCarousel />
-              </Suspense>
             </motion.div>
           </div>
         </section>
