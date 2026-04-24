@@ -1,4 +1,5 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { createPortal } from "react-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { ChevronLeft, ChevronRight, ShoppingBag, Plus, Minus, Wand2, Loader2, Sparkles, X, RefreshCcw, Expand, Shrink } from "lucide-react";
 import Header from "@/components/layout/Header";
