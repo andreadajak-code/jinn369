@@ -305,18 +305,8 @@ const Shop = () => {
                       </div>
                     )}
 
-                    <button
-                      onClick={() => setIsFullscreen((v) => !v)}
-                      className="w-11 h-11 rounded-full bg-background/40 hover:bg-accent hover:text-accent-foreground backdrop-blur-md text-foreground transition-all shadow-lg border border-accent/20 group flex items-center justify-center shrink-0"
-                      title={isFullscreen ? "Exit fullscreen" : "Expand 3D view"}
-                      aria-label={isFullscreen ? "Exit fullscreen" : "Expand 3D view"}
-                    >
-                      {isFullscreen ? (
-                        <Shrink className="w-5 h-5 group-hover:scale-110 transition-transform" />
-                      ) : (
-                        <Expand className="w-5 h-5 group-hover:scale-110 transition-transform" />
-                      )}
-                    </button>
+                    {/* Expand toggle is rendered as a fixed overlay (see ExpandToggle below) so it stays put when entering fullscreen */}
+                    <div className="w-11 h-11 shrink-0" aria-hidden="true" />
                   </div>
 
 
