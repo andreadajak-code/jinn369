@@ -1,13 +1,12 @@
 import { useEffect, useState } from "react";
 import { Navigate } from "react-router-dom";
 import { useAuth } from "@/lib/auth";
-import { Loader2, Users, ShoppingCart, Package, Layers, Sparkles, Settings, BarChart3 } from "lucide-react";
+import { Loader2, Users, ShoppingCart, Package, Sparkles, Settings, BarChart3 } from "lucide-react";
 import Header from "@/components/layout/Header";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import AdminUsers from "@/components/admin/AdminUsers";
 import AdminOrders from "@/components/admin/AdminOrders";
 import AdminProducts from "@/components/admin/AdminProducts";
-import AdminCollections from "@/components/admin/AdminCollections";
 import AdminCredits from "@/components/admin/AdminCredits";
 import AdminSettings from "@/components/admin/AdminSettings";
 import AdminAnalytics from "@/components/admin/AdminAnalytics";

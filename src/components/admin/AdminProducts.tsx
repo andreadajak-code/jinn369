@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { Plus, Trash2, Edit, EyeOff, Eye } from "lucide-react";
+import ProductPreview3D from "./ProductPreview3D";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -80,11 +81,11 @@ const AdminProducts = () => {
         <div className="text-sm text-muted-foreground">{items.length} products</div>
         <Button variant="jinn" size="sm" onClick={() => openEdit()}><Plus className="w-4 h-4 mr-1" /> New product</Button>
       </div>
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {items.map(p => (
           <div key={p.id} className={`glass-card rounded-2xl p-4 ${!p.is_visible ? "opacity-50" : ""}`}>
-            <div className="aspect-square bg-secondary rounded-lg mb-3 overflow-hidden flex items-center justify-center">
-              {p.image_url ? <img src={p.image_url} alt={p.name} className="w-full h-full object-cover" /> : <span className="text-muted-foreground text-xs">No image</span>}
+            <div className="aspect-square bg-secondary rounded-lg mb-3 overflow-hidden">
+              <ProductPreview3D slug={p.slug} name={p.name} color={p.colors?.[0]} />
             </div>
             <div className="font-display font-bold">{p.name}</div>
             <div className="text-xs text-muted-foreground mb-2">€{Number(p.price).toFixed(2)} · {p.collection}</div>
