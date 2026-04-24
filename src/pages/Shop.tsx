@@ -15,6 +15,7 @@ import { useCart } from "@/lib/cart";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import DesignCanvas from "@/components/shop/DesignCanvas";
+import { useMysticalDesign, MysticalOverlay } from "@/components/shop/MysticalLoader";
 
 const STYLES = [
   { id: "inkpunk", label: "Inkpunk" },
@@ -163,6 +164,8 @@ const Shop = () => {
   };
 
   const isCustomizing = viewMode === "customizing";
+  const mysticalUrl = useMysticalDesign(generating);
+  const projectedDesign = mysticalUrl || composited || design || undefined;
 
   return (
     <div className="min-h-screen overflow-x-hidden relative">
@@ -248,9 +251,9 @@ const Shop = () => {
               selectedProduct={selected}
               isCustomizing={isCustomizing}
               selectedColor={color}
-              selectedDesign={composited || design || undefined}
-              designs={composited || design ? { front: composited || design!, back: composited || design! } : undefined}
-              designSourceKey={design ?? null}
+              selectedDesign={projectedDesign}
+              designs={projectedDesign ? { front: projectedDesign, back: projectedDesign } : undefined}
+              designSourceKey={mysticalUrl ? "__mystical__" : design ?? null}
               activeZone={activeZone}
               isFullscreen={isFullscreen}
               mode={viewMode}
@@ -318,7 +321,8 @@ const Shop = () => {
 
 
                   {/* AI prompt bar */}
-                  <div className="w-full bg-background/40 backdrop-blur-xl border border-accent/20 rounded-2xl shadow-2xl p-3">
+                  <div className="relative w-full bg-background/40 backdrop-blur-xl border border-accent/20 rounded-2xl shadow-2xl p-3">
+                    <MysticalOverlay active={generating} />
                     {(referenceImage || (design && !referenceImage)) && (
                       <div className="flex items-center gap-2 mb-2 px-1">
                         {referenceImage && (

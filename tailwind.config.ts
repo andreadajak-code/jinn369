@@ -61,6 +61,20 @@ export default {
         float: { "0%, 100%": { transform: "translateY(0)" }, "50%": { transform: "translateY(-10px)" } },
         glow: { "0%, 100%": { opacity: "0.5" }, "50%": { opacity: "1" } },
         shimmer: { "0%": { backgroundPosition: "-200% 0" }, "100%": { backgroundPosition: "200% 0" } },
+        "mystical-swirl": {
+          "0%": { transform: "rotate(0deg) scale(1)" },
+          "50%": { transform: "rotate(180deg) scale(1.15)" },
+          "100%": { transform: "rotate(360deg) scale(1)" },
+        },
+        "mystical-swirl-rev": {
+          "0%": { transform: "rotate(0deg) scale(1.1)" },
+          "50%": { transform: "rotate(-180deg) scale(0.95)" },
+          "100%": { transform: "rotate(-360deg) scale(1.1)" },
+        },
+        "mystical-twinkle": {
+          "0%, 100%": { opacity: "0", transform: "scale(0.6)" },
+          "50%": { opacity: "1", transform: "scale(1.2)" },
+        },
       },
       animation: {
         "accordion-down": "accordion-down 0.2s ease-out",
