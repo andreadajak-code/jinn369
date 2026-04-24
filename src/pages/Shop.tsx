@@ -113,7 +113,7 @@ const Shop = () => {
   const isCustomizing = viewMode === "customizing";
 
   return (
-    <div className="min-h-screen bg-background overflow-x-hidden relative">
+    <div className="min-h-screen overflow-x-hidden relative">
       
       <Header />
 
