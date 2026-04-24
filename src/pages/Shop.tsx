@@ -12,6 +12,7 @@ import { PRODUCTS, PRODUCT_LIST, type ProductId } from "@/data/products";
 import { useCart } from "@/lib/cart";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
+import DesignCanvas from "@/components/shop/DesignCanvas";
 
 const STYLES = [
   { id: "inkpunk", label: "Inkpunk" },
