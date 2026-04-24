@@ -58,7 +58,7 @@ const CameraHandler = ({ isFullscreen }: { isFullscreen: boolean }) => {
 
     useEffect(() => {
         if (!isFullscreen) {
-            camera.position.set(0, 0, 13.5);
+            camera.position.set(0, 0, 10);
             camera.lookAt(0, 0, 0);
             camera.updateProjectionMatrix();
         }
@@ -1376,7 +1376,7 @@ export const ShopScene = ({
                     <p className="text-white/60 font-display uppercase tracking-widest text-sm">Loading…</p>
                 </div>
             </div>
-            <Canvas shadows camera={{ position: [0, 0, 13.5], fov: 52 }} gl={{ alpha: true }} style={{ background: 'transparent' }}>
+            <Canvas shadows camera={{ position: [0, 0, 10], fov: 35 }} gl={{ alpha: true }} style={{ background: 'transparent' }}>
                 <CameraHandler isFullscreen={isFullscreen} />
                 <Suspense fallback={null}>
                     <ambientLight intensity={0.8} />
@@ -1393,7 +1393,7 @@ export const ShopScene = ({
                         />
                     )}
 
-                    <group position={[0, -1.7, 0]}>
+                    <group position={[0, -1.0, 0]}>
                         <Suspense fallback={null}>
                             {shouldRenderModel('cap') && (() => {
                                 const { pos, scale, isActive } = getProductState('cap');
