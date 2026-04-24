@@ -26,6 +26,7 @@ const App = () => (
         <Sonner />
         <BrowserRouter>
           <ScrollToTop />
+          <MysticalBackground />
           <CartDrawer />
           <Routes>
             <Route path="/" element={<Index />} />
