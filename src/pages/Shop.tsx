@@ -221,9 +221,9 @@ const Shop = () => {
                 initial={{ opacity: 0, y: 30 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: 30 }}
-                className="absolute bottom-4 left-0 right-0 z-40 flex flex-col items-center justify-end pointer-events-none"
+                className="absolute top-20 sm:top-24 left-0 right-0 z-40 flex flex-col items-center pointer-events-none"
               >
-                <div className="pointer-events-auto relative top-[96px] sm:top-0 w-full max-w-3xl px-4 flex flex-col items-center gap-3">
+                <div className="pointer-events-auto w-full max-w-3xl px-4 flex flex-col items-center gap-3">
                   {/* Color picker with Front/Back toggle (left) and Expand (right) */}
                   <div className="flex items-center gap-2">
                     {!isFullscreen && (selected === "hoodie" || selected === "tshirt") ? (
@@ -272,7 +272,7 @@ const Shop = () => {
 
 
                   {/* AI prompt bar */}
-                  <div className="w-full bg-background/40 backdrop-blur-xl border border-primary/20 rounded-2xl shadow-2xl p-3 sm:mt-[28vh] md:mt-[34vh]">
+                  <div className="w-full bg-background/40 backdrop-blur-xl border border-primary/20 rounded-2xl shadow-2xl p-3">
                     <div className="flex items-center gap-2 mb-2 px-1">
                       <Sparkles className="w-4 h-4 text-primary" />
                       <span className="font-display text-xs uppercase tracking-[0.2em] text-foreground/90">
