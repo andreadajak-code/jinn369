@@ -4,7 +4,6 @@ import Footer from "@/components/layout/Footer";
 
 import Hero3DCarousel from "@/components/3d/Hero3DCarousel";
 import HomeProductsShowcase from "@/components/HomeProductsShowcase";
-import HomeStepsScrollytelling from "@/components/HomeStepsScrollytelling";
 import ScrollReveal from "@/components/ScrollReveal";
 import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
@@ -50,11 +49,8 @@ const Index = () => {
           </div>
         </section>
 
-        {/* Scroll-driven 3D products showcase */}
+        {/* Pinned 3D scrollytelling: collection intro → 3 steps with the cap */}
         <HomeProductsShowcase />
-
-        {/* Pinned 3D scrollytelling: 3 steps with the cap */}
-        <HomeStepsScrollytelling />
 
         <section className="py-24 relative z-10">
           <div className="container mx-auto px-4">
