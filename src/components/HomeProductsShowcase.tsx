@@ -163,7 +163,7 @@ const HomeProductsShowcase = () => {
           transition={{ duration: 0.6 }}
           className="text-center text-2xl sm:text-3xl md:text-5xl font-display uppercase tracking-[0.15em] sm:tracking-[0.2em] mb-4"
         >
-          The Collection
+          The Products
         </motion.h2>
       </div>
 
@@ -185,7 +185,7 @@ const HomeProductsShowcase = () => {
             <Button asChild variant="jinn" size="lg">
               <Link to="/shop">
                 <ShoppingBag className="w-5 h-5" />
-                Shop the Collection
+                Shop Now
               </Link>
             </Button>
           </motion.div>

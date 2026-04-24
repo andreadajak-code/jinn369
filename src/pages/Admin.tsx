@@ -1,13 +1,12 @@
 import { useEffect, useState } from "react";
 import { Navigate } from "react-router-dom";
 import { useAuth } from "@/lib/auth";
-import { Loader2, Users, ShoppingCart, Package, Layers, Sparkles, Settings, BarChart3 } from "lucide-react";
+import { Loader2, Users, ShoppingCart, Package, Sparkles, Settings, BarChart3 } from "lucide-react";
 import Header from "@/components/layout/Header";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import AdminUsers from "@/components/admin/AdminUsers";
 import AdminOrders from "@/components/admin/AdminOrders";
 import AdminProducts from "@/components/admin/AdminProducts";
-import AdminCollections from "@/components/admin/AdminCollections";
 import AdminCredits from "@/components/admin/AdminCredits";
 import AdminSettings from "@/components/admin/AdminSettings";
 import AdminAnalytics from "@/components/admin/AdminAnalytics";
@@ -38,7 +37,7 @@ const Admin = () => {
               <TabsTrigger value="users"><Users className="w-4 h-4 mr-2" />Users</TabsTrigger>
               <TabsTrigger value="orders"><ShoppingCart className="w-4 h-4 mr-2" />Orders</TabsTrigger>
               <TabsTrigger value="products"><Package className="w-4 h-4 mr-2" />Products</TabsTrigger>
-              <TabsTrigger value="collections"><Layers className="w-4 h-4 mr-2" />Collections</TabsTrigger>
+              
               <TabsTrigger value="credits"><Sparkles className="w-4 h-4 mr-2" />Credits</TabsTrigger>
               <TabsTrigger value="settings"><Settings className="w-4 h-4 mr-2" />Settings</TabsTrigger>
             </TabsList>
@@ -47,7 +46,7 @@ const Admin = () => {
             <TabsContent value="users"><AdminUsers /></TabsContent>
             <TabsContent value="orders"><AdminOrders /></TabsContent>
             <TabsContent value="products"><AdminProducts /></TabsContent>
-            <TabsContent value="collections"><AdminCollections /></TabsContent>
+            
             <TabsContent value="credits"><AdminCredits /></TabsContent>
             <TabsContent value="settings"><AdminSettings /></TabsContent>
           </Tabs>
