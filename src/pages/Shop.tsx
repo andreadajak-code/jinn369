@@ -132,7 +132,7 @@ const Shop = () => {
           className={
             isFullscreen
               ? "fixed inset-0 z-[100] w-screen h-screen overflow-hidden"
-              : "relative w-full h-[90vh] sm:h-screen overflow-visible sm:overflow-hidden"
+              : "relative w-full h-[90vh] sm:h-screen overflow-visible"
           }
         >
           {/* Customizer-only: Prev / Next product arrows */}
@@ -221,7 +221,7 @@ const Shop = () => {
                 initial={{ opacity: 0, y: 30 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: 30 }}
-                className="absolute top-[55%] sm:top-[50%] left-0 right-0 z-40 flex flex-col items-center pointer-events-none"
+                className="absolute top-[80%] sm:top-[75%] left-0 right-0 z-40 flex flex-col items-center pointer-events-none"
               >
                 <div className="pointer-events-auto w-full max-w-3xl px-4 flex flex-col items-center gap-3">
                   {/* Color picker with Front/Back toggle (left) and Expand (right) */}
