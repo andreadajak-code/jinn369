@@ -343,7 +343,7 @@ const Shop = () => {
               className="container mx-auto px-4 py-16 text-center"
             >
               <p className="text-muted-foreground max-w-xl mx-auto">
-                Wear what you imagine. Summon a design from the ether and project it onto premium apparel.
+                Pick a product.
               </p>
             </motion.section>
           ) : (
