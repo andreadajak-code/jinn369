@@ -293,7 +293,7 @@ const Shop = () => {
                             title={c.name}
                             className={`w-7 h-7 md:w-8 md:h-8 rounded-full border transition-transform hover:scale-110 ${
                               color === c.hex
-                                ? "ring-2 ring-accent scale-110 shadow-glow-ember border-white/50"
+                                ? "ring-2 ring-primary scale-110 shadow-glow-violet border-white/50"
                                 : "border-white/20 opacity-80 hover:opacity-100"
                             }`}
                             style={{ backgroundColor: c.hex }}
