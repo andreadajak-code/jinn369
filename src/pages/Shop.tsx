@@ -366,81 +366,52 @@ const Shop = () => {
               className="container mx-auto px-4 py-12 md:py-16"
             >
               <div className="max-w-4xl mx-auto space-y-8">
-                {/* Product selector tabs */}
-                <div className="flex justify-center">
-                  <div className="inline-flex rounded-full p-1 glass-card flex-wrap">
-                    {PRODUCT_LIST.map((p) => (
-                      <button
-                        key={p.id}
-                        onClick={() => handleProductChange(p.id)}
-                        className={`px-5 py-2 rounded-full font-display uppercase tracking-widest text-xs transition-all ${
-                          selected === p.id
-                            ? "bg-gradient-to-r from-primary to-primary/70 text-primary-foreground shadow-glow-violet"
-                            : "text-muted-foreground hover:text-foreground"
-                        }`}
-                      >
-                        {p.name}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Size + Qty + Add to Cart row */}
-                <div className="flex flex-col xl:flex-row items-stretch xl:items-end gap-4">
-                  <div className="flex flex-col sm:flex-row gap-4 w-full xl:w-auto shrink-0 justify-center">
-                    {/* Size */}
-                    {product.sizes.length > 1 && (
-                      <div className="flex-1 sm:flex-none flex flex-col gap-2 min-w-[200px]">
-                        <label className="text-xs font-display uppercase tracking-widest text-muted-foreground px-1">Size</label>
-                        <div className="flex justify-between items-center gap-2 bg-background/40 backdrop-blur-sm border border-border/50 rounded-lg px-2 py-1.5">
-                          {product.sizes.map((s) => (
-                            <button
-                              key={s}
-                              onClick={() => setSize(s)}
-                              className={`min-w-[40px] h-10 px-2 rounded-md font-display text-xs transition-all ${
-                                size === s
-                                  ? "bg-gradient-to-r from-primary to-primary/70 text-primary-foreground shadow-glow-violet"
-                                  : "text-muted-foreground hover:text-foreground hover:bg-primary/10"
-                              }`}
-                            >
-                              {s}
-                            </button>
-                          ))}
-                        </div>
-                      </div>
-                    )}
-
-                    {/* Quantity */}
-                    <div className="flex-1 sm:flex-none flex flex-col gap-2 min-w-[140px]">
-                      <label className="text-xs font-display uppercase tracking-widest text-muted-foreground px-1">Quantity</label>
-                      <div className="flex items-center justify-between bg-background/40 backdrop-blur-sm border border-border/50 rounded-lg p-1.5 h-[52px]">
+                {/* Size row */}
+                {product.sizes.length > 1 && (
+                  <div className="flex flex-col gap-2 max-w-md mx-auto">
+                    <label className="text-xs font-display uppercase tracking-widest text-muted-foreground px-1 text-center">Size</label>
+                    <div className="flex justify-between items-center gap-2 bg-background/40 backdrop-blur-sm border border-border/50 rounded-lg px-2 py-1.5">
+                      {product.sizes.map((s) => (
                         <button
-                          onClick={() => setQuantity(Math.max(1, quantity - 1))}
-                          className="w-10 h-full flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors"
+                          key={s}
+                          onClick={() => setSize(s)}
+                          className={`min-w-[40px] h-10 px-2 rounded-md font-display text-xs transition-all ${
+                            size === s
+                              ? "bg-gradient-to-r from-primary to-primary/70 text-primary-foreground shadow-glow-violet"
+                              : "text-muted-foreground hover:text-foreground hover:bg-primary/10"
+                          }`}
                         >
-                          <Minus className="w-4 h-4" />
+                          {s}
                         </button>
-                        <span className="flex-1 text-center font-display text-lg">{quantity}</span>
-                        <button
-                          onClick={() => setQuantity(quantity + 1)}
-                          className="w-10 h-full flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors"
-                        >
-                          <Plus className="w-4 h-4" />
-                        </button>
-                      </div>
+                      ))}
                     </div>
                   </div>
+                )}
 
-                  {/* Add to Cart */}
-                  <div className="flex-1 min-w-0 flex flex-col gap-2">
-                    <label className="text-xs font-display uppercase tracking-widest text-muted-foreground px-1 sm:invisible">.</label>
-                    <Button variant="jinn" size="lg" className="w-full h-[52px] text-base" onClick={handleAddToCart}>
-                      <ShoppingBag className="w-5 h-5" />
-                      Add to Cart
-                      <span className="mx-2 opacity-50">|</span>
-                      <span className="tabular-nums">€{(product.price * quantity).toFixed(2)}</span>
-                    </Button>
+                {/* Quantity + Add to Cart row */}
+                <div className="flex flex-col sm:flex-row items-stretch gap-4">
+                  <div className="flex items-center justify-between bg-background/40 backdrop-blur-sm border border-border/50 rounded-lg p-1.5 h-[52px] w-full sm:w-[160px] shrink-0">
+                    <button
+                      onClick={() => setQuantity(Math.max(1, quantity - 1))}
+                      className="w-10 h-full flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors"
+                    >
+                      <Minus className="w-4 h-4" />
+                    </button>
+                    <span className="flex-1 text-center font-display text-lg">{quantity}</span>
+                    <button
+                      onClick={() => setQuantity(quantity + 1)}
+                      className="w-10 h-full flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors"
+                    >
+                      <Plus className="w-4 h-4" />
+                    </button>
                   </div>
+
+                  <Button variant="jinn" size="lg" className="flex-1 h-[52px] text-base" onClick={handleAddToCart}>
+                    <ShoppingBag className="w-5 h-5" />
+                    Add to Cart
+                    <span className="mx-2 opacity-50">|</span>
+                    <span className="tabular-nums">€{(product.price * quantity).toFixed(2)}</span>
+                  </Button>
                 </div>
 
                 {/* Description */}
