@@ -1524,7 +1524,7 @@ export const ShopScene = ({
                                     <ProductModel
                                         key="hoodie" modelUrl="/models/hoodie-webshop.glb"
                                         position={pos} scale={scale}
-                                        label="Smokeless Hoodie" price={productData.hoodie?.price || 50}
+                                        label={productData.hoodie?.name || "Hoodie"} price={productData.hoodie?.price || 50}
                                         onClick={() => onSelectProduct('hoodie')}
                                         enableDesignCycle={true} enableColorCycle={true}
                                         cycleDesignsFront={hoodieCleanFront}
