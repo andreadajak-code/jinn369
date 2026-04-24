@@ -264,7 +264,7 @@ const Shop = () => {
 
         {/* Customizer-only: Floating controls + product info — flows in document order so canvas pushes content down */}
         <AnimatePresence>
-          {isCustomizing && !isFullscreen && (
+          {isCustomizing && (
             <motion.div
               initial={{ opacity: 0, y: 30 }}
               animate={{ opacity: 1, y: 0 }}
