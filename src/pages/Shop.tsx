@@ -37,6 +37,8 @@ const Shop = () => {
   const [color, setColor] = useState<string>(() => product.colors[0]?.hex ?? "#231f20");
   const [size, setSize] = useState<string>(product.sizes[0]);
   const [design, setDesign] = useState<string | null>(null);
+  // Map processed (bg-removed) URL → original URL, so we can offer a toggle to view the pre-removal image
+  const [originalsMap, setOriginalsMap] = useState<Record<string, string>>({});
   const [quantity, setQuantity] = useState(1);
   const [activeZone, setActiveZone] = useState<"front" | "back">("front");
   const [isFullscreen, setIsFullscreen] = useState(false);
