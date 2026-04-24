@@ -512,7 +512,7 @@ const Shop = () => {
                             onClick={() => setSize(s)}
                             className={`min-w-[40px] h-10 px-2 rounded-md font-display text-xs transition-all ${
                               size === s
-                                ? "bg-gradient-to-r from-primary to-primary/70 text-accent-foreground shadow-glow-ember"
+                                ? "bg-gradient-to-r from-accent to-accent/70 text-accent-foreground shadow-glow-ember"
                                 : "text-muted-foreground hover:text-foreground hover:bg-accent/10"
                             }`}
                           >
