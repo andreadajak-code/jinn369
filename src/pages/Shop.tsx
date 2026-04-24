@@ -319,96 +319,92 @@ const Shop = () => {
 
                   {/* AI prompt bar */}
                   <div className="w-full bg-background/40 backdrop-blur-xl border border-accent/20 rounded-2xl shadow-2xl p-3">
-                    <div className="flex items-center gap-2 mb-2 px-1">
-                      <Sparkles className="w-4 h-4 text-accent" />
-                      <span className="font-display text-xs uppercase tracking-[0.2em] text-foreground/90">
-                        Summon a design
-                      </span>
-                      {referenceImage && (
-                        <div className="ml-auto flex items-center gap-1.5 bg-background/40 border border-accent/30 rounded-full pl-1 pr-2 py-0.5">
-                          <img src={referenceImage} alt="ref" className="w-5 h-5 rounded-full object-cover" />
-                          <span className="text-[10px] uppercase tracking-wider text-foreground/80">Ref</span>
-                          <button
-                            onClick={() => setReferenceImage(null)}
-                            className="text-muted-foreground hover:text-foreground"
-                            aria-label="Remove reference image"
-                          >
-                            <X className="w-3 h-3" />
-                          </button>
-                        </div>
-                      )}
-                      {design && !referenceImage && (
-                        <button
-                          onClick={() => setDesign(null)}
-                          className="ml-auto text-[10px] uppercase tracking-widest text-muted-foreground hover:text-foreground flex items-center gap-1"
-                        >
-                          <X className="w-3 h-3" /> Clear
-                        </button>
-                      )}
-                    </div>
-                    <div className="flex gap-2">
-                      <div className="relative flex-1">
-                        <Textarea
-                          value={prompt}
-                          onChange={(e) => setPrompt(e.target.value)}
-                          onKeyDown={(e) => {
-                            if (e.key === "Enter" && !e.shiftKey) {
-                              e.preventDefault();
-                              generate(prompt);
-                            }
-                          }}
-                          placeholder="A celestial wolf howling at twin moons..."
-                          rows={2}
-                          className="min-h-[64px] max-h-[120px] resize-none bg-background/40 border-border/40 text-sm w-full pr-12"
-                          disabled={generating}
-                        />
-                        <Popover>
-                          <PopoverTrigger asChild>
+                    {(referenceImage || (design && !referenceImage)) && (
+                      <div className="flex items-center gap-2 mb-2 px-1">
+                        {referenceImage && (
+                          <div className="ml-auto flex items-center gap-1.5 bg-background/40 border border-accent/30 rounded-full pl-1 pr-2 py-0.5">
+                            <img src={referenceImage} alt="ref" className="w-5 h-5 rounded-full object-cover" />
+                            <span className="text-[10px] uppercase tracking-wider text-foreground/80">Ref</span>
                             <button
-                              type="button"
-                              className="absolute bottom-2 right-2 w-8 h-8 rounded-full bg-background/60 hover:bg-accent hover:text-accent-foreground backdrop-blur-md text-foreground transition-all border border-accent/20 flex items-center justify-center"
-                              title="Add reference image to prompt"
-                              aria-label="Add reference image"
+                              onClick={() => setReferenceImage(null)}
+                              className="text-muted-foreground hover:text-foreground"
+                              aria-label="Remove reference image"
                             >
-                              <ImagePlus className="w-4 h-4" />
+                              <X className="w-3 h-3" />
                             </button>
-                          </PopoverTrigger>
-                          <PopoverContent align="end" className="w-44 p-2 bg-background/95 backdrop-blur border-accent/20">
-                            <div className="flex flex-col gap-1">
-                              <button
-                                onClick={() => refUploadRef.current?.click()}
-                                className="flex items-center gap-2 px-3 py-2 rounded-md text-sm hover:bg-accent/10 text-foreground transition-colors"
-                              >
-                                <Upload className="w-4 h-4" /> Upload image
-                              </button>
-                              <button
-                                onClick={() => refCameraRef.current?.click()}
-                                className="flex items-center gap-2 px-3 py-2 rounded-md text-sm hover:bg-accent/10 text-foreground transition-colors"
-                              >
-                                <Camera className="w-4 h-4" /> Take picture
-                              </button>
-                            </div>
-                          </PopoverContent>
-                        </Popover>
+                          </div>
+                        )}
+                        {design && !referenceImage && (
+                          <button
+                            onClick={() => setDesign(null)}
+                            className="ml-auto text-[10px] uppercase tracking-widest text-muted-foreground hover:text-foreground flex items-center gap-1"
+                          >
+                            <X className="w-3 h-3" /> Clear
+                          </button>
+                        )}
                       </div>
-                      <Button
-                        variant="ember"
+                    )}
+                    <div className="relative w-full">
+                      <Textarea
+                        value={prompt}
+                        onChange={(e) => setPrompt(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter" && !e.shiftKey) {
+                            e.preventDefault();
+                            generate(prompt);
+                          }
+                        }}
+                        placeholder="A celestial wolf howling at twin moons..."
+                        rows={2}
+                        className="min-h-[64px] max-h-[120px] resize-none bg-background/40 border-border/40 text-sm w-full pl-12 pr-12"
+                        disabled={generating}
+                      />
+
+                      {/* Add image — inside left */}
+                      <Popover>
+                        <PopoverTrigger asChild>
+                          <button
+                            type="button"
+                            className="absolute bottom-2 left-2 w-9 h-9 aspect-square rounded-full bg-background/60 hover:bg-accent hover:text-accent-foreground backdrop-blur-md text-foreground transition-all border border-accent/20 flex items-center justify-center shrink-0"
+                            title="Add reference image to prompt"
+                            aria-label="Add reference image"
+                          >
+                            <ImagePlus className="w-4 h-4" />
+                          </button>
+                        </PopoverTrigger>
+                        <PopoverContent align="start" className="w-44 p-2 bg-background/95 backdrop-blur border-accent/20">
+                          <div className="flex flex-col gap-1">
+                            <button
+                              onClick={() => refUploadRef.current?.click()}
+                              className="flex items-center gap-2 px-3 py-2 rounded-md text-sm hover:bg-accent/10 text-foreground transition-colors"
+                            >
+                              <Upload className="w-4 h-4" /> Upload image
+                            </button>
+                            <button
+                              onClick={() => refCameraRef.current?.click()}
+                              className="flex items-center gap-2 px-3 py-2 rounded-md text-sm hover:bg-accent/10 text-foreground transition-colors"
+                            >
+                              <Camera className="w-4 h-4" /> Take picture
+                            </button>
+                          </div>
+                        </PopoverContent>
+                      </Popover>
+
+                      {/* Generate / send — inside right */}
+                      <button
+                        type="button"
                         onClick={() => generate(prompt)}
                         disabled={generating || !prompt.trim()}
-                        className="h-auto px-4 self-stretch"
+                        aria-label={generating ? "Summoning" : "Generate design"}
+                        title={generating ? "Summoning…" : "Generate"}
+                        className="absolute bottom-2 right-2 w-9 h-9 aspect-square rounded-full bg-gradient-to-r from-accent to-accent/80 text-accent-foreground shadow-glow-ember hover:scale-105 active:scale-95 transition-all flex items-center justify-center shrink-0 disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:scale-100"
                       >
                         {generating ? (
-                          <>
-                            <Loader2 className="w-4 h-4 animate-spin" />
-                            <span className="hidden sm:inline">Summoning…</span>
-                          </>
+                          <Loader2 className="w-4 h-4 animate-spin" />
                         ) : (
-                          <>
-                            <Wand2 className="w-4 h-4" />
-                            <span className="hidden sm:inline">Generate</span>
-                          </>
+                          <Send className="w-4 h-4" />
                         )}
-                      </Button>
+                      </button>
                     </div>
                     <input
                       ref={refUploadRef}
