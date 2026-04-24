@@ -116,26 +116,8 @@ const Shop = () => {
       if (data?.error) throw new Error(data.error);
       if (!data?.imageUrl) throw new Error("No image returned");
 
-      // Strip the white background so the design floats cleanly on the canvas / model
-      let finalUrl: string = data.imageUrl;
-      const originalUrl: string = data.imageUrl;
-      try {
-        const { data: bgData, error: bgErr } = await supabase.functions.invoke(
-          "remove-background",
-          { body: { imageUrl: data.imageUrl } },
-        );
-        if (!bgErr && bgData?.imageUrl) {
-          finalUrl = bgData.imageUrl;
-          if (finalUrl !== originalUrl) {
-            setOriginalsMap((m) => ({ ...m, [finalUrl]: originalUrl }));
-          }
-        } else if (bgErr || bgData?.error) {
-          console.warn("Background removal failed, using original:", bgErr || bgData?.error);
-        }
-      } catch (bgEx) {
-        console.warn("Background removal threw, using original:", bgEx);
-      }
-
+      // GPT Image 2 returns a transparent PNG directly — no background removal needed.
+      const finalUrl: string = data.imageUrl;
       setDesign(finalUrl);
       setDesignHistory((h) => (h.includes(finalUrl) ? h : [...h, finalUrl]));
       toast.success("Design summoned ✨");
@@ -476,27 +458,10 @@ const Shop = () => {
                           aspect={1}
                           onComposite={setComposited}
                           onClearDesign={() => setDesign(null)}
-                          onUploadDesign={async (url) => {
-                            // Show immediately, then strip background in the background
+                          onUploadDesign={(url) => {
                             setDesign(url);
                             setDesignHistory((h) => (h.includes(url) ? h : [...h, url]));
                             toast.success("Design uploaded");
-                            try {
-                              const { data: bgData, error: bgErr } = await supabase.functions.invoke(
-                                "remove-background",
-                                { body: { imageUrl: url } },
-                              );
-                              if (!bgErr && bgData?.imageUrl && bgData.imageUrl !== url) {
-                                const processed: string = bgData.imageUrl;
-                                setOriginalsMap((m) => ({ ...m, [processed]: url }));
-                                setDesign(processed);
-                                setDesignHistory((h) =>
-                                  h.map((u) => (u === url ? processed : u)),
-                                );
-                              }
-                            } catch (e) {
-                              console.warn("Background removal failed for upload:", e);
-                            }
                           }}
                           history={designHistory}
                           activeHistory={design}
