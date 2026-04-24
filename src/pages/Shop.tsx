@@ -46,6 +46,23 @@ const Shop = () => {
   const [generating, setGenerating] = useState(false);
   const [composited, setComposited] = useState<string | null>(null);
   const [referenceImage, setReferenceImage] = useState<string | null>(null);
+  const [designHistory, setDesignHistory] = useState<string[]>([]);
+
+  const refUploadRef = useRef<HTMLInputElement>(null);
+  const refCameraRef = useRef<HTMLInputElement>(null);
+
+  const handleReferenceFile = (file: File | undefined) => {
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const result = reader.result;
+      if (typeof result === "string") {
+        setReferenceImage(result);
+        toast.success("Reference image attached");
+      }
+    };
+    reader.readAsDataURL(file);
+  };
 
   const { addItem } = useCart();
 
