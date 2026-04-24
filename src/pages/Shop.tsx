@@ -357,20 +357,22 @@ const Shop = () => {
                         })}
                       </div>
                     </div>
-                  </div>
 
-                  {/* Touch-driven design canvas — projects live onto the 3D model */}
-                  <DesignCanvas
-                    image={design}
-                    aspect={selected === "cap" || selected === "bottle" ? 1 : 3 / 4}
-                    onComposite={setComposited}
-                    onClearDesign={() => setDesign(null)}
-                    onReferenceImage={(url) => {
-                      setReferenceImage(url);
-                      toast.success("Reference image attached");
-                    }}
-                    downloadName={`${product.id}-design.png`}
-                  />
+                    {/* Touch-driven design canvas — projects live onto the 3D model */}
+                    <div className="mt-3 pt-3 border-t border-primary/15">
+                      <DesignCanvas
+                        image={design}
+                        aspect={selected === "cap" || selected === "bottle" ? 1 : 3 / 4}
+                        onComposite={setComposited}
+                        onClearDesign={() => setDesign(null)}
+                        onReferenceImage={(url) => {
+                          setReferenceImage(url);
+                          toast.success("Reference image attached");
+                        }}
+                        downloadName={`${product.id}-design.png`}
+                      />
+                    </div>
+                  </div>
                 </div>
               </motion.div>
             )}
