@@ -190,14 +190,14 @@ const Shop = () => {
                 <button
                   onClick={() => cycleProduct("prev")}
                   aria-label="Previous product"
-                  className="pointer-events-auto w-12 h-12 md:w-16 md:h-16 bg-background/20 backdrop-blur-md border border-white/30 flex items-center justify-center text-foreground hover:bg-accent hover:text-accent-foreground hover:border-accent transition-all hover:scale-110 shadow-glow-ember"
+                  className="pointer-events-auto w-12 h-12 md:w-16 md:h-16 bg-background/20 backdrop-blur-md border border-white/30 flex items-center justify-center text-foreground hover:bg-primary hover:text-primary-foreground hover:border-primary transition-all hover:scale-110 shadow-glow-violet"
                 >
                   <ChevronLeft className="w-7 h-7 md:w-9 md:h-9" />
                 </button>
                 <button
                   onClick={() => cycleProduct("next")}
                   aria-label="Next product"
-                  className="pointer-events-auto w-12 h-12 md:w-16 md:h-16 bg-background/20 backdrop-blur-md border border-white/30 flex items-center justify-center text-foreground hover:bg-accent hover:text-accent-foreground hover:border-accent transition-all hover:scale-110 shadow-glow-ember"
+                  className="pointer-events-auto w-12 h-12 md:w-16 md:h-16 bg-background/20 backdrop-blur-md border border-white/30 flex items-center justify-center text-foreground hover:bg-primary hover:text-primary-foreground hover:border-primary transition-all hover:scale-110 shadow-glow-violet"
                 >
                   <ChevronRight className="w-7 h-7 md:w-9 md:h-9" />
                 </button>
