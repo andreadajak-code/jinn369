@@ -513,7 +513,7 @@ const Shop = () => {
                       </button>
                     </div>
 
-                    <Button variant="ember" size="lg" className="flex-1 h-16 sm:h-[52px] text-base" onClick={handleAddToCart}>
+                    <Button variant="ember" size="lg" className="flex-1 h-[52px] text-base" onClick={handleAddToCart}>
                       <ShoppingBag className="w-5 h-5" />
                       Add to Cart
                       <span className="mx-2 opacity-50">|</span>
