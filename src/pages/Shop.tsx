@@ -346,7 +346,7 @@ const Shop = () => {
                 Pick a product.
               </p>
             </motion.section>
-          ) : (
+          ) : !isFullscreen ? (
             <motion.section
               key="customizer-info"
               initial={{ opacity: 0 }}
