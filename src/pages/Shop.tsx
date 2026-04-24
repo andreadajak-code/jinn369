@@ -272,7 +272,7 @@ const Shop = () => {
 
 
                   {/* AI prompt bar */}
-                  <div className="w-full bg-background/40 backdrop-blur-xl border border-primary/20 rounded-2xl shadow-2xl p-3 sm:mt-[28vh] md:mt-[34vh]">
+                  <div className="w-full bg-background/40 backdrop-blur-xl border border-primary/20 rounded-2xl shadow-2xl p-3">
                     <div className="flex items-center gap-2 mb-2 px-1">
                       <Sparkles className="w-4 h-4 text-primary" />
                       <span className="font-display text-xs uppercase tracking-[0.2em] text-foreground/90">
