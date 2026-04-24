@@ -492,11 +492,87 @@ const DesignCanvas = forwardRef<DesignCanvasHandle, DesignCanvasProps>(function 
           </div>
         )}
 
+        {/* Selection bounding box with corner handles */}
+        {imgDims && (() => {
+          // Compute the image's rendered base size in % of the stage (object-contain inside max-w/max-h-full).
+          // Stage box has aspect=`aspect`; image natural ratio = imgDims.w/imgDims.h.
+          // object-contain → fit one axis fully (100%) and shrink the other.
+          const imgRatio = imgDims.w / imgDims.h;
+          const stageRatio = aspect;
+          // wPct, hPct of stage occupied by base (unscaled) image
+          let wPct = 100, hPct = 100;
+          if (imgRatio > stageRatio) {
+            // image wider → width fills, height shrinks
+            hPct = (stageRatio / imgRatio) * 100;
+          } else {
+            wPct = (imgRatio / stageRatio) * 100;
+          }
+          const boxStyle: React.CSSProperties = {
+            width: `${wPct}%`,
+            height: `${hPct}%`,
+            transform: `translate(-50%, -50%) translate(${t.x * 100}%, ${t.y * 100}%) rotate(${t.rotation}deg) scale(${t.scale})`,
+          };
+          const dot =
+            "absolute w-3.5 h-3.5 rounded-full bg-[hsl(190_95%_60%)] border-2 border-white shadow-lg pointer-events-auto cursor-grab active:cursor-grabbing touch-none";
+          return (
+            <div
+              className="absolute top-1/2 left-1/2 pointer-events-none z-30 will-change-transform"
+              style={boxStyle}
+            >
+              {/* dashed outline */}
+              <div
+                className="absolute inset-0 border border-dashed pointer-events-none"
+                style={{ borderColor: "hsl(190 95% 60%)" }}
+              />
+              {/* corner resize/rotate handles */}
+              <div
+                className={cn(dot, "-top-1.5 -left-1.5")}
+                onPointerDown={onHandlePointerDown}
+                onPointerMove={onHandlePointerMove}
+                onPointerUp={onHandlePointerUp}
+                onPointerCancel={onHandlePointerUp}
+                aria-label="Resize / rotate"
+              />
+              <div
+                className={cn(dot, "-bottom-1.5 -left-1.5")}
+                onPointerDown={onHandlePointerDown}
+                onPointerMove={onHandlePointerMove}
+                onPointerUp={onHandlePointerUp}
+                onPointerCancel={onHandlePointerUp}
+                aria-label="Resize / rotate"
+              />
+              <div
+                className={cn(dot, "-bottom-1.5 -right-1.5")}
+                onPointerDown={onHandlePointerDown}
+                onPointerMove={onHandlePointerMove}
+                onPointerUp={onHandlePointerUp}
+                onPointerCancel={onHandlePointerUp}
+                aria-label="Resize / rotate"
+              />
+              {/* top-right: delete */}
+              <button
+                type="button"
+                onPointerDown={(e) => e.stopPropagation()}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onClearDesign?.();
+                }}
+                aria-label="Remove design"
+                title="Remove design"
+                className="absolute -top-3 -right-3 w-6 h-6 rounded-full bg-destructive text-destructive-foreground border-2 border-white shadow-lg flex items-center justify-center pointer-events-auto hover:scale-110 transition-transform"
+                style={{ transform: `scale(${1 / Math.max(0.5, t.scale)})`, transformOrigin: "center" }}
+              >
+                <X className="w-3 h-3" strokeWidth={3} />
+              </button>
+            </div>
+          );
+        })()}
+
         <button
           onClick={reset}
           aria-label="Reset transform"
           title="Reset (or double-tap)"
-          className="absolute top-2 right-2 w-8 h-8 rounded-full bg-background/80 backdrop-blur text-foreground hover:bg-accent hover:text-accent-foreground transition-all flex items-center justify-center shadow-md z-30"
+          className="absolute bottom-2 left-2 w-8 h-8 rounded-full bg-background/80 backdrop-blur text-foreground hover:bg-accent hover:text-accent-foreground transition-all flex items-center justify-center shadow-md z-30"
         >
           <RotateCcw className="w-3.5 h-3.5" />
         </button>
