@@ -432,9 +432,12 @@ const Shop = () => {
                       }}
                     />
 
-                    <div className="flex flex-col sm:flex-row sm:items-center gap-1.5 mt-2 px-1">
-                      <span className="text-[10px] uppercase tracking-wider text-muted-foreground sm:mr-1">Style:</span>
-                      <div className="flex flex-wrap gap-1.5">
+                    <div className="flex flex-col sm:flex-row sm:items-center gap-1.5 mt-2 px-1 min-w-0">
+                      <span className="text-[10px] uppercase tracking-wider text-muted-foreground sm:mr-1 shrink-0">Style:</span>
+                      <div
+                        className="flex flex-nowrap gap-1.5 overflow-x-auto scrollbar-none -mx-1 px-1 snap-x snap-mandatory"
+                        style={{ scrollbarWidth: "none", WebkitOverflowScrolling: "touch" }}
+                      >
                         {STYLES.map((s) => {
                           const active = style === s.id;
                           return (
@@ -443,10 +446,10 @@ const Shop = () => {
                               type="button"
                               onClick={() => setStyle(s.id)}
                               disabled={generating}
-                              className={`text-[10px] px-2.5 py-1 rounded-full border transition-colors disabled:opacity-50 uppercase tracking-wider ${
+                              className={`shrink-0 snap-start whitespace-nowrap text-[10px] px-2.5 py-1 rounded-full border transition-colors disabled:opacity-50 uppercase tracking-wider ${
                                 active
-                                  ? "border-primary/80 bg-primary/15 text-foreground"
-                                  : "border-border/40 text-muted-foreground hover:text-foreground hover:border-primary/60"
+                                  ? "border-accent/80 bg-accent/15 text-foreground"
+                                  : "border-border/40 text-muted-foreground hover:text-foreground hover:border-accent/60"
                               }`}
                             >
                               {s.label}
