@@ -244,6 +244,18 @@ const Shop = () => {
           {/* "All products" button — fixed to header bar, left of centered logo */}
           <BackButtonPortal show={isCustomizing} onClick={() => setViewMode("showcase")} />
 
+          {/* Fullscreen-only: Exit button */}
+          {isFullscreen && (
+            <button
+              onClick={() => setIsFullscreen(false)}
+              aria-label="Exit fullscreen"
+              title="Exit fullscreen"
+              className="absolute top-4 right-4 sm:top-6 sm:right-6 z-50 w-12 h-12 rounded-full bg-background/40 hover:bg-accent hover:text-accent-foreground backdrop-blur-md text-foreground transition-all shadow-lg border border-accent/30 flex items-center justify-center"
+            >
+              <X className="w-6 h-6" />
+            </button>
+          )}
+
           {/* 3D Scene */}
           <div className="absolute inset-0 z-10">
             <ShopScene
@@ -540,7 +552,7 @@ const Shop = () => {
                       </button>
                     </div>
 
-                    <Button variant="ember" size="lg" className="flex-1 h-[52px] text-base" onClick={handleAddToCart}>
+                    <Button variant="ember" size="lg" className="flex-1 h-16 sm:h-[52px] text-base" onClick={handleAddToCart}>
                       <ShoppingBag className="w-5 h-5" />
                       Add to Cart
                       <span className="mx-2 opacity-50">|</span>
