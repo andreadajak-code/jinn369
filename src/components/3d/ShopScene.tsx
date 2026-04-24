@@ -985,11 +985,7 @@ const ProductModel = ({
         let targetRotation = rotationOffset;
 
         if (isFullscreen) {
-            targetRotation = 0;
-            let diff = (targetRotation - groupRef.current.rotation.y) % (Math.PI * 2);
-            if (diff < -Math.PI) diff += Math.PI * 2;
-            if (diff > Math.PI) diff -= Math.PI * 2;
-            groupRef.current.rotation.y += diff * clampedDelta * 2;
+            // Preserve current rotation when entering fullscreen — do not snap to front.
         } else if (mode === 'showcase') {
             if (hovered) {
                 const targetY = 0;
