@@ -42,6 +42,32 @@ ${TRANSPARENT_RULE}`,
 const FAL_SUBMIT_TEXT_TO_IMAGE = "https://queue.fal.run/openai/gpt-image-2";
 const FAL_SUBMIT_EDIT = "https://queue.fal.run/openai/gpt-image-2/edit";
 
+function detectContentPolicyError(text: string, status: number): string | null {
+  const t = (text || "").toLowerCase();
+  const policyHints = [
+    "content_policy", "content policy", "safety system", "safety_system",
+    "moderation_blocked", "was rejected", "not allowed", "violates", "violation",
+    "copyright", "intellectual property", "trademark", "public figure", "celebrity",
+    "nsfw", "sexual", "minor", "child", "violence", "hateful", "harassment",
+    "self-harm", "weapon", "disallowed", "rejected by the safety", "safety filter",
+    "image_generation_user_error",
+  ];
+  if (policyHints.some((h) => t.includes(h))) {
+    if (
+      t.includes("copyright") || t.includes("trademark") ||
+      t.includes("intellectual property") || t.includes("public figure") ||
+      t.includes("celebrity")
+    ) {
+      return "Your prompt was refused for likely copyright or trademark reasons (e.g. a real brand, logo, or public figure). Try describing the subject in your own words instead.";
+    }
+    return "Your prompt was refused by the AI's safety system. Try rephrasing it without sensitive, explicit, or restricted content.";
+  }
+  if (status === 400 && (t.includes("invalid_request") || t.includes("bad request"))) {
+    return "Your prompt was rejected. Try rephrasing or simplifying it.";
+  }
+  return null;
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
@@ -126,6 +152,13 @@ Deno.serve(async (req) => {
           { status: 429, headers: { ...corsHeaders, "Content-Type": "application/json" } },
         );
       }
+      const policyMsg = detectContentPolicyError(errText, submitRes.status);
+      if (policyMsg) {
+        return new Response(
+          JSON.stringify({ error: policyMsg }),
+          { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } },
+        );
+      }
       return new Response(
         JSON.stringify({ error: "Image generation submit failed", detail: errText }),
         { status: 502, headers: { ...corsHeaders, "Content-Type": "application/json" } },
@@ -157,6 +190,14 @@ Deno.serve(async (req) => {
       if (statusData?.status === "COMPLETED") break;
       if (statusData?.status === "FAILED" || statusData?.status === "ERROR") {
         console.error("fal job failed:", statusData);
+        const raw = JSON.stringify(statusData);
+        const policyMsg = detectContentPolicyError(raw, 400);
+        if (policyMsg) {
+          return new Response(
+            JSON.stringify({ error: policyMsg }),
+            { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } },
+          );
+        }
         return new Response(
           JSON.stringify({ error: "Image generation job failed" }),
           { status: 502, headers: { ...corsHeaders, "Content-Type": "application/json" } },

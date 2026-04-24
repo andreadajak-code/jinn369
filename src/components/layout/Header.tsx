@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import { ShoppingBag, Menu, X } from "lucide-react";
-import jinnLogo from "@/assets/jinn-logo.svg";
+import JinnLogo from "@/components/JinnLogo";
 import { useCart } from "@/lib/cart";
 
 const navLinks = [
@@ -38,13 +38,9 @@ const Header = () => {
           <div id="header-left-slot" className="flex items-center min-w-[48px]" />
 
           <Link to="/" className="absolute left-1/2 -translate-x-1/2" aria-label="Jinn home">
-            <motion.img
-              src={jinnLogo}
-              alt="Jinn"
-              className="h-12 w-auto"
-              whileHover={{ scale: 1.05 }}
-              transition={{ duration: 0.2 }}
-            />
+            <motion.div whileHover={{ scale: 1.05 }} transition={{ duration: 0.2 }}>
+              <JinnLogo className="h-12 w-auto" />
+            </motion.div>
           </Link>
 
           <div className="flex items-center gap-6">
