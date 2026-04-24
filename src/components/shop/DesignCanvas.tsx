@@ -186,10 +186,14 @@ const DesignCanvas = forwardRef<DesignCanvasHandle, DesignCanvasProps>(function 
 
   const [imgDims, setImgDims] = useState<{ w: number; h: number } | null>(null);
 
+  // Reset transform when the underlying design changes (not when toggling original/bg)
   useEffect(() => {
     transformRef.current = { ...IDENTITY_TRANSFORM };
     setTick((t) => t + 1);
+  }, [image]);
 
+  // Load whichever variant is currently displayed (with or without background)
+  useEffect(() => {
     if (!displayedImage) {
       imgElRef.current = null;
       setImgDims(null);
