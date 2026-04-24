@@ -1420,7 +1420,7 @@ export const ShopScene = ({
                                     <ProductModel
                                         key="cap" modelUrl="/models/cap_webshop.glb"
                                         position={pos} scale={scale}
-                                        label="Ember Cap" price={productData.cap?.price || 25}
+                                        label={productData.cap?.name || "Cap"} price={productData.cap?.price || 25}
                                         onClick={() => onSelectProduct('cap')}
                                         enableDesignCycle={true} enableColorCycle={false}
                                         cycleDesignsFront={capCleanList}
