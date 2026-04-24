@@ -66,6 +66,42 @@ const DesignCanvas = forwardRef<DesignCanvasHandle, DesignCanvasProps>(function 
 
   const lastTapRef = useRef<number>(0);
 
+  // Snap-to-grid: snaps translation to 1/8 of the canvas, rotation to 15°, scale to 0.1 steps
+  const [snapEnabled, setSnapEnabled] = useState(false);
+  const snapEnabledRef = useRef(snapEnabled);
+  useEffect(() => { snapEnabledRef.current = snapEnabled; }, [snapEnabled]);
+
+  const SNAP_POS = 1 / 8;     // canvas-fraction grid step
+  const SNAP_ROT = 15;        // degrees
+  const SNAP_SCALE = 0.1;     // multiplicative step
+  const snapValue = (v: number, step: number) => Math.round(v / step) * step;
+  const applySnap = (t: DesignTransform): DesignTransform => {
+    if (!snapEnabledRef.current) return t;
+    return {
+      x: snapValue(t.x, SNAP_POS),
+      y: snapValue(t.y, SNAP_POS),
+      rotation: snapValue(t.rotation, SNAP_ROT),
+      scale: Math.max(0.2, Math.min(3, snapValue(t.scale, SNAP_SCALE))),
+    };
+  };
+
+  // Discrete nudges for layer controls
+  const NUDGE_POS = 0.05;
+  const NUDGE_SCALE = 0.1;
+  const NUDGE_ROT = 5;
+  const adjust = (delta: Partial<DesignTransform>) => {
+    const t = transformRef.current;
+    let next: DesignTransform = {
+      x: clamp((t.x ?? 0) + (delta.x ?? 0), -0.6, 0.6),
+      y: clamp((t.y ?? 0) + (delta.y ?? 0), -0.6, 0.6),
+      scale: clamp((t.scale ?? 1) * (delta.scale ?? 1), 0.2, 3),
+      rotation: (t.rotation ?? 0) + (delta.rotation ?? 0),
+    };
+    next = applySnap(next);
+    transformRef.current = next;
+    requestRender();
+  };
+
   const requestRender = useCallback(() => {
     if (rafRef.current != null) return;
     rafRef.current = requestAnimationFrame(() => {
