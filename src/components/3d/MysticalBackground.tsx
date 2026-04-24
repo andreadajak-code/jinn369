@@ -17,7 +17,7 @@ const MysticalEnergy = () => (
 
 function MysticalBackgroundImpl() {
   return (
-    <div className="absolute inset-0 pointer-events-none">
+    <div className="fixed inset-0 pointer-events-none z-0">
       <Canvas
         camera={{ position: [0, 0, 5], fov: 50 }}
         gl={{ antialias: true, alpha: true }}

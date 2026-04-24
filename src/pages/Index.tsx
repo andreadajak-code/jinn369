@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
-import MysticalBackground from "@/components/3d/MysticalBackground";
+
 import Hero3DCarousel from "@/components/3d/Hero3DCarousel";
 import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
@@ -9,8 +9,8 @@ import { Sparkles, Wand2, Shirt } from "lucide-react";
 
 const Index = () => {
   return (
-    <div className="min-h-screen bg-background overflow-x-hidden relative">
-      <MysticalBackground />
+    <div className="min-h-screen overflow-x-hidden relative">
+      
       <Header />
       <main className="relative z-10">
         {/* Hero */}

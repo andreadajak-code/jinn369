@@ -3,7 +3,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { ChevronLeft, ChevronRight, ShoppingBag, Plus, Minus, Wand2, Loader2, Sparkles, X, RefreshCcw, Expand, Shrink } from "lucide-react";
 import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
-import MysticalBackground from "@/components/3d/MysticalBackground";
+
 import { ShopScene } from "@/components/3d/ShopScene";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -113,8 +113,8 @@ const Shop = () => {
   const isCustomizing = viewMode === "customizing";
 
   return (
-    <div className="min-h-screen bg-background overflow-x-hidden relative">
-      <MysticalBackground />
+    <div className="min-h-screen overflow-x-hidden relative">
+      
       <Header />
 
       <main className="pt-16 relative z-10">
