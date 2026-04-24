@@ -443,6 +443,30 @@ const DesignCanvas = forwardRef<DesignCanvasHandle, DesignCanvasProps>(function 
           <RotateCcw className="w-3.5 h-3.5" />
         </button>
 
+        {/* Toggle: preview the original image (before background removal) */}
+        {hasOriginal && (
+          <button
+            onMouseDown={() => setShowOriginal(true)}
+            onMouseUp={() => setShowOriginal(false)}
+            onMouseLeave={() => setShowOriginal(false)}
+            onTouchStart={(e) => { e.preventDefault(); setShowOriginal(true); }}
+            onTouchEnd={() => setShowOriginal(false)}
+            onClick={() => setShowOriginal((v) => !v)}
+            aria-label="Toggle original (with background)"
+            aria-pressed={showOriginal}
+            title={showOriginal ? "Showing original — click or release to hide" : "Hold or click to view original (with background)"}
+            className={cn(
+              "absolute top-2 left-2 h-8 px-2 rounded-full backdrop-blur flex items-center gap-1 text-[9px] uppercase tracking-wider font-display transition-all shadow-md z-30",
+              showOriginal
+                ? "bg-accent text-accent-foreground shadow-[0_0_12px_hsl(var(--accent)/0.6)]"
+                : "bg-background/80 text-foreground hover:bg-accent hover:text-accent-foreground",
+            )}
+          >
+            <Eye className="w-3.5 h-3.5" />
+            {showOriginal ? "Original" : "BG"}
+          </button>
+        )}
+
         {/* Snap toggle — Instagram-story style pill in bottom corner of canvas */}
         <button
           onClick={() => setSnapEnabled((v) => !v)}
