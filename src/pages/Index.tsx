@@ -4,7 +4,6 @@ import Footer from "@/components/layout/Footer";
 
 import Hero3DCarousel from "@/components/3d/Hero3DCarousel";
 import HomeProductsShowcase from "@/components/HomeProductsShowcase";
-import HomeWishesSequence from "@/components/HomeWishesSequence";
 import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
 import { Wand2 } from "lucide-react";
@@ -52,8 +51,6 @@ const Index = () => {
         {/* Scroll-driven 3D products showcase */}
         <HomeProductsShowcase />
 
-        {/* Three wishes — cinematic 3D scroll sequence */}
-        <HomeWishesSequence />
       </main>
       <Footer />
     </div>
