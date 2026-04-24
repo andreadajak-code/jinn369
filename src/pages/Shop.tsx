@@ -213,7 +213,7 @@ const Shop = () => {
                 initial={{ opacity: 0, y: 30 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: 30 }}
-                className="absolute bottom-4 left-0 right-0 z-40 flex flex-col items-center justify-end pointer-events-none"
+                className="absolute bottom-4 left-0 right-0 z-40 flex flex-col items-center justify-end pointer-events-none translate-y-64 sm:translate-y-0"
               >
                 <div className="pointer-events-auto w-full max-w-3xl px-4 flex flex-col items-center gap-3">
                   {/* Color picker with Front/Back toggle (left) and Expand (right) */}
