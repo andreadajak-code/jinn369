@@ -126,6 +126,13 @@ Deno.serve(async (req) => {
           { status: 429, headers: { ...corsHeaders, "Content-Type": "application/json" } },
         );
       }
+      const policyMsg = detectContentPolicyError(errText, submitRes.status);
+      if (policyMsg) {
+        return new Response(
+          JSON.stringify({ error: policyMsg }),
+          { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } },
+        );
+      }
       return new Response(
         JSON.stringify({ error: "Image generation submit failed", detail: errText }),
         { status: 502, headers: { ...corsHeaders, "Content-Type": "application/json" } },
@@ -157,6 +164,14 @@ Deno.serve(async (req) => {
       if (statusData?.status === "COMPLETED") break;
       if (statusData?.status === "FAILED" || statusData?.status === "ERROR") {
         console.error("fal job failed:", statusData);
+        const raw = JSON.stringify(statusData);
+        const policyMsg = detectContentPolicyError(raw, 400);
+        if (policyMsg) {
+          return new Response(
+            JSON.stringify({ error: policyMsg }),
+            { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } },
+          );
+        }
         return new Response(
           JSON.stringify({ error: "Image generation job failed" }),
           { status: 502, headers: { ...corsHeaders, "Content-Type": "application/json" } },

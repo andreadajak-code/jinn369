@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import jinnLogo from "@/assets/jinn-logo.svg";
+import JinnLogo from "@/components/JinnLogo";
 
 const Footer = () => (
   <footer className="relative">
@@ -11,8 +11,8 @@ const Footer = () => (
           </p>
         </div>
         <div className="flex justify-center">
-          <Link to="/">
-            <img src={jinnLogo} alt="Jinn" className="h-12" />
+          <Link to="/" aria-label="Jinn home">
+            <JinnLogo className="h-12 w-auto" />
           </Link>
         </div>
         <div className="flex justify-center md:justify-end">
