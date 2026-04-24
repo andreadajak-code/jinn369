@@ -1,5 +1,6 @@
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from "react";
-import { Download, RotateCcw, X, Upload, Grid3x3, Move, ZoomIn, ZoomOut, RotateCw, ArrowUp, ArrowDown, ArrowLeft, ArrowRight } from "lucide-react";
+import { Download, RotateCcw, X, Upload, Magnet, Move, RotateCw, Maximize2 } from "lucide-react";
+import { Slider } from "@/components/ui/slider";
 import { cn } from "@/lib/utils";
 
 export type DesignTransform = { x: number; y: number; scale: number; rotation: number };
@@ -16,11 +17,8 @@ interface DesignCanvasProps {
   outputWidth?: number;
   onComposite?: (dataUrl: string | null) => void;
   onClearDesign?: () => void;
-  /** Called when user uploads an image to use directly as the design (e.g. logo) */
   onUploadDesign?: (dataUrl: string) => void;
-  /** Design history thumbnails */
   history?: string[];
-  /** Currently selected history item url */
   activeHistory?: string | null;
   onSelectHistory?: (url: string) => void;
   downloadName?: string;
@@ -28,6 +26,21 @@ interface DesignCanvasProps {
 }
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
+
+// Snap thresholds (in canvas-fraction or degrees)
+const SNAP_POS_THRESHOLD = 0.025;   // ~2.5% from a guide
+const SNAP_ROT_THRESHOLD = 4;       // degrees
+const SNAP_SCALE_THRESHOLD = 0.04;
+const POS_GUIDES = [-0.5, -0.25, 0, 0.25, 0.5];
+const ROT_GUIDES = [-180, -135, -90, -45, 0, 45, 90, 135, 180];
+const SCALE_GUIDES = [0.5, 1, 1.5, 2];
+
+const snapTo = (v: number, guides: number[], threshold: number) => {
+  for (const g of guides) {
+    if (Math.abs(v - g) < threshold) return { value: g, hit: true };
+  }
+  return { value: v, hit: false };
+};
 
 const DesignCanvas = forwardRef<DesignCanvasHandle, DesignCanvasProps>(function DesignCanvas(
   {
@@ -61,45 +74,43 @@ const DesignCanvas = forwardRef<DesignCanvasHandle, DesignCanvasProps>(function 
     centerY: number;
     distance: number;
     angle: number;
-    pointerCount: number;
   } | null>(null);
-
   const lastTapRef = useRef<number>(0);
 
-  // Snap-to-grid: snaps translation to 1/8 of the canvas, rotation to 15°, scale to 0.1 steps
-  const [snapEnabled, setSnapEnabled] = useState(false);
+  // Snap state (Instagram story style — always-on subtle snap with visible guides)
+  const [snapEnabled, setSnapEnabled] = useState(true);
   const snapEnabledRef = useRef(snapEnabled);
   useEffect(() => { snapEnabledRef.current = snapEnabled; }, [snapEnabled]);
 
-  const SNAP_POS = 1 / 8;     // canvas-fraction grid step
-  const SNAP_ROT = 15;        // degrees
-  const SNAP_SCALE = 0.1;     // multiplicative step
-  const snapValue = (v: number, step: number) => Math.round(v / step) * step;
-  const applySnap = (t: DesignTransform): DesignTransform => {
-    if (!snapEnabledRef.current) return t;
-    return {
-      x: snapValue(t.x, SNAP_POS),
-      y: snapValue(t.y, SNAP_POS),
-      rotation: snapValue(t.rotation, SNAP_ROT),
-      scale: Math.max(0.2, Math.min(3, snapValue(t.scale, SNAP_SCALE))),
-    };
+  // Active guides currently being hit (for visual feedback)
+  const [activeGuides, setActiveGuides] = useState<{
+    vx: number | null; hy: number | null; rot: boolean; scale: boolean;
+  }>({ vx: null, hy: null, rot: false, scale: false });
+  const guideTimeoutRef = useRef<number | null>(null);
+
+  const flashGuides = (g: typeof activeGuides) => {
+    setActiveGuides(g);
+    if (guideTimeoutRef.current) window.clearTimeout(guideTimeoutRef.current);
+    guideTimeoutRef.current = window.setTimeout(() => {
+      setActiveGuides({ vx: null, hy: null, rot: false, scale: false });
+    }, 400);
   };
 
-  // Discrete nudges for layer controls
-  const NUDGE_POS = 0.05;
-  const NUDGE_SCALE = 0.1;
-  const NUDGE_ROT = 5;
-  const adjust = (delta: Partial<DesignTransform>) => {
-    const t = transformRef.current;
-    let next: DesignTransform = {
-      x: clamp((t.x ?? 0) + (delta.x ?? 0), -0.6, 0.6),
-      y: clamp((t.y ?? 0) + (delta.y ?? 0), -0.6, 0.6),
-      scale: clamp((t.scale ?? 1) * (delta.scale ?? 1), 0.2, 3),
-      rotation: (t.rotation ?? 0) + (delta.rotation ?? 0),
-    };
-    next = applySnap(next);
-    transformRef.current = next;
-    requestRender();
+  const applySnap = (t: DesignTransform, interactive = false): DesignTransform => {
+    if (!snapEnabledRef.current) return t;
+    const sx = snapTo(t.x, POS_GUIDES, SNAP_POS_THRESHOLD);
+    const sy = snapTo(t.y, POS_GUIDES, SNAP_POS_THRESHOLD);
+    const sr = snapTo(t.rotation, ROT_GUIDES, SNAP_ROT_THRESHOLD);
+    const ss = snapTo(t.scale, SCALE_GUIDES, SNAP_SCALE_THRESHOLD);
+    if (interactive && (sx.hit || sy.hit || sr.hit || ss.hit)) {
+      flashGuides({
+        vx: sx.hit ? sx.value : null,
+        hy: sy.hit ? sy.value : null,
+        rot: sr.hit,
+        scale: ss.hit,
+      });
+    }
+    return { x: sx.value, y: sy.value, rotation: sr.value, scale: ss.value };
   };
 
   const requestRender = useCallback(() => {
@@ -155,18 +166,12 @@ const DesignCanvas = forwardRef<DesignCanvasHandle, DesignCanvasProps>(function 
     getDataURL: () => {
       const canvas = offscreenRef.current;
       if (!canvas) return null;
-      try {
-        return canvas.toDataURL("image/png");
-      } catch {
-        return null;
-      }
+      try { return canvas.toDataURL("image/png"); } catch { return null; }
     },
   }));
 
   useEffect(() => {
-    if (!offscreenRef.current) {
-      offscreenRef.current = document.createElement("canvas");
-    }
+    if (!offscreenRef.current) offscreenRef.current = document.createElement("canvas");
     const c = offscreenRef.current;
     c.width = outputWidth;
     c.height = Math.round(outputWidth / aspect);
@@ -212,14 +217,13 @@ const DesignCanvas = forwardRef<DesignCanvasHandle, DesignCanvasProps>(function 
   };
 
   const beginGesture = () => {
+    const c = getCenter();
     gestureStart.current = {
       transform: { ...transformRef.current },
-      ...getCenter(),
-      centerX: getCenter().x,
-      centerY: getCenter().y,
+      centerX: c.x,
+      centerY: c.y,
       distance: getDistance(),
       angle: getAngle(),
-      pointerCount: pointers.current.size,
     };
   };
 
@@ -238,7 +242,6 @@ const DesignCanvas = forwardRef<DesignCanvasHandle, DesignCanvasProps>(function 
         lastTapRef.current = now;
       }
     }
-
     beginGesture();
   };
 
@@ -257,7 +260,6 @@ const DesignCanvas = forwardRef<DesignCanvasHandle, DesignCanvasProps>(function 
     const dy = (center.y - start.centerY) / rect.height;
 
     const next: DesignTransform = { ...start.transform };
-
     if (pointers.current.size >= 2) {
       const dist = getDistance();
       const ang = getAngle();
@@ -266,21 +268,17 @@ const DesignCanvas = forwardRef<DesignCanvasHandle, DesignCanvasProps>(function 
       }
       next.rotation = start.transform.rotation + (ang - start.angle);
     }
-
     next.x = clamp(start.transform.x + dx, -0.6, 0.6);
     next.y = clamp(start.transform.y + dy, -0.6, 0.6);
 
-    transformRef.current = applySnap(next);
+    transformRef.current = applySnap(next, true);
     requestRender();
   };
 
   const onPointerUp = (e: React.PointerEvent) => {
     pointers.current.delete(e.pointerId);
-    if (pointers.current.size === 0) {
-      gestureStart.current = null;
-    } else {
-      beginGesture();
-    }
+    if (pointers.current.size === 0) gestureStart.current = null;
+    else beginGesture();
   };
 
   const onWheel = (e: React.WheelEvent) => {
@@ -288,10 +286,10 @@ const DesignCanvas = forwardRef<DesignCanvasHandle, DesignCanvasProps>(function 
     e.preventDefault();
     const t = transformRef.current;
     if (e.altKey) {
-      transformRef.current = applySnap({ ...t, rotation: t.rotation + (e.deltaY > 0 ? 5 : -5) });
+      transformRef.current = applySnap({ ...t, rotation: t.rotation + (e.deltaY > 0 ? 5 : -5) }, true);
     } else {
       const factor = e.deltaY > 0 ? 0.95 : 1.05;
-      transformRef.current = applySnap({ ...t, scale: clamp(t.scale * factor, 0.2, 3) });
+      transformRef.current = applySnap({ ...t, scale: clamp(t.scale * factor, 0.2, 3) }, true);
     }
     requestRender();
   };
@@ -318,7 +316,6 @@ const DesignCanvas = forwardRef<DesignCanvasHandle, DesignCanvasProps>(function 
   };
 
   const uploadInputRef = useRef<HTMLInputElement>(null);
-
   const handleFileChosen = (file: File | undefined) => {
     if (!file) return;
     const reader = new FileReader();
@@ -329,21 +326,32 @@ const DesignCanvas = forwardRef<DesignCanvasHandle, DesignCanvasProps>(function 
     reader.readAsDataURL(file);
   };
 
-  const t = transformRef.current;
-  const previewStyle = useMemo<React.CSSProperties>(() => {
-    return {
-      transform: `translate(-50%, -50%) translate(${t.x * 100}%, ${t.y * 100}%) rotate(${t.rotation}deg) scale(${t.scale})`,
+  // Slider widget value-setters
+  const setT = (patch: Partial<DesignTransform>, interactive = true) => {
+    const t = transformRef.current;
+    let next: DesignTransform = {
+      x: clamp(patch.x ?? t.x, -0.6, 0.6),
+      y: clamp(patch.y ?? t.y, -0.6, 0.6),
+      scale: clamp(patch.scale ?? t.scale, 0.2, 3),
+      rotation: patch.rotation ?? t.rotation,
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [t.x, t.y, t.rotation, t.scale]);
+    next = applySnap(next, interactive);
+    transformRef.current = next;
+    requestRender();
+  };
 
-  // Hide canvas entirely until there is an image
+  const t = transformRef.current;
+  const previewStyle = useMemo<React.CSSProperties>(() => ({
+    transform: `translate(-50%, -50%) translate(${t.x * 100}%, ${t.y * 100}%) rotate(${t.rotation}deg) scale(${t.scale})`,
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }), [t.x, t.y, t.rotation, t.scale]);
+
   if (!image) {
     return (
       <div className={cn("w-full flex flex-col items-center gap-2", className)}>
         <button
           onClick={() => uploadInputRef.current?.click()}
-          className="h-9 px-3 rounded-full bg-background/40 hover:bg-primary hover:text-primary-foreground backdrop-blur-md text-foreground transition-all border border-primary/20 flex items-center gap-1.5 text-[10px] uppercase tracking-wider font-display"
+          className="h-9 px-3 rounded-full bg-background/40 hover:bg-accent hover:text-accent-foreground backdrop-blur-md text-foreground transition-all border border-accent/30 flex items-center gap-1.5 text-[10px] uppercase tracking-wider font-display"
           title="Upload your own design"
         >
           <Upload className="w-3.5 h-3.5" />
@@ -354,14 +362,15 @@ const DesignCanvas = forwardRef<DesignCanvasHandle, DesignCanvasProps>(function 
           type="file"
           accept="image/*"
           className="hidden"
-          onChange={(e) => {
-            handleFileChosen(e.target.files?.[0]);
-            e.target.value = "";
-          }}
+          onChange={(e) => { handleFileChosen(e.target.files?.[0]); e.target.value = ""; }}
         />
       </div>
     );
   }
+
+  // Convert active vertical guide (-0.5..0.5) to canvas % position
+  const guideLeft = activeGuides.vx !== null ? `${50 + activeGuides.vx * 100}%` : null;
+  const guideTop = activeGuides.hy !== null ? `${50 + activeGuides.hy * 100}%` : null;
 
   return (
     <div className={cn("w-full flex flex-col items-center gap-2", className)}>
@@ -372,24 +381,12 @@ const DesignCanvas = forwardRef<DesignCanvasHandle, DesignCanvasProps>(function 
         onPointerUp={onPointerUp}
         onPointerCancel={onPointerUp}
         onWheel={onWheel}
-        className="relative w-full max-w-[260px] sm:max-w-[300px] mx-auto rounded-xl overflow-hidden bg-white/95 border-2 border-dashed border-primary/40 shadow-2xl select-none touch-none"
-        style={{ aspectRatio: String(aspect) }}
+        className="relative w-full max-w-[260px] sm:max-w-[300px] mx-auto rounded-xl overflow-hidden border-2 border-dashed border-accent/40 shadow-2xl select-none touch-none backdrop-blur-sm"
+        style={{ aspectRatio: String(aspect), background: "transparent" }}
       >
-        <div className="absolute top-1.5 left-2 text-[9px] uppercase tracking-[0.25em] text-foreground/40 font-display pointer-events-none z-10">
+        <div className="absolute top-1.5 left-2 text-[9px] uppercase tracking-[0.25em] text-accent/70 font-display pointer-events-none z-10">
           Print Area
         </div>
-
-        {/* Snap-to-grid overlay */}
-        {snapEnabled && (
-          <div
-            className="absolute inset-0 pointer-events-none"
-            style={{
-              backgroundImage:
-                "linear-gradient(to right, hsl(var(--primary) / 0.18) 1px, transparent 1px), linear-gradient(to bottom, hsl(var(--primary) / 0.18) 1px, transparent 1px)",
-              backgroundSize: "12.5% 12.5%",
-            }}
-          />
-        )}
 
         <img
           src={image}
@@ -399,132 +396,136 @@ const DesignCanvas = forwardRef<DesignCanvasHandle, DesignCanvasProps>(function 
           style={previewStyle}
         />
 
+        {/* Instagram-story-style snap guides */}
+        {guideLeft && (
+          <div
+            className="absolute top-0 bottom-0 pointer-events-none z-20"
+            style={{
+              left: guideLeft,
+              width: "1px",
+              background: "hsl(var(--accent))",
+              boxShadow: "0 0 8px hsl(var(--accent) / 0.9)",
+              transform: "translateX(-0.5px)",
+            }}
+          />
+        )}
+        {guideTop && (
+          <div
+            className="absolute left-0 right-0 pointer-events-none z-20"
+            style={{
+              top: guideTop,
+              height: "1px",
+              background: "hsl(var(--accent))",
+              boxShadow: "0 0 8px hsl(var(--accent) / 0.9)",
+              transform: "translateY(-0.5px)",
+            }}
+          />
+        )}
+        {(activeGuides.rot || activeGuides.scale) && (
+          <div className="absolute top-2 right-10 px-1.5 py-0.5 rounded bg-accent text-accent-foreground text-[8px] uppercase tracking-wider font-display pointer-events-none z-20 shadow-lg">
+            {activeGuides.rot ? `${Math.round(t.rotation)}°` : `${t.scale.toFixed(1)}×`}
+          </div>
+        )}
+
         <button
           onClick={reset}
           aria-label="Reset transform"
           title="Reset (or double-tap)"
-          className="absolute top-2 right-2 w-8 h-8 rounded-full bg-background/80 backdrop-blur text-foreground hover:bg-primary hover:text-primary-foreground transition-all flex items-center justify-center shadow-md z-10"
+          className="absolute top-2 right-2 w-8 h-8 rounded-full bg-background/80 backdrop-blur text-foreground hover:bg-accent hover:text-accent-foreground transition-all flex items-center justify-center shadow-md z-30"
         >
           <RotateCcw className="w-3.5 h-3.5" />
         </button>
-      </div>
 
-      {/* Layer controls — visible nudge / scale / rotate */}
-      <div className="flex items-center justify-center gap-3 mt-1">
-        {/* Position pad */}
-        <div className="grid grid-cols-3 grid-rows-3 gap-0.5">
-          <span />
-          <button
-            onClick={() => adjust({ y: -NUDGE_POS })}
-            className="w-7 h-7 rounded-md bg-background/60 hover:bg-primary hover:text-primary-foreground border border-primary/20 flex items-center justify-center transition-all"
-            title="Nudge up"
-            aria-label="Nudge up"
-          >
-            <ArrowUp className="w-3.5 h-3.5" />
-          </button>
-          <span />
-          <button
-            onClick={() => adjust({ x: -NUDGE_POS })}
-            className="w-7 h-7 rounded-md bg-background/60 hover:bg-primary hover:text-primary-foreground border border-primary/20 flex items-center justify-center transition-all"
-            title="Nudge left"
-            aria-label="Nudge left"
-          >
-            <ArrowLeft className="w-3.5 h-3.5" />
-          </button>
-          <button
-            onClick={() => { transformRef.current = { ...IDENTITY_TRANSFORM }; requestRender(); }}
-            className="w-7 h-7 rounded-md bg-background/60 hover:bg-primary hover:text-primary-foreground border border-primary/20 flex items-center justify-center transition-all"
-            title="Center"
-            aria-label="Center"
-          >
-            <Move className="w-3 h-3" />
-          </button>
-          <button
-            onClick={() => adjust({ x: NUDGE_POS })}
-            className="w-7 h-7 rounded-md bg-background/60 hover:bg-primary hover:text-primary-foreground border border-primary/20 flex items-center justify-center transition-all"
-            title="Nudge right"
-            aria-label="Nudge right"
-          >
-            <ArrowRight className="w-3.5 h-3.5" />
-          </button>
-          <span />
-          <button
-            onClick={() => adjust({ y: NUDGE_POS })}
-            className="w-7 h-7 rounded-md bg-background/60 hover:bg-primary hover:text-primary-foreground border border-primary/20 flex items-center justify-center transition-all"
-            title="Nudge down"
-            aria-label="Nudge down"
-          >
-            <ArrowDown className="w-3.5 h-3.5" />
-          </button>
-          <span />
-        </div>
-
-        {/* Scale + rotate stack */}
-        <div className="flex flex-col gap-1">
-          <div className="flex gap-1">
-            <button
-              onClick={() => adjust({ scale: 1 + NUDGE_SCALE })}
-              className="w-7 h-7 rounded-md bg-background/60 hover:bg-primary hover:text-primary-foreground border border-primary/20 flex items-center justify-center transition-all"
-              title="Scale up"
-              aria-label="Scale up"
-            >
-              <ZoomIn className="w-3.5 h-3.5" />
-            </button>
-            <button
-              onClick={() => adjust({ scale: 1 - NUDGE_SCALE })}
-              className="w-7 h-7 rounded-md bg-background/60 hover:bg-primary hover:text-primary-foreground border border-primary/20 flex items-center justify-center transition-all"
-              title="Scale down"
-              aria-label="Scale down"
-            >
-              <ZoomOut className="w-3.5 h-3.5" />
-            </button>
-          </div>
-          <div className="flex gap-1">
-            <button
-              onClick={() => adjust({ rotation: -NUDGE_ROT })}
-              className="w-7 h-7 rounded-md bg-background/60 hover:bg-primary hover:text-primary-foreground border border-primary/20 flex items-center justify-center transition-all"
-              title="Rotate left"
-              aria-label="Rotate left"
-            >
-              <RotateCcw className="w-3.5 h-3.5" />
-            </button>
-            <button
-              onClick={() => adjust({ rotation: NUDGE_ROT })}
-              className="w-7 h-7 rounded-md bg-background/60 hover:bg-primary hover:text-primary-foreground border border-primary/20 flex items-center justify-center transition-all"
-              title="Rotate right"
-              aria-label="Rotate right"
-            >
-              <RotateCw className="w-3.5 h-3.5" />
-            </button>
-          </div>
-        </div>
-
-        {/* Snap-to-grid toggle */}
+        {/* Snap toggle — Instagram-story style pill in bottom corner of canvas */}
         <button
-          onClick={() => {
-            setSnapEnabled((v) => {
-              const next = !v;
-              snapEnabledRef.current = next;
-              // Re-apply snap to current transform when enabling
-              if (next) {
-                transformRef.current = applySnap(transformRef.current);
-                requestRender();
-              }
-              return next;
-            });
-          }}
+          onClick={() => setSnapEnabled((v) => !v)}
           className={cn(
-            "h-7 px-2 rounded-md border flex items-center gap-1 text-[10px] uppercase tracking-wider transition-all",
+            "absolute bottom-2 right-2 h-7 px-2 rounded-full backdrop-blur-md flex items-center gap-1 text-[9px] uppercase tracking-wider font-display transition-all z-30",
             snapEnabled
-              ? "bg-primary text-primary-foreground border-primary shadow-glow-violet"
-              : "bg-background/60 text-foreground border-primary/20 hover:bg-primary/10",
+              ? "bg-accent text-accent-foreground shadow-[0_0_12px_hsl(var(--accent)/0.6)]"
+              : "bg-background/60 text-foreground/70 border border-foreground/20",
           )}
-          title="Snap to grid"
+          title="Snap to guides"
           aria-pressed={snapEnabled}
         >
-          <Grid3x3 className="w-3.5 h-3.5" />
+          <Magnet className="w-3 h-3" />
           Snap
         </button>
+      </div>
+
+      {/* Illustrator-style transform widgets */}
+      <div className="w-full max-w-[300px] mx-auto bg-background/30 backdrop-blur-md border border-accent/20 rounded-lg px-3 py-2.5 space-y-2">
+        {/* X position */}
+        <div className="flex items-center gap-2">
+          <div className="w-12 flex items-center gap-1 text-[9px] uppercase tracking-wider text-foreground/70 font-display">
+            <Move className="w-3 h-3 text-accent" /> X
+          </div>
+          <Slider
+            value={[t.x]}
+            min={-0.6}
+            max={0.6}
+            step={0.005}
+            onValueChange={([v]) => setT({ x: v })}
+            className="flex-1 [&_[role=slider]]:border-accent [&_[role=slider]]:bg-background [&>span:first-child>span]:bg-accent [&>span:first-child]:bg-accent/15"
+          />
+          <span className="w-9 text-right text-[9px] tabular-nums text-foreground/60 font-mono">
+            {Math.round(t.x * 100)}
+          </span>
+        </div>
+
+        {/* Y position */}
+        <div className="flex items-center gap-2">
+          <div className="w-12 flex items-center gap-1 text-[9px] uppercase tracking-wider text-foreground/70 font-display">
+            <Move className="w-3 h-3 text-accent rotate-90" /> Y
+          </div>
+          <Slider
+            value={[t.y]}
+            min={-0.6}
+            max={0.6}
+            step={0.005}
+            onValueChange={([v]) => setT({ y: v })}
+            className="flex-1 [&_[role=slider]]:border-accent [&_[role=slider]]:bg-background [&>span:first-child>span]:bg-accent [&>span:first-child]:bg-accent/15"
+          />
+          <span className="w-9 text-right text-[9px] tabular-nums text-foreground/60 font-mono">
+            {Math.round(t.y * 100)}
+          </span>
+        </div>
+
+        {/* Scale */}
+        <div className="flex items-center gap-2">
+          <div className="w-12 flex items-center gap-1 text-[9px] uppercase tracking-wider text-foreground/70 font-display">
+            <Maximize2 className="w-3 h-3 text-accent" /> S
+          </div>
+          <Slider
+            value={[t.scale]}
+            min={0.2}
+            max={3}
+            step={0.01}
+            onValueChange={([v]) => setT({ scale: v })}
+            className="flex-1 [&_[role=slider]]:border-accent [&_[role=slider]]:bg-background [&>span:first-child>span]:bg-accent [&>span:first-child]:bg-accent/15"
+          />
+          <span className="w-9 text-right text-[9px] tabular-nums text-foreground/60 font-mono">
+            {t.scale.toFixed(2)}
+          </span>
+        </div>
+
+        {/* Rotation */}
+        <div className="flex items-center gap-2">
+          <div className="w-12 flex items-center gap-1 text-[9px] uppercase tracking-wider text-foreground/70 font-display">
+            <RotateCw className="w-3 h-3 text-accent" /> R
+          </div>
+          <Slider
+            value={[t.rotation]}
+            min={-180}
+            max={180}
+            step={1}
+            onValueChange={([v]) => setT({ rotation: v })}
+            className="flex-1 [&_[role=slider]]:border-accent [&_[role=slider]]:bg-background [&>span:first-child>span]:bg-accent [&>span:first-child]:bg-accent/15"
+          />
+          <span className="w-9 text-right text-[9px] tabular-nums text-foreground/60 font-mono">
+            {Math.round(t.rotation)}°
+          </span>
+        </div>
       </div>
 
       {/* History carousel */}
@@ -540,8 +541,8 @@ const DesignCanvas = forwardRef<DesignCanvasHandle, DesignCanvasProps>(function 
                   className={cn(
                     "shrink-0 w-12 h-12 rounded-md overflow-hidden border-2 transition-all bg-white/90",
                     active
-                      ? "border-primary shadow-glow-violet scale-105"
-                      : "border-white/20 opacity-70 hover:opacity-100 hover:border-primary/60",
+                      ? "border-accent shadow-[0_0_10px_hsl(var(--accent)/0.6)] scale-105"
+                      : "border-white/20 opacity-70 hover:opacity-100 hover:border-accent/60",
                   )}
                   title={`Design ${i + 1}`}
                 >
@@ -557,7 +558,7 @@ const DesignCanvas = forwardRef<DesignCanvasHandle, DesignCanvasProps>(function 
       <div className="flex items-center gap-1.5">
         <button
           onClick={() => uploadInputRef.current?.click()}
-          className="h-9 px-3 rounded-full bg-background/40 hover:bg-primary hover:text-primary-foreground backdrop-blur-md text-foreground transition-all border border-primary/20 flex items-center gap-1.5 text-[10px] uppercase tracking-wider font-display"
+          className="h-9 px-3 rounded-full bg-background/40 hover:bg-accent hover:text-accent-foreground backdrop-blur-md text-foreground transition-all border border-accent/30 flex items-center gap-1.5 text-[10px] uppercase tracking-wider font-display"
           title="Upload your own design"
         >
           <Upload className="w-3.5 h-3.5" />
@@ -566,7 +567,7 @@ const DesignCanvas = forwardRef<DesignCanvasHandle, DesignCanvasProps>(function 
 
         <button
           onClick={download}
-          className="h-9 w-9 rounded-full bg-background/40 hover:bg-primary hover:text-primary-foreground backdrop-blur-md text-foreground transition-all border border-primary/20 flex items-center justify-center"
+          className="h-9 w-9 rounded-full bg-background/40 hover:bg-accent hover:text-accent-foreground backdrop-blur-md text-foreground transition-all border border-accent/30 flex items-center justify-center"
           title="Download design"
           aria-label="Download design"
         >
@@ -576,7 +577,7 @@ const DesignCanvas = forwardRef<DesignCanvasHandle, DesignCanvasProps>(function 
         {onClearDesign && (
           <button
             onClick={onClearDesign}
-            className="h-9 w-9 rounded-full bg-background/40 hover:bg-destructive hover:text-destructive-foreground backdrop-blur-md text-foreground transition-all border border-primary/20 flex items-center justify-center"
+            className="h-9 w-9 rounded-full bg-background/40 hover:bg-destructive hover:text-destructive-foreground backdrop-blur-md text-foreground transition-all border border-accent/30 flex items-center justify-center"
             title="Clear design"
             aria-label="Clear design"
           >
@@ -590,10 +591,7 @@ const DesignCanvas = forwardRef<DesignCanvasHandle, DesignCanvasProps>(function 
         type="file"
         accept="image/*"
         className="hidden"
-        onChange={(e) => {
-          handleFileChosen(e.target.files?.[0]);
-          e.target.value = "";
-        }}
+        onChange={(e) => { handleFileChosen(e.target.files?.[0]); e.target.value = ""; }}
       />
     </div>
   );
