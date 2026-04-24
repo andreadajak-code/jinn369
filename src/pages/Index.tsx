@@ -51,8 +51,6 @@ const Index = () => {
         {/* Scroll-driven 3D products showcase */}
         <HomeProductsShowcase />
 
-        {/* Three wishes — cinematic 3D scroll sequence */}
-        <HomeWishesSequence />
       </main>
       <Footer />
     </div>
