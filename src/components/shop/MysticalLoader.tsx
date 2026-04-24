@@ -124,27 +124,27 @@ export function useMysticalDesign(active: boolean): string | null {
 export function MysticalOverlay({ active }: { active: boolean }) {
   if (!active) return null;
   return (
-    <div className="pointer-events-none absolute inset-0 z-40 overflow-hidden rounded-2xl">
-      {/* Animated orange gradient border circling the card */}
+    <>
+      {/* Animated orange gradient ring around the card's outer border */}
       <div
-        className="absolute inset-0 rounded-2xl animate-[mystical-swirl_3s_linear_infinite]"
+        className="pointer-events-none absolute -inset-[2px] rounded-2xl z-30 animate-[mystical-swirl_3s_linear_infinite]"
         style={{
-          padding: "2px",
           background:
             "conic-gradient(from 0deg, transparent 0deg, hsl(var(--accent)) 90deg, hsl(var(--jinn-ember-glow)) 180deg, hsl(var(--accent)) 270deg, transparent 360deg)",
           WebkitMask:
             "linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0)",
           WebkitMaskComposite: "xor",
           maskComposite: "exclude",
+          padding: "2px",
         }}
       />
 
       {/* Soft caption */}
-      <div className="absolute inset-x-0 bottom-3 flex items-center justify-center">
+      <div className="pointer-events-none absolute inset-x-0 bottom-3 z-40 flex items-center justify-center">
         <div className="px-3 py-1 rounded-full bg-background/60 backdrop-blur border border-[hsl(var(--accent))]/40 text-[10px] uppercase tracking-[0.3em] text-[hsl(var(--accent))] font-display animate-pulse">
           Conjuring…
         </div>
       </div>
-    </div>
+    </>
   );
 }
