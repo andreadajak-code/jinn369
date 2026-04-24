@@ -47,6 +47,7 @@ const snapTo = (v: number, guides: number[], threshold: number) => {
 const DesignCanvas = forwardRef<DesignCanvasHandle, DesignCanvasProps>(function DesignCanvas(
   {
     image,
+    originalImage = null,
     aspect = 1,
     outputWidth = 1024,
     onComposite,
