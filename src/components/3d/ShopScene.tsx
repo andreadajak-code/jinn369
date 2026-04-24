@@ -1207,6 +1207,10 @@ interface ShopSceneProps {
     productAllowedColors?: { tshirt?: string[]; hoodie?: string[]; cap?: string[]; bottle?: string[]; };
     productRestrictedDesigns?: { tshirt?: string[]; hoodie?: string[]; cap?: string[]; bottle?: string[]; };
     designVariantMap?: Record<string, { url: string; lightUrl?: string; darkColors?: string[]; lightColors?: string[] }>;
+    /** Stable key identifying the underlying design source. When unchanged but the
+     *  composited URL changes (e.g. user moving design on the print canvas), the
+     *  glitch transition is skipped so projection updates feel smooth. */
+    designSourceKey?: string | null;
 }
 
 export const ShopScene = ({
@@ -1219,7 +1223,8 @@ export const ShopScene = ({
     designColorMap, urlToFilename,
     onCycleDesignUpdate, designReplacements,
     productAllowedColors, productRestrictedDesigns,
-    designVariantMap
+    designVariantMap,
+    designSourceKey,
 }: ShopSceneProps) => {
 
     const capCleanList = useMemo(() => {
