@@ -598,15 +598,10 @@ const DesignCanvas = forwardRef<DesignCanvasHandle, DesignCanvasProps>(function 
         {/* Toggle: preview the original image (before background removal) */}
         {hasOriginal && (
           <button
-            onMouseDown={() => setShowOriginal(true)}
-            onMouseUp={() => setShowOriginal(false)}
-            onMouseLeave={() => setShowOriginal(false)}
-            onTouchStart={(e) => { e.preventDefault(); setShowOriginal(true); }}
-            onTouchEnd={() => setShowOriginal(false)}
             onClick={() => setShowOriginal((v) => !v)}
             aria-label="Toggle original (with background)"
             aria-pressed={showOriginal}
-            title={showOriginal ? "Showing original — click or release to hide" : "Hold or click to view original (with background)"}
+            title={showOriginal ? "Showing original — click to hide background" : "Show original (with background)"}
             className={cn(
               "absolute top-2 left-2 h-8 px-2 rounded-full backdrop-blur flex items-center gap-1 text-[9px] uppercase tracking-wider font-display transition-all shadow-md z-30",
               showOriginal
