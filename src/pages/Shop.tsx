@@ -278,7 +278,20 @@ const Shop = () => {
                       <span className="font-display text-xs uppercase tracking-[0.2em] text-foreground/90">
                         Summon a design
                       </span>
-                      {design && (
+                      {referenceImage && (
+                        <div className="ml-auto flex items-center gap-1.5 bg-background/40 border border-primary/30 rounded-full pl-1 pr-2 py-0.5">
+                          <img src={referenceImage} alt="ref" className="w-5 h-5 rounded-full object-cover" />
+                          <span className="text-[10px] uppercase tracking-wider text-foreground/80">Ref</span>
+                          <button
+                            onClick={() => setReferenceImage(null)}
+                            className="text-muted-foreground hover:text-foreground"
+                            aria-label="Remove reference image"
+                          >
+                            <X className="w-3 h-3" />
+                          </button>
+                        </div>
+                      )}
+                      {design && !referenceImage && (
                         <button
                           onClick={() => setDesign(null)}
                           className="ml-auto text-[10px] uppercase tracking-widest text-muted-foreground hover:text-foreground flex items-center gap-1"
