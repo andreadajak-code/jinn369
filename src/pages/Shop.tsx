@@ -42,6 +42,8 @@ const Shop = () => {
   const [prompt, setPrompt] = useState("");
   const [style, setStyle] = useState<StyleId>("inkpunk");
   const [generating, setGenerating] = useState(false);
+  const [composited, setComposited] = useState<string | null>(null);
+  const [referenceImage, setReferenceImage] = useState<string | null>(null);
 
   const { addItem } = useCart();
 
