@@ -270,7 +270,7 @@ const DesignCanvas = forwardRef<DesignCanvasHandle, DesignCanvasProps>(function 
     next.x = clamp(start.transform.x + dx, -0.6, 0.6);
     next.y = clamp(start.transform.y + dy, -0.6, 0.6);
 
-    transformRef.current = next;
+    transformRef.current = applySnap(next);
     requestRender();
   };
 
