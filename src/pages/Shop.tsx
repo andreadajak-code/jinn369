@@ -233,17 +233,19 @@ const Shop = () => {
               hasUserInteracted={isCustomizing}
             />
           </div>
+        </section>
 
-          {/* Customizer-only: Floating bottom controls (color picker + AI prompt) */}
-          <AnimatePresence>
-            {isCustomizing && (
-              <motion.div
-                initial={{ opacity: 0, y: 30 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: 30 }}
-                className="absolute top-[calc(80%-100px)] sm:top-[calc(75%-100px)] left-0 right-0 z-40 flex flex-col items-center pointer-events-none"
-              >
-                <div className="pointer-events-auto w-full max-w-3xl px-4 flex flex-col items-center gap-3">
+        {/* Customizer-only: Floating controls + product info — flows in document order so canvas pushes content down */}
+        <AnimatePresence>
+          {isCustomizing && !isFullscreen && (
+            <motion.div
+              initial={{ opacity: 0, y: 30 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: 30 }}
+              className="relative z-40 -mt-[calc(20vh+100px)] sm:-mt-[calc(25vh+100px)] flex flex-col items-center pb-12 md:pb-16"
+            >
+              <div className="w-full max-w-3xl px-4 flex flex-col items-center gap-3">
+
                   {/* Color picker with Front/Back toggle (left) and Expand (right) */}
                   <div className="flex items-center gap-2">
                     {!isFullscreen && (selected === "hoodie" || selected === "tshirt") ? (
