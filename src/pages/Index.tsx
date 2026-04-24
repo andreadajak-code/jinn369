@@ -4,9 +4,10 @@ import Footer from "@/components/layout/Footer";
 
 import Hero3DCarousel from "@/components/3d/Hero3DCarousel";
 import HomeProductsShowcase from "@/components/HomeProductsShowcase";
+import ScrollReveal from "@/components/ScrollReveal";
 import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
-import { Wand2 } from "lucide-react";
+import { Sparkles, Wand2, Shirt } from "lucide-react";
 
 const Index = () => {
   return (
@@ -51,6 +52,33 @@ const Index = () => {
         {/* Scroll-driven 3D products showcase */}
         <HomeProductsShowcase />
 
+        {/* Features — scroll-driven reveals */}
+        <section className="py-24 relative z-10">
+          <div className="container mx-auto px-4">
+            <ScrollReveal direction="up" className="text-center mb-16">
+              <h2 className="text-4xl md:text-5xl font-display mb-4">Three wishes, infinite designs</h2>
+              <p className="text-muted-foreground max-w-2xl mx-auto">From thought to garment in seconds.</p>
+            </ScrollReveal>
+            <div className="grid md:grid-cols-3 gap-6">
+              {[
+                { icon: Wand2, title: "Imagine", desc: "Dream up any design — abstract, literal, surreal.", dir: "left" as const },
+                { icon: Sparkles, title: "Manifest", desc: "Jinn conjures your wish.", dir: "up" as const },
+                { icon: Shirt, title: "Preview & edit", desc: "Preview projected on the product in 3D with full editing options.", dir: "right" as const },
+              ].map((f, i) => (
+                <ScrollReveal key={f.title} direction={f.dir} delay={i * 0.05} className="glass-card p-8 rounded-lg">
+                  <f.icon className="w-8 h-8 text-primary mb-4" />
+                  <h3 className="text-xl font-display mb-2">{f.title}</h3>
+                  <p className="text-muted-foreground text-sm">{f.desc}</p>
+                </ScrollReveal>
+              ))}
+            </div>
+            <ScrollReveal direction="scale" className="text-center mt-12">
+              <Link to="/shop" className="btn-primary inline-flex items-center gap-2">
+                Enter the Shop <Wand2 className="w-4 h-4" />
+              </Link>
+            </ScrollReveal>
+          </div>
+        </section>
       </main>
       <Footer />
     </div>
