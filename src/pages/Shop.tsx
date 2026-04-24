@@ -114,7 +114,7 @@ const Shop = () => {
 
   return (
     <div className="min-h-screen bg-background overflow-x-hidden relative">
-      <MysticalBackground />
+      
       <Header />
 
       <main className="pt-16 relative z-10">
