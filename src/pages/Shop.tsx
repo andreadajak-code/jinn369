@@ -334,8 +334,8 @@ const Shop = () => {
                         )}
                       </Button>
                     </div>
-                    <div className="flex items-center gap-1.5 mt-2 px-1">
-                      <span className="text-[10px] uppercase tracking-wider text-muted-foreground mr-1">Style:</span>
+                    <div className="flex flex-col sm:flex-row sm:items-center gap-1.5 mt-2 px-1">
+                      <span className="text-[10px] uppercase tracking-wider text-muted-foreground sm:mr-1">Style:</span>
                       <div className="flex flex-wrap gap-1.5">
                         {STYLES.map((s) => {
                           const active = style === s.id;
