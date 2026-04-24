@@ -1444,6 +1444,7 @@ export const ShopScene = ({
                                         onDesignsUpdate={onCycleDesignUpdate}
                                         designReplacements={designReplacements}
                                         designVariantMap={designVariantMap}
+                                        designSourceKey={designSourceKey}
                                     />
                                 );
                             })()}
@@ -1477,6 +1478,7 @@ export const ShopScene = ({
                                         onDesignsUpdate={onCycleDesignUpdate}
                                         designReplacements={designReplacements}
                                         designVariantMap={designVariantMap}
+                                        designSourceKey={designSourceKey}
                                         textYOffset={-0.5}
                                     />
                                 );
@@ -1513,6 +1515,7 @@ export const ShopScene = ({
                                         onDesignsUpdate={onCycleDesignUpdate}
                                         designReplacements={designReplacements}
                                         designVariantMap={designVariantMap}
+                                        designSourceKey={designSourceKey}
                                     />
                                 );
                             })()}
@@ -1548,6 +1551,7 @@ export const ShopScene = ({
                                         onDesignsUpdate={onCycleDesignUpdate}
                                         designReplacements={designReplacements}
                                         designVariantMap={designVariantMap}
+                                        designSourceKey={designSourceKey}
                                     />
                                 );
                             })()}
