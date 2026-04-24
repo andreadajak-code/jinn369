@@ -1,5 +1,5 @@
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from "react";
-import { Download, RotateCcw, X, Upload } from "lucide-react";
+import { Download, RotateCcw, X, Upload, Grid3x3, Move, ZoomIn, ZoomOut, RotateCw, ArrowUp, ArrowDown, ArrowLeft, ArrowRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export type DesignTransform = { x: number; y: number; scale: number; rotation: number };
