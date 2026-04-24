@@ -217,25 +217,6 @@ const Shop = () => {
             />
           </div>
 
-          {/* Showcase-only: hint overlay */}
-          <AnimatePresence>
-            {!isCustomizing && (
-              <motion.div
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: 20 }}
-                className="absolute bottom-8 left-0 right-0 z-20 flex flex-col items-center pointer-events-none"
-              >
-                <h2 className="font-display text-3xl md:text-5xl font-bold uppercase tracking-wider text-gradient-violet drop-shadow-lg">
-                  Shop All
-                </h2>
-                <p className="text-muted-foreground text-sm md:text-base mt-2">
-                  Tap a product to summon your design
-                </p>
-              </motion.div>
-            )}
-          </AnimatePresence>
-
           {/* Customizer-only: Floating bottom controls (color picker + AI prompt) */}
           <AnimatePresence>
             {isCustomizing && (
@@ -375,10 +356,6 @@ const Shop = () => {
               <p className="text-muted-foreground max-w-xl mx-auto">
                 Wear what you imagine. Summon a design from the ether and project it onto premium apparel.
               </p>
-              <div className="mt-10 text-xs uppercase tracking-[0.3em] text-muted-foreground">
-                7 Continents · Jinn
-                <div className="text-foreground font-display mt-1">Shipping Worldwide</div>
-              </div>
             </motion.section>
           ) : (
             <motion.section
