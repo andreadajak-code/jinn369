@@ -124,8 +124,8 @@ Deno.serve(async (req) => {
     }
 
     const data = await response.json();
-    const parts = data?.candidates?.[0]?.content?.parts ?? [];
-    const imagePart = parts.find((p: any) => p?.inlineData?.data);
+    const respParts = data?.candidates?.[0]?.content?.parts ?? [];
+    const imagePart = respParts.find((p: any) => p?.inlineData?.data);
     const b64: string | undefined = imagePart?.inlineData?.data;
     const mime: string = imagePart?.inlineData?.mimeType ?? "image/png";
 
