@@ -34,6 +34,8 @@ type StyleId = typeof STYLES[number]["id"];
 const PRODUCT_KEYS: ProductId[] = ["hoodie", "tshirt", "cap", "bottle"];
 
 const Shop = () => {
+  const navigate = useNavigate();
+  const { user } = useAuth();
   const [viewMode, setViewMode] = useState<"showcase" | "customizing">("showcase");
   const [selected, setSelected] = useState<ProductId>("tshirt");
   const product = PRODUCTS[selected];
