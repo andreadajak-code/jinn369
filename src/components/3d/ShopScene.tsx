@@ -1172,7 +1172,7 @@ const ProductModel = ({
             {mode === 'showcase' && hovered && (
                 <group position={[0, textYOffset / (scale || 1) + 0.2, 2.0 / (scale || 1)]}>
                     <Text
-                        font="/fonts/SpaceGrotesk/SpaceGrotesk-Bold.ttf"
+                        font="/fonts/SpaceGrotesk-Bold.ttf"
                         fontSize={0.25 / (scale || 1)}
                         color="#5cc6f5"
                         anchorX="center"
@@ -1185,7 +1185,7 @@ const ProductModel = ({
                     </Text>
                     {price && (
                         <Text
-                            font="/fonts/SpaceGrotesk/SpaceGrotesk-Bold.ttf"
+                            font="/fonts/SpaceGrotesk-Bold.ttf"
                             fontSize={0.2 / (scale || 1)}
                             color="#f57f3a"
                             anchorX="center"
