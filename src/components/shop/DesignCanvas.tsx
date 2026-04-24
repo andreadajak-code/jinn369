@@ -190,7 +190,7 @@ const DesignCanvas = forwardRef<DesignCanvasHandle, DesignCanvasProps>(function 
     transformRef.current = { ...IDENTITY_TRANSFORM };
     setTick((t) => t + 1);
 
-    if (!image) {
+    if (!displayedImage) {
       imgElRef.current = null;
       setImgDims(null);
       scheduleComposite();
@@ -203,8 +203,8 @@ const DesignCanvas = forwardRef<DesignCanvasHandle, DesignCanvasProps>(function 
       setImgDims({ w: img.naturalWidth || 1, h: img.naturalHeight || 1 });
       scheduleComposite();
     };
-    img.src = image;
-  }, [image, scheduleComposite]);
+    img.src = displayedImage;
+  }, [displayedImage, scheduleComposite]);
 
   const getCenter = () => {
     const pts = Array.from(pointers.current.values());
