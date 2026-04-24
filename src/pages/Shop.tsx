@@ -246,6 +246,32 @@ const Shop = () => {
                 className="absolute bottom-4 left-0 right-0 z-40 flex flex-col items-center justify-end pointer-events-none"
               >
                 <div className="pointer-events-auto w-full max-w-3xl px-4 flex flex-col items-center gap-3">
+                  {/* Zone toggle (Front/Back) + Expand button */}
+                  <div className="flex items-center gap-2">
+                    {(selected === "hoodie" || selected === "tshirt") && (
+                      <button
+                        onClick={() => setActiveZone(activeZone === "front" ? "back" : "front")}
+                        className="bg-background/40 hover:bg-primary hover:text-primary-foreground backdrop-blur-md px-3 py-2 rounded-full text-foreground transition-all shadow-lg border border-primary/20 group flex items-center gap-2 text-xs font-display uppercase tracking-widest"
+                        title={activeZone === "front" ? "Switch to Back" : "Switch to Front"}
+                      >
+                        <RefreshCcw className="w-4 h-4 group-hover:rotate-180 transition-transform duration-500" />
+                        <span>{activeZone === "front" ? "Front" : "Back"}</span>
+                      </button>
+                    )}
+                    <button
+                      onClick={() => setIsFullscreen((v) => !v)}
+                      className="bg-background/40 hover:bg-primary hover:text-primary-foreground backdrop-blur-md p-2.5 rounded-full text-foreground transition-all shadow-lg border border-primary/20 group"
+                      title={isFullscreen ? "Exit fullscreen" : "Expand 3D view"}
+                      aria-label={isFullscreen ? "Exit fullscreen" : "Expand 3D view"}
+                    >
+                      {isFullscreen ? (
+                        <Shrink className="w-5 h-5 group-hover:scale-110 transition-transform" />
+                      ) : (
+                        <Expand className="w-5 h-5 group-hover:scale-110 transition-transform" />
+                      )}
+                    </button>
+                  </div>
+
                   {/* Color picker */}
                   {product.colors.length > 0 && (
                     <div className="flex gap-2 bg-background/30 backdrop-blur-md p-3 rounded-full border border-primary/20 shadow-2xl">
