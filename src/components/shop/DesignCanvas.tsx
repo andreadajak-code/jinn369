@@ -13,6 +13,8 @@ export interface DesignCanvasHandle {
 
 interface DesignCanvasProps {
   image: string | null;
+  /** Optional pre-background-removal version of `image`. When provided, a toggle is shown to preview it. */
+  originalImage?: string | null;
   aspect?: number;
   outputWidth?: number;
   onComposite?: (dataUrl: string | null) => void;
