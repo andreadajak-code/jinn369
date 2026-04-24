@@ -449,27 +449,6 @@ const Shop = () => {
                       </div>
                     </div>
 
-                    {/* Touch-driven design canvas — appears once a design exists */}
-                    {(design || designHistory.length > 0) && (
-                      <div className="mt-3 pt-3 border-t border-accent/15">
-                        <DesignCanvas
-                          image={design}
-                          originalImage={design ? originalsMap[design] ?? null : null}
-                          aspect={1}
-                          onComposite={setComposited}
-                          onClearDesign={() => setDesign(null)}
-                          onUploadDesign={(url) => {
-                            setDesign(url);
-                            setDesignHistory((h) => (h.includes(url) ? h : [...h, url]));
-                            toast.success("Design uploaded");
-                          }}
-                          history={designHistory}
-                          activeHistory={design}
-                          onSelectHistory={(url) => setDesign(url)}
-                          downloadName={`${product.id}-design.png`}
-                        />
-                      </div>
-                    )}
                   </div>
 
                   {/* Size + Quantity + Add to Cart + Description — flow below the prompt card so canvas pushes them down */}
