@@ -321,7 +321,8 @@ const Shop = () => {
 
 
                   {/* AI prompt bar */}
-                  <div className="w-full bg-background/40 backdrop-blur-xl border border-accent/20 rounded-2xl shadow-2xl p-3">
+                  <div className="relative w-full bg-background/40 backdrop-blur-xl border border-accent/20 rounded-2xl shadow-2xl p-3">
+                    <MysticalOverlay active={generating} />
                     {(referenceImage || (design && !referenceImage)) && (
                       <div className="flex items-center gap-2 mb-2 px-1">
                         {referenceImage && (
