@@ -1,15 +1,25 @@
 import { useMemo, useState } from "react";
 import { motion } from "framer-motion";
-import { ShoppingBag, Check } from "lucide-react";
+import { ChevronLeft, ChevronRight, ShoppingBag, Plus, Minus, Wand2, Loader2, Sparkles, X } from "lucide-react";
 import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
 import MysticalBackground from "@/components/3d/MysticalBackground";
 import { ShopScene } from "@/components/3d/ShopScene";
-import AIDesignGenerator from "@/components/shop/AIDesignGenerator";
 import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
 import { PRODUCTS, PRODUCT_LIST, type ProductId } from "@/data/products";
 import { useCart } from "@/lib/cart";
+import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
+
+const SUGGESTIONS = [
+  "Cosmic genie in violet smoke",
+  "Sacred geometry mandala",
+  "Phoenix rising from embers",
+  "Mystical eye constellation",
+];
+
+const PRODUCT_KEYS: ProductId[] = ["hoodie", "tshirt", "cap", "bottle"];
 
 const Shop = () => {
   const [selected, setSelected] = useState<ProductId>("hoodie");
@@ -19,6 +29,9 @@ const Shop = () => {
   const [size, setSize] = useState<string>(product.sizes[0]);
   const [design, setDesign] = useState<string | null>(null);
   const [quantity, setQuantity] = useState(1);
+
+  const [prompt, setPrompt] = useState("");
+  const [generating, setGenerating] = useState(false);
 
   const { addItem } = useCart();
 
@@ -30,10 +43,41 @@ const Shop = () => {
     setQuantity(1);
   };
 
+  const cycleProduct = (dir: "next" | "prev") => {
+    const i = PRODUCT_KEYS.indexOf(selected);
+    const n = dir === "next" ? (i + 1) % PRODUCT_KEYS.length : (i - 1 + PRODUCT_KEYS.length) % PRODUCT_KEYS.length;
+    handleProductChange(PRODUCT_KEYS[n]);
+  };
+
   const colorName = useMemo(
     () => product.colors.find((c) => c.hex === color)?.name,
     [product, color],
   );
+
+  const generate = async (text: string) => {
+    if (!text.trim()) {
+      toast.error("Describe what you want to summon");
+      return;
+    }
+    setGenerating(true);
+    try {
+      const { data, error } = await supabase.functions.invoke("generate-design", {
+        body: { prompt: text },
+      });
+      if (error) throw error;
+      if (data?.error) throw new Error(data.error);
+      if (!data?.imageUrl) throw new Error("No image returned");
+      setDesign(data.imageUrl);
+      toast.success("Design summoned ✨");
+    } catch (e: any) {
+      const msg = e?.message || "Failed to generate";
+      if (msg.includes("Rate limit")) toast.error("Slow down — try again in a moment.");
+      else if (msg.includes("credits")) toast.error("AI credits exhausted.");
+      else toast.error(msg);
+    } finally {
+      setGenerating(false);
+    }
+  };
 
   const handleAddToCart = () => {
     addItem({
@@ -53,128 +97,195 @@ const Shop = () => {
     <div className="min-h-screen bg-background overflow-x-hidden relative">
       <MysticalBackground />
       <Header />
-      <main className="pt-28 pb-20 relative z-10">
-        <div className="container mx-auto px-4">
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6 }}
-            className="text-center mb-10"
-          >
-            <p className="text-primary font-display uppercase tracking-[0.3em] text-sm mb-4">The Atelier</p>
-            <h1 className="font-display text-4xl md:text-6xl font-bold mb-4">
-              <span className="text-gradient-violet">Manifest</span> Your Wear
-            </h1>
-            <p className="text-muted-foreground max-w-2xl mx-auto">
-              Pick a canvas, summon a design with the Jinn, and watch it appear on premium apparel in real time.
-            </p>
-          </motion.div>
 
-          {/* Product selector tabs */}
-          <div className="flex justify-center mb-8">
-            <div className="inline-flex rounded-full p-1 glass-card">
-              {PRODUCT_LIST.map((p) => (
-                <button
-                  key={p.id}
-                  onClick={() => handleProductChange(p.id)}
-                  className={`px-5 py-2 rounded-full font-display uppercase tracking-widest text-xs transition-all ${
-                    selected === p.id
-                      ? "bg-gradient-to-r from-primary to-primary/70 text-primary-foreground shadow-glow-violet"
-                      : "text-muted-foreground hover:text-foreground"
-                  }`}
+      <main className="pt-16 relative z-10">
+        {/* 3D Viewer — full width hero */}
+        <section className="relative w-full h-[75vh] sm:h-[85vh] overflow-hidden">
+          {/* Prev / Next product arrows */}
+          <div className="absolute inset-x-0 top-1/2 -translate-y-1/2 z-30 flex justify-between px-4 md:px-8 pointer-events-none">
+            <button
+              onClick={() => cycleProduct("prev")}
+              aria-label="Previous product"
+              className="pointer-events-auto w-12 h-12 md:w-16 md:h-16 bg-background/20 backdrop-blur-md border border-white/30 flex items-center justify-center text-foreground hover:bg-primary hover:text-primary-foreground hover:border-primary transition-all hover:scale-110 shadow-glow-violet"
+            >
+              <ChevronLeft className="w-7 h-7 md:w-9 md:h-9" />
+            </button>
+            <button
+              onClick={() => cycleProduct("next")}
+              aria-label="Next product"
+              className="pointer-events-auto w-12 h-12 md:w-16 md:h-16 bg-background/20 backdrop-blur-md border border-white/30 flex items-center justify-center text-foreground hover:bg-primary hover:text-primary-foreground hover:border-primary transition-all hover:scale-110 shadow-glow-violet"
+            >
+              <ChevronRight className="w-7 h-7 md:w-9 md:h-9" />
+            </button>
+          </div>
+
+          {/* Title & Price overlays */}
+          <div className="absolute inset-0 z-20 pointer-events-none container mx-auto px-4 sm:px-6 md:px-8">
+            <div className="relative w-full h-full flex flex-col justify-between pt-6 sm:pt-10 md:pt-16 pb-56">
+              <div className="flex justify-between items-start w-full gap-2">
+                <motion.h1
+                  key={`title-${selected}`}
+                  initial={{ opacity: 0, x: -50 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  className="font-display text-2xl sm:text-4xl md:text-6xl font-bold uppercase tracking-wider text-gradient-violet drop-shadow-lg w-[55%] md:w-[45%] leading-[0.95]"
                 >
-                  {p.name}
-                </button>
-              ))}
+                  {product.name}
+                </motion.h1>
+                <motion.div
+                  key={`price-${selected}`}
+                  initial={{ opacity: 0, x: 50 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  className="font-display text-2xl sm:text-4xl md:text-6xl font-bold uppercase text-gradient-ember drop-shadow-md whitespace-nowrap"
+                >
+                  €{product.price.toFixed(2)}
+                </motion.div>
+              </div>
             </div>
           </div>
 
-          {/* Main grid */}
-          <div className="grid grid-cols-1 lg:grid-cols-[1fr,420px] gap-8 items-start">
-            {/* 3D Viewer */}
-            <motion.div
-              key={selected}
-              initial={{ opacity: 0, scale: 0.98 }}
-              animate={{ opacity: 1, scale: 1 }}
-              transition={{ duration: 0.4 }}
-              className="relative h-[60vh] min-h-[500px] lg:sticky lg:top-28 rounded-2xl overflow-hidden glass-card"
-            >
-              <ShopScene
-                onSelectProduct={(p) => handleProductChange(p)}
-                selectedProduct={selected}
-                isCustomizing={true}
-                selectedColor={color}
-                selectedDesign={design || undefined}
-                designs={design ? { front: design, back: design } : undefined}
-                activeZone="front"
-                mode="customizing"
-                hasUserInteracted={true}
-              />
-            </motion.div>
+          {/* 3D Scene */}
+          <div className="absolute inset-0 z-10">
+            <ShopScene
+              onSelectProduct={handleProductChange}
+              selectedProduct={selected}
+              isCustomizing={true}
+              selectedColor={color}
+              selectedDesign={design || undefined}
+              designs={design ? { front: design, back: design } : undefined}
+              activeZone="front"
+              mode="customizing"
+              hasUserInteracted={true}
+            />
+          </div>
 
-            {/* Right panel */}
-            <div className="space-y-6">
-              {/* Product info */}
-              <div className="glass-card rounded-2xl p-6">
-                <div className="flex items-start justify-between gap-4 mb-3">
-                  <div>
-                    <h2 className="font-display text-2xl font-semibold">{product.name}</h2>
-                    <p className="text-muted-foreground text-sm mt-1">{product.description}</p>
-                  </div>
-                  <p className="font-display text-2xl text-gradient-ember whitespace-nowrap">
-                    €{product.price.toFixed(2)}
-                  </p>
+          {/* Floating bottom controls: color picker + AI prompt */}
+          <div className="absolute bottom-4 left-0 right-0 z-40 flex flex-col items-center justify-end pointer-events-none">
+            <div className="pointer-events-auto w-full max-w-3xl px-4 flex flex-col items-center gap-3">
+              {/* Color picker */}
+              {product.colors.length > 0 && (
+                <div className="flex gap-2 bg-background/30 backdrop-blur-md p-3 rounded-full border border-primary/20 shadow-2xl">
+                  {product.colors.map((c) => (
+                    <button
+                      key={c.hex}
+                      onClick={() => setColor(c.hex)}
+                      aria-label={c.name}
+                      title={c.name}
+                      className={`w-7 h-7 md:w-8 md:h-8 rounded-full border transition-transform hover:scale-110 ${
+                        color === c.hex
+                          ? "ring-2 ring-primary scale-110 shadow-glow-violet border-white/50"
+                          : "border-white/20 opacity-80 hover:opacity-100"
+                      }`}
+                      style={{ backgroundColor: c.hex }}
+                    />
+                  ))}
                 </div>
+              )}
 
-                {/* Color picker */}
-                {product.colors.length > 0 && (
-                  <div className="mt-5">
-                    <p className="text-xs font-display uppercase tracking-widest text-muted-foreground mb-3">
-                      Color {colorName ? `· ${colorName}` : ""}
-                    </p>
-                    <div className="flex flex-wrap gap-2">
-                      {product.colors.map((c) => (
-                        <button
-                          key={c.hex}
-                          onClick={() => setColor(c.hex)}
-                          aria-label={c.name}
-                          className={`w-9 h-9 rounded-full border-2 transition-all flex items-center justify-center ${
-                            color === c.hex
-                              ? "border-primary scale-110 shadow-glow-violet"
-                              : "border-border/50 hover:border-primary/60"
-                          }`}
-                          style={{ background: c.hex }}
-                        >
-                          {color === c.hex && (
-                            <Check
-                              className="w-4 h-4"
-                              style={{
-                                color:
-                                  c.hex === "#ffffff" || c.hex === "#f5f0e6" || c.hex === "#cbd5e1" || c.hex === "#d1d5db"
-                                    ? "#000"
-                                    : "#fff",
-                              }}
-                            />
-                          )}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                )}
+              {/* AI prompt bar (replaces collection + design grid) */}
+              <div className="w-full bg-background/40 backdrop-blur-xl border border-primary/20 rounded-2xl shadow-2xl p-3">
+                <div className="flex items-center gap-2 mb-2 px-1">
+                  <Sparkles className="w-4 h-4 text-primary" />
+                  <span className="font-display text-xs uppercase tracking-[0.2em] text-foreground/90">
+                    Summon a design
+                  </span>
+                  {design && (
+                    <button
+                      onClick={() => setDesign(null)}
+                      className="ml-auto text-[10px] uppercase tracking-widest text-muted-foreground hover:text-foreground flex items-center gap-1"
+                    >
+                      <X className="w-3 h-3" /> Clear
+                    </button>
+                  )}
+                </div>
+                <div className="flex gap-2">
+                  <Textarea
+                    value={prompt}
+                    onChange={(e) => setPrompt(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" && !e.shiftKey) {
+                        e.preventDefault();
+                        generate(prompt);
+                      }
+                    }}
+                    placeholder="A celestial wolf howling at twin moons..."
+                    rows={1}
+                    className="min-h-[44px] max-h-[88px] resize-none bg-background/40 border-border/40 text-sm flex-1"
+                    disabled={generating}
+                  />
+                  <Button
+                    variant="jinn"
+                    onClick={() => generate(prompt)}
+                    disabled={generating || !prompt.trim()}
+                    className="h-auto px-4 self-stretch"
+                  >
+                    {generating ? (
+                      <>
+                        <Loader2 className="w-4 h-4 animate-spin" />
+                        <span className="hidden sm:inline">Summoning…</span>
+                      </>
+                    ) : (
+                      <>
+                        <Wand2 className="w-4 h-4" />
+                        <span className="hidden sm:inline">Generate</span>
+                      </>
+                    )}
+                  </Button>
+                </div>
+                <div className="flex flex-wrap gap-1.5 mt-2">
+                  {SUGGESTIONS.map((s) => (
+                    <button
+                      key={s}
+                      onClick={() => { setPrompt(s); generate(s); }}
+                      disabled={generating}
+                      className="text-[10px] px-2.5 py-1 rounded-full border border-border/40 text-muted-foreground hover:text-foreground hover:border-primary/60 transition-colors disabled:opacity-50 uppercase tracking-wider"
+                    >
+                      {s}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
 
-                {/* Size picker */}
-                {product.sizes.length > 1 ? (
-                  <div className="mt-5">
-                    <p className="text-xs font-display uppercase tracking-widest text-muted-foreground mb-3">Size</p>
-                    <div className="flex flex-wrap gap-2">
+        {/* Below: Product tabs + Size / Quantity / Add to cart */}
+        <section className="container mx-auto px-4 py-12 md:py-16">
+          <div className="max-w-4xl mx-auto space-y-8">
+            {/* Product selector tabs */}
+            <div className="flex justify-center">
+              <div className="inline-flex rounded-full p-1 glass-card flex-wrap">
+                {PRODUCT_LIST.map((p) => (
+                  <button
+                    key={p.id}
+                    onClick={() => handleProductChange(p.id)}
+                    className={`px-5 py-2 rounded-full font-display uppercase tracking-widest text-xs transition-all ${
+                      selected === p.id
+                        ? "bg-gradient-to-r from-primary to-primary/70 text-primary-foreground shadow-glow-violet"
+                        : "text-muted-foreground hover:text-foreground"
+                    }`}
+                  >
+                    {p.name}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Size + Qty + Add to Cart row */}
+            <div className="flex flex-col xl:flex-row items-stretch xl:items-end gap-4">
+              <div className="flex flex-col sm:flex-row gap-4 w-full xl:w-auto shrink-0 justify-center">
+                {/* Size */}
+                {product.sizes.length > 1 && (
+                  <div className="flex-1 sm:flex-none flex flex-col gap-2 min-w-[200px]">
+                    <label className="text-xs font-display uppercase tracking-widest text-muted-foreground px-1">Size</label>
+                    <div className="flex justify-between items-center gap-2 bg-background/40 backdrop-blur-sm border border-border/50 rounded-lg px-2 py-1.5">
                       {product.sizes.map((s) => (
                         <button
                           key={s}
                           onClick={() => setSize(s)}
-                          className={`min-w-[48px] px-3 h-10 rounded-lg border font-display text-sm transition-all ${
+                          className={`min-w-[40px] h-10 px-2 rounded-md font-display text-xs transition-all ${
                             size === s
-                              ? "border-primary bg-primary/10 text-foreground"
-                              : "border-border/50 text-muted-foreground hover:text-foreground hover:border-primary/50"
+                              ? "bg-gradient-to-r from-primary to-primary/70 text-primary-foreground shadow-glow-violet"
+                              : "text-muted-foreground hover:text-foreground hover:bg-primary/10"
                           }`}
                         >
                           {s}
@@ -182,44 +293,48 @@ const Shop = () => {
                       ))}
                     </div>
                   </div>
-                ) : (
-                  <p className="mt-5 text-xs font-display uppercase tracking-widest text-muted-foreground">
-                    Size · {product.sizes[0]}
-                  </p>
                 )}
 
-                {/* Quantity & Add */}
-                <div className="mt-6 flex items-center gap-3">
-                  <div className="flex items-center border border-border/50 rounded-lg">
+                {/* Quantity */}
+                <div className="flex-1 sm:flex-none flex flex-col gap-2 min-w-[140px]">
+                  <label className="text-xs font-display uppercase tracking-widest text-muted-foreground px-1">Quantity</label>
+                  <div className="flex items-center justify-between bg-background/40 backdrop-blur-sm border border-border/50 rounded-lg p-1.5 h-[52px]">
                     <button
-                      onClick={() => setQuantity((q) => Math.max(1, q - 1))}
-                      className="px-3 h-11 text-muted-foreground hover:text-foreground"
+                      onClick={() => setQuantity(Math.max(1, quantity - 1))}
+                      className="w-10 h-full flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors"
                     >
-                      −
+                      <Minus className="w-4 h-4" />
                     </button>
-                    <span className="px-4 font-display">{quantity}</span>
+                    <span className="flex-1 text-center font-display text-lg">{quantity}</span>
                     <button
-                      onClick={() => setQuantity((q) => q + 1)}
-                      className="px-3 h-11 text-muted-foreground hover:text-foreground"
+                      onClick={() => setQuantity(quantity + 1)}
+                      className="w-10 h-full flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors"
                     >
-                      +
+                      <Plus className="w-4 h-4" />
                     </button>
                   </div>
-                  <Button variant="jinn" size="lg" className="flex-1" onClick={handleAddToCart}>
-                    <ShoppingBag className="w-4 h-4" /> Add to Cart
-                  </Button>
                 </div>
               </div>
 
-              {/* AI generator */}
-              <AIDesignGenerator
-                currentDesign={design}
-                onDesignGenerated={setDesign}
-                onClear={() => setDesign(null)}
-              />
+              {/* Add to Cart */}
+              <div className="flex-1 min-w-0 flex flex-col gap-2">
+                <label className="text-xs font-display uppercase tracking-widest text-muted-foreground px-1 sm:invisible">.</label>
+                <Button variant="jinn" size="lg" className="w-full h-[52px] text-base" onClick={handleAddToCart}>
+                  <ShoppingBag className="w-5 h-5" />
+                  Add to Cart
+                  <span className="mx-2 opacity-50">|</span>
+                  <span className="tabular-nums">€{(product.price * quantity).toFixed(2)}</span>
+                </Button>
+              </div>
+            </div>
+
+            {/* Description */}
+            <div className="glass-card rounded-2xl p-6 md:p-8">
+              <h2 className="font-display text-2xl font-bold mb-3">{product.name}</h2>
+              <p className="text-muted-foreground leading-relaxed">{product.description}</p>
             </div>
           </div>
-        </div>
+        </section>
       </main>
       <Footer />
     </div>
