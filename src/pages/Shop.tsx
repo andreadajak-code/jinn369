@@ -399,7 +399,7 @@ const Shop = () => {
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              className="container mx-auto px-4 pt-[640px] sm:pt-[560px] pb-12 md:pb-16 relative"
+              className="container mx-auto px-4 pt-[440px] sm:pt-[360px] pb-12 md:pb-16 relative"
             >
               <div className="max-w-4xl mx-auto space-y-8">
                 {/* Size row */}
