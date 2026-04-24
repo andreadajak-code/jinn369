@@ -1376,7 +1376,7 @@ export const ShopScene = ({
                     <p className="text-white/60 font-display uppercase tracking-widest text-sm">Loading…</p>
                 </div>
             </div>
-            <Canvas shadows camera={{ position: [0, 0, 15], fov: 45 }} gl={{ alpha: true }} style={{ background: 'transparent' }}>
+            <Canvas shadows camera={{ position: [0, 0, 13.5], fov: 52 }} gl={{ alpha: true }} style={{ background: 'transparent' }}>
                 <CameraHandler isFullscreen={isFullscreen} />
                 <Suspense fallback={null}>
                     <ambientLight intensity={0.8} />
