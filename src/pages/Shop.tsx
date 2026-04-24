@@ -210,7 +210,8 @@ const Shop = () => {
               selectedColor={color}
               selectedDesign={design || undefined}
               designs={design ? { front: design, back: design } : undefined}
-              activeZone="front"
+              activeZone={activeZone}
+              isFullscreen={isFullscreen}
               mode={viewMode}
               hasUserInteracted={isCustomizing}
             />
