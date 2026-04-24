@@ -39,6 +39,7 @@ const Shop = () => {
   const [isFullscreen, setIsFullscreen] = useState(false);
 
   const [prompt, setPrompt] = useState("");
+  const [style, setStyle] = useState<StyleId>("inkpunk");
   const [generating, setGenerating] = useState(false);
 
   const { addItem } = useCart();
