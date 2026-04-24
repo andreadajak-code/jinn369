@@ -43,13 +43,39 @@ Deno.serve(async (req) => {
   }
 
   try {
-    const { prompt, style } = await req.json();
+    const { prompt, style, referenceImage } = await req.json();
 
     if (!prompt || typeof prompt !== "string" || prompt.trim().length === 0) {
       return new Response(JSON.stringify({ error: "Prompt is required" }), {
         status: 400,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
+    }
+
+    // Validate optional reference image
+    let refInline: { mimeType: string; data: string } | null = null;
+    if (referenceImage) {
+      if (typeof referenceImage !== "string") {
+        return new Response(JSON.stringify({ error: "Invalid referenceImage" }), {
+          status: 400,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+      const m = referenceImage.match(/^data:(.+?);base64,(.+)$/);
+      if (!m) {
+        return new Response(JSON.stringify({ error: "referenceImage must be a data URL" }), {
+          status: 400,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+      // Approx size guard: base64 length * 0.75 ≈ bytes
+      if (m[2].length * 0.75 > 4 * 1024 * 1024) {
+        return new Response(JSON.stringify({ error: "Reference image too large (max 4MB)" }), {
+          status: 400,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+      refInline = { mimeType: m[1], data: m[2] };
     }
 
     const GOOGLE_AI_API_KEY = Deno.env.get("GOOGLE_AI_API_KEY");
@@ -68,11 +94,16 @@ Deno.serve(async (req) => {
     const model = "gemini-3.1-flash-image-preview";
     const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${GOOGLE_AI_API_KEY}`;
 
+    const parts: any[] = [{ text: fullPrompt }];
+    if (refInline) {
+      parts.push({ inlineData: refInline });
+    }
+
     const response = await fetch(url, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        contents: [{ role: "user", parts: [{ text: fullPrompt }] }],
+        contents: [{ role: "user", parts }],
         generationConfig: { responseModalities: ["IMAGE"] },
       }),
     });
@@ -93,8 +124,8 @@ Deno.serve(async (req) => {
     }
 
     const data = await response.json();
-    const parts = data?.candidates?.[0]?.content?.parts ?? [];
-    const imagePart = parts.find((p: any) => p?.inlineData?.data);
+    const respParts = data?.candidates?.[0]?.content?.parts ?? [];
+    const imagePart = respParts.find((p: any) => p?.inlineData?.data);
     const b64: string | undefined = imagePart?.inlineData?.data;
     const mime: string = imagePart?.inlineData?.mimeType ?? "image/png";
 

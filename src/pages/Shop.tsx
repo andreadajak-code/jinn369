@@ -12,6 +12,7 @@ import { PRODUCTS, PRODUCT_LIST, type ProductId } from "@/data/products";
 import { useCart } from "@/lib/cart";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
+import DesignCanvas from "@/components/shop/DesignCanvas";
 
 const STYLES = [
   { id: "inkpunk", label: "Inkpunk" },
@@ -41,6 +42,8 @@ const Shop = () => {
   const [prompt, setPrompt] = useState("");
   const [style, setStyle] = useState<StyleId>("inkpunk");
   const [generating, setGenerating] = useState(false);
+  const [composited, setComposited] = useState<string | null>(null);
+  const [referenceImage, setReferenceImage] = useState<string | null>(null);
 
   const { addItem } = useCart();
 
@@ -85,7 +88,7 @@ const Shop = () => {
     setGenerating(true);
     try {
       const { data, error } = await supabase.functions.invoke("generate-design", {
-        body: { prompt: text, style },
+        body: { prompt: text, style, referenceImage: referenceImage ?? undefined },
       });
       if (error) throw error;
       if (data?.error) throw new Error(data.error);
@@ -202,8 +205,8 @@ const Shop = () => {
               selectedProduct={selected}
               isCustomizing={isCustomizing}
               selectedColor={color}
-              selectedDesign={design || undefined}
-              designs={design ? { front: design, back: design } : undefined}
+              selectedDesign={composited || design || undefined}
+              designs={composited || design ? { front: composited || design!, back: composited || design! } : undefined}
               activeZone={activeZone}
               isFullscreen={isFullscreen}
               mode={viewMode}
@@ -275,7 +278,20 @@ const Shop = () => {
                       <span className="font-display text-xs uppercase tracking-[0.2em] text-foreground/90">
                         Summon a design
                       </span>
-                      {design && (
+                      {referenceImage && (
+                        <div className="ml-auto flex items-center gap-1.5 bg-background/40 border border-primary/30 rounded-full pl-1 pr-2 py-0.5">
+                          <img src={referenceImage} alt="ref" className="w-5 h-5 rounded-full object-cover" />
+                          <span className="text-[10px] uppercase tracking-wider text-foreground/80">Ref</span>
+                          <button
+                            onClick={() => setReferenceImage(null)}
+                            className="text-muted-foreground hover:text-foreground"
+                            aria-label="Remove reference image"
+                          >
+                            <X className="w-3 h-3" />
+                          </button>
+                        </div>
+                      )}
+                      {design && !referenceImage && (
                         <button
                           onClick={() => setDesign(null)}
                           className="ml-auto text-[10px] uppercase tracking-widest text-muted-foreground hover:text-foreground flex items-center gap-1"
@@ -342,6 +358,19 @@ const Shop = () => {
                       </div>
                     </div>
                   </div>
+
+                  {/* Touch-driven design canvas — projects live onto the 3D model */}
+                  <DesignCanvas
+                    image={design}
+                    aspect={selected === "cap" || selected === "bottle" ? 1 : 3 / 4}
+                    onComposite={setComposited}
+                    onClearDesign={() => setDesign(null)}
+                    onReferenceImage={(url) => {
+                      setReferenceImage(url);
+                      toast.success("Reference image attached");
+                    }}
+                    downloadName={`${product.id}-design.png`}
+                  />
                 </div>
               </motion.div>
             )}
