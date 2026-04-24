@@ -15,6 +15,7 @@ import { useCart } from "@/lib/cart";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import DesignCanvas from "@/components/shop/DesignCanvas";
+import { useMysticalDesign, MysticalOverlay } from "@/components/shop/MysticalLoader";
 
 const STYLES = [
   { id: "inkpunk", label: "Inkpunk" },
