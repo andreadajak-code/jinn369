@@ -186,15 +186,15 @@ const Shop = () => {
             )}
           </AnimatePresence>
 
-          {/* Showcase-only: back button to return to showcase from customizer is bottom-left */}
+          {/* "All products" button — fixed to header bar, left of centered logo */}
           <AnimatePresence>
             {isCustomizing && (
               <motion.button
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: 10 }}
+                initial={{ opacity: 0, x: -10 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={{ opacity: 0, x: -10 }}
                 onClick={() => setViewMode("showcase")}
-                className="absolute top-4 left-4 z-40 px-4 py-2 rounded-full bg-background/30 backdrop-blur-md border border-white/20 text-xs font-display uppercase tracking-widest text-foreground hover:bg-primary hover:text-primary-foreground hover:border-primary transition-all flex items-center gap-2"
+                className="fixed top-4 left-1/2 -translate-x-[calc(50%+72px)] md:-translate-x-[calc(50%+88px)] z-[60] h-12 px-4 rounded-full bg-background/30 backdrop-blur-md border border-white/20 text-xs font-display uppercase tracking-widest text-foreground hover:bg-primary hover:text-primary-foreground hover:border-primary transition-all flex items-center gap-2"
               >
                 <ChevronLeft className="w-4 h-4" /> All products
               </motion.button>
