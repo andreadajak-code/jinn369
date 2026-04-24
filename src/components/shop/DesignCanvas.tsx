@@ -82,6 +82,10 @@ const DesignCanvas = forwardRef<DesignCanvasHandle, DesignCanvasProps>(function 
 
   // Snap state (Instagram story style — always-on subtle snap with visible guides)
   const [snapEnabled, setSnapEnabled] = useState(true);
+  // Toggle to peek at the pre-background-removal version of the image
+  const [showOriginal, setShowOriginal] = useState(false);
+  const hasOriginal = !!originalImage && originalImage !== image;
+  const displayedImage = showOriginal && hasOriginal ? originalImage! : image;
   const snapEnabledRef = useRef(snapEnabled);
   useEffect(() => { snapEnabledRef.current = snapEnabled; }, [snapEnabled]);
 
