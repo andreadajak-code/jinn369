@@ -1453,7 +1453,7 @@ export const ShopScene = ({
                                     <ProductModel
                                         key="bottle" modelUrl="/models/bottle-webshop.glb"
                                         position={pos} scale={scale}
-                                        label="Genie Flask" price={productData.bottle?.price || 20}
+                                        label={productData.bottle?.name || "Bottle"} price={productData.bottle?.price || 20}
                                         onClick={() => onSelectProduct('bottle')}
                                         enableDesignCycle={true} enableColorCycle={true}
                                         cycleDesignsFront={bottleCleanList || (logoList || [])}
