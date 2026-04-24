@@ -168,7 +168,12 @@ const HomeProductsShowcase = () => {
       </div>
 
       <div className="relative w-full h-[60vh] sm:h-[70vh] md:h-[80vh]">
-        <Canvas camera={{ position: [0, 0, 12], fov: 35 }} dpr={[1, 1.5]} gl={{ alpha: true }} style={{ background: "transparent" }}>
+        <Canvas camera={{ position: [0, 0, 12], fov: 35 }} dpr={[1, 1.5]} gl={{ alpha: true }} style={{ background: "transparent" }} className="md:!hidden lg:!block">
+          <Suspense fallback={null}>
+            <HomeScene scrollProgress={scrollProgress} />
+          </Suspense>
+        </Canvas>
+        <Canvas camera={{ position: [0, 0, 16], fov: 35 }} dpr={[1, 1.5]} gl={{ alpha: true }} style={{ background: "transparent" }} className="hidden md:block lg:!hidden">
           <Suspense fallback={null}>
             <HomeScene scrollProgress={scrollProgress} />
           </Suspense>
