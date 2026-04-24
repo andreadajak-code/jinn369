@@ -163,7 +163,7 @@ const Shop = () => {
                 exit={{ opacity: 0 }}
                 className="absolute inset-0 z-20 pointer-events-none container mx-auto px-4 sm:px-6 md:px-8"
               >
-                <div className="relative w-full h-full flex flex-col justify-between pt-6 sm:pt-10 md:pt-16 pb-56">
+                <div className="relative w-full h-full flex flex-col justify-between pt-24 sm:pt-10 md:pt-16 pb-56">
                   <div className="flex justify-between items-start w-full gap-2">
                     <motion.h1
                       key={`title-${selected}`}
