@@ -1,5 +1,5 @@
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from "react";
-import { Download, RotateCcw, X, Upload, Magnet, Move, RotateCw, Maximize2 } from "lucide-react";
+import { Download, RotateCcw, X, Upload, Magnet, Move, RotateCw, Maximize2, Eye } from "lucide-react";
 import { Slider } from "@/components/ui/slider";
 import { cn } from "@/lib/utils";
 
