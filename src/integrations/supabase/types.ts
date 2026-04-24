@@ -285,8 +285,10 @@ export type Database = {
           error: string | null
           guest_hash: string | null
           id: string
+          image_url: string | null
           model: string
           prompt: string | null
+          storage_path: string | null
           style: string | null
           success: boolean
           user_id: string | null
@@ -297,8 +299,10 @@ export type Database = {
           error?: string | null
           guest_hash?: string | null
           id?: string
+          image_url?: string | null
           model: string
           prompt?: string | null
+          storage_path?: string | null
           style?: string | null
           success?: boolean
           user_id?: string | null
@@ -309,8 +313,10 @@ export type Database = {
           error?: string | null
           guest_hash?: string | null
           id?: string
+          image_url?: string | null
           model?: string
           prompt?: string | null
+          storage_path?: string | null
           style?: string | null
           success?: boolean
           user_id?: string | null
