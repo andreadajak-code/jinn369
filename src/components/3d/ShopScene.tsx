@@ -1154,9 +1154,9 @@ const ProductModel = ({
             {mode === 'showcase' && hovered && (
                 <group position={[0, textYOffset / (scale || 1) + 0.2, 2.0 / (scale || 1)]}>
                     <Text
-                        font="/fonts/Oswald/static/Oswald-Bold.ttf"
+                        font="/fonts/SpaceGrotesk/SpaceGrotesk-Bold.ttf"
                         fontSize={0.25 / (scale || 1)}
-                        color="#d0d0d0"
+                        color="#5cc6f5"
                         anchorX="center"
                         anchorY="bottom"
                         textAlign="center"
@@ -1167,9 +1167,9 @@ const ProductModel = ({
                     </Text>
                     {price && (
                         <Text
-                            font="/fonts/Oswald/static/Oswald-Bold.ttf"
+                            font="/fonts/SpaceGrotesk/SpaceGrotesk-Bold.ttf"
                             fontSize={0.2 / (scale || 1)}
-                            color="#c77d3c"
+                            color="#f57f3a"
                             anchorX="center"
                             anchorY="top"
                             position={[0, -0.05 / (scale || 1), 0]}
