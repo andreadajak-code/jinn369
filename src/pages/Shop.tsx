@@ -227,6 +227,7 @@ const Shop = () => {
               selectedColor={color}
               selectedDesign={composited || design || undefined}
               designs={composited || design ? { front: composited || design!, back: composited || design! } : undefined}
+              designSourceKey={design ?? null}
               activeZone={activeZone}
               isFullscreen={isFullscreen}
               mode={viewMode}
