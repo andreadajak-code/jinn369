@@ -14,13 +14,10 @@ export interface ProductDef {
 const APPAREL_COLORS: ProductColor[] = [
   { name: "Black", hex: "#231f20" },
   { name: "White", hex: "#ffffff" },
-  { name: "Smoke Grey", hex: "#d1d5db" },
-  { name: "Violet", hex: "#7c3aed" },
-  { name: "Ember", hex: "#ff6a00" },
-  { name: "Deep Purple", hex: "#4c1d95" },
-  { name: "Mist", hex: "#cbd5e1" },
-  { name: "Obsidian", hex: "#1a1a2e" },
-  { name: "Cream", hex: "#f5f0e6" },
+  { name: "Mint", hex: "#a7f3d0" },
+  { name: "Purple", hex: "#7c3aed" },
+  { name: "Cyan", hex: "#22d3ee" },
+  { name: "Green", hex: "#22c55e" },
 ];
 
 export const PRODUCTS: Record<ProductId, ProductDef> = {
