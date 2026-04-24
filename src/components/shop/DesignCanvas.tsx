@@ -1,6 +1,5 @@
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from "react";
-import { Download, RotateCcw, ImagePlus, X, Upload, Camera } from "lucide-react";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Download, RotateCcw, X, Upload } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export type DesignTransform = { x: number; y: number; scale: number; rotation: number };
@@ -8,24 +7,22 @@ export type DesignTransform = { x: number; y: number; scale: number; rotation: n
 export const IDENTITY_TRANSFORM: DesignTransform = { x: 0, y: 0, scale: 1, rotation: 0 };
 
 export interface DesignCanvasHandle {
-  /** Returns the composited PNG data URL (transparent background) */
   getDataURL: () => string | null;
 }
 
 interface DesignCanvasProps {
-  /** Source image URL or data URL */
   image: string | null;
-  /** Print area aspect ratio (width / height). e.g. 3/4 for tee back, 1 for cap */
   aspect?: number;
-  /** Render width hint for the offscreen composite (height derived from aspect) */
   outputWidth?: number;
-  /** Called whenever the composited PNG (data URL) changes */
   onComposite?: (dataUrl: string | null) => void;
-  /** Called when user clears the design */
   onClearDesign?: () => void;
-  /** Called when user picks/captures a reference image (data URL) */
-  onReferenceImage?: (dataUrl: string) => void;
-  /** Filename for downloads */
+  /** Called when user uploads an image to use directly as the design (e.g. logo) */
+  onUploadDesign?: (dataUrl: string) => void;
+  /** Design history thumbnails */
+  history?: string[];
+  /** Currently selected history item url */
+  activeHistory?: string | null;
+  onSelectHistory?: (url: string) => void;
   downloadName?: string;
   className?: string;
 }
@@ -35,11 +32,14 @@ const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v
 const DesignCanvas = forwardRef<DesignCanvasHandle, DesignCanvasProps>(function DesignCanvas(
   {
     image,
-    aspect = 3 / 4,
+    aspect = 1,
     outputWidth = 1024,
     onComposite,
     onClearDesign,
-    onReferenceImage,
+    onUploadDesign,
+    history = [],
+    activeHistory,
+    onSelectHistory,
     downloadName = "design.png",
     className,
   },
@@ -49,13 +49,11 @@ const DesignCanvas = forwardRef<DesignCanvasHandle, DesignCanvasProps>(function 
   const offscreenRef = useRef<HTMLCanvasElement | null>(null);
   const imgElRef = useRef<HTMLImageElement | null>(null);
 
-  // Live transform held in a ref to keep gesture updates buttery
   const transformRef = useRef<DesignTransform>({ ...IDENTITY_TRANSFORM });
   const [, setTick] = useState(0);
   const rafRef = useRef<number | null>(null);
   const compositeRafRef = useRef<number | null>(null);
 
-  // Pointer tracking for multi-touch
   const pointers = useRef<Map<number, { x: number; y: number }>>(new Map());
   const gestureStart = useRef<{
     transform: DesignTransform;
@@ -66,7 +64,6 @@ const DesignCanvas = forwardRef<DesignCanvasHandle, DesignCanvasProps>(function 
     pointerCount: number;
   } | null>(null);
 
-  // Double tap tracking
   const lastTapRef = useRef<number>(0);
 
   const requestRender = useCallback(() => {
@@ -78,7 +75,6 @@ const DesignCanvas = forwardRef<DesignCanvasHandle, DesignCanvasProps>(function 
     });
   }, []);
 
-  // Composite to offscreen canvas → emit data URL
   const scheduleComposite = useCallback(() => {
     if (compositeRafRef.current != null) return;
     compositeRafRef.current = requestAnimationFrame(() => {
@@ -93,12 +89,10 @@ const DesignCanvas = forwardRef<DesignCanvasHandle, DesignCanvasProps>(function 
         onComposite?.(null);
         return;
       }
-      // Stage is normalized 0..1 around center; scale into output canvas
       const cx = canvas.width / 2;
       const cy = canvas.height / 2;
       const t = transformRef.current;
 
-      // Image fit: contain into print area at scale=1
       const iw = img.naturalWidth || 1;
       const ih = img.naturalHeight || 1;
       const fit = Math.min(canvas.width / iw, canvas.height / ih);
@@ -116,7 +110,7 @@ const DesignCanvas = forwardRef<DesignCanvasHandle, DesignCanvasProps>(function 
         const url = canvas.toDataURL("image/png");
         onComposite?.(url);
       } catch {
-        /* tainted canvas — ignore */
+        /* tainted */
       }
     });
   }, [image, onComposite]);
@@ -133,7 +127,6 @@ const DesignCanvas = forwardRef<DesignCanvasHandle, DesignCanvasProps>(function 
     },
   }));
 
-  // Setup offscreen canvas dims when aspect/outputWidth change
   useEffect(() => {
     if (!offscreenRef.current) {
       offscreenRef.current = document.createElement("canvas");
@@ -144,7 +137,6 @@ const DesignCanvas = forwardRef<DesignCanvasHandle, DesignCanvasProps>(function 
     scheduleComposite();
   }, [aspect, outputWidth, scheduleComposite]);
 
-  // Reset transform when image changes
   useEffect(() => {
     transformRef.current = { ...IDENTITY_TRANSFORM };
     setTick((t) => t + 1);
@@ -163,7 +155,6 @@ const DesignCanvas = forwardRef<DesignCanvasHandle, DesignCanvasProps>(function 
     img.src = image;
   }, [image, scheduleComposite]);
 
-  // ------- Gesture handlers -------
   const getCenter = () => {
     const pts = Array.from(pointers.current.values());
     if (pts.length === 0) return { x: 0, y: 0 };
@@ -201,7 +192,6 @@ const DesignCanvas = forwardRef<DesignCanvasHandle, DesignCanvasProps>(function 
     (e.target as Element).setPointerCapture?.(e.pointerId);
     pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
 
-    // double tap detection on single touch
     if (pointers.current.size === 1) {
       const now = performance.now();
       if (now - lastTapRef.current < 300) {
@@ -257,7 +247,6 @@ const DesignCanvas = forwardRef<DesignCanvasHandle, DesignCanvasProps>(function 
     }
   };
 
-  // Desktop: wheel = scale, alt+wheel = rotate
   const onWheel = (e: React.WheelEvent) => {
     if (!image) return;
     e.preventDefault();
@@ -271,7 +260,6 @@ const DesignCanvas = forwardRef<DesignCanvasHandle, DesignCanvasProps>(function 
     requestRender();
   };
 
-  // ------- Toolbar actions -------
   const reset = () => {
     transformRef.current = { ...IDENTITY_TRANSFORM };
     requestRender();
@@ -294,23 +282,17 @@ const DesignCanvas = forwardRef<DesignCanvasHandle, DesignCanvasProps>(function 
   };
 
   const uploadInputRef = useRef<HTMLInputElement>(null);
-  const cameraInputRef = useRef<HTMLInputElement>(null);
 
   const handleFileChosen = (file: File | undefined) => {
     if (!file) return;
-    if (file.size > 4 * 1024 * 1024) {
-      // soft cap; the edge function also rejects
-      // toast handled by parent via onReferenceImage path is fine
-    }
     const reader = new FileReader();
     reader.onload = () => {
       const result = reader.result;
-      if (typeof result === "string") onReferenceImage?.(result);
+      if (typeof result === "string") onUploadDesign?.(result);
     };
     reader.readAsDataURL(file);
   };
 
-  // Live preview transform (CSS) — uses the same math as composite for visual parity
   const t = transformRef.current;
   const previewStyle = useMemo<React.CSSProperties>(() => {
     return {
@@ -318,6 +300,32 @@ const DesignCanvas = forwardRef<DesignCanvasHandle, DesignCanvasProps>(function 
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [t.x, t.y, t.rotation, t.scale]);
+
+  // Hide canvas entirely until there is an image
+  if (!image) {
+    return (
+      <div className={cn("w-full flex flex-col items-center gap-2", className)}>
+        <button
+          onClick={() => uploadInputRef.current?.click()}
+          className="h-9 px-3 rounded-full bg-background/40 hover:bg-primary hover:text-primary-foreground backdrop-blur-md text-foreground transition-all border border-primary/20 flex items-center gap-1.5 text-[10px] uppercase tracking-wider font-display"
+          title="Upload your own design"
+        >
+          <Upload className="w-3.5 h-3.5" />
+          Upload image
+        </button>
+        <input
+          ref={uploadInputRef}
+          type="file"
+          accept="image/*"
+          className="hidden"
+          onChange={(e) => {
+            handleFileChosen(e.target.files?.[0]);
+            e.target.value = "";
+          }}
+        />
+      </div>
+    );
+  }
 
   return (
     <div className={cn("w-full flex flex-col items-center gap-2", className)}>
@@ -328,82 +336,78 @@ const DesignCanvas = forwardRef<DesignCanvasHandle, DesignCanvasProps>(function 
         onPointerUp={onPointerUp}
         onPointerCancel={onPointerUp}
         onWheel={onWheel}
-        className="relative w-full max-w-[280px] sm:max-w-[320px] mx-auto rounded-xl overflow-hidden bg-white/95 border-2 border-dashed border-primary/40 shadow-2xl select-none touch-none"
+        className="relative w-full max-w-[260px] sm:max-w-[300px] mx-auto rounded-xl overflow-hidden bg-white/95 border-2 border-dashed border-primary/40 shadow-2xl select-none touch-none"
         style={{ aspectRatio: String(aspect) }}
       >
-        {/* Print-area label */}
         <div className="absolute top-1.5 left-2 text-[9px] uppercase tracking-[0.25em] text-foreground/40 font-display pointer-events-none">
           Print Area
         </div>
 
-        {image ? (
-          <img
-            src={image}
-            alt="Design"
-            draggable={false}
-            className="absolute top-1/2 left-1/2 max-w-full max-h-full object-contain pointer-events-none will-change-transform"
-            style={previewStyle}
-          />
-        ) : (
-          <div className="absolute inset-0 flex items-center justify-center text-foreground/30 text-xs uppercase tracking-widest font-display text-center px-4">
-            Your design appears here
-          </div>
-        )}
+        <img
+          src={image}
+          alt="Design"
+          draggable={false}
+          className="absolute top-1/2 left-1/2 max-w-full max-h-full object-contain pointer-events-none will-change-transform"
+          style={previewStyle}
+        />
 
-        {/* Reset corner pill */}
-        {image && (
-          <button
-            onClick={reset}
-            aria-label="Reset transform"
-            title="Reset (or double-tap)"
-            className="absolute top-2 right-2 w-8 h-8 rounded-full bg-background/80 backdrop-blur text-foreground hover:bg-primary hover:text-primary-foreground transition-all flex items-center justify-center shadow-md"
-          >
-            <RotateCcw className="w-3.5 h-3.5" />
-          </button>
-        )}
+        <button
+          onClick={reset}
+          aria-label="Reset transform"
+          title="Reset (or double-tap)"
+          className="absolute top-2 right-2 w-8 h-8 rounded-full bg-background/80 backdrop-blur text-foreground hover:bg-primary hover:text-primary-foreground transition-all flex items-center justify-center shadow-md"
+        >
+          <RotateCcw className="w-3.5 h-3.5" />
+        </button>
       </div>
+
+      {/* History carousel */}
+      {history.length > 1 && (
+        <div className="w-full max-w-[300px] mx-auto overflow-x-auto scrollbar-none">
+          <div className="flex gap-2 py-1 px-1 justify-center min-w-min">
+            {history.map((url, i) => {
+              const active = url === activeHistory;
+              return (
+                <button
+                  key={url + i}
+                  onClick={() => onSelectHistory?.(url)}
+                  className={cn(
+                    "shrink-0 w-12 h-12 rounded-md overflow-hidden border-2 transition-all bg-white/90",
+                    active
+                      ? "border-primary shadow-glow-violet scale-105"
+                      : "border-white/20 opacity-70 hover:opacity-100 hover:border-primary/60",
+                  )}
+                  title={`Design ${i + 1}`}
+                >
+                  <img src={url} alt={`Design ${i + 1}`} className="w-full h-full object-contain" />
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
 
       {/* Toolbar */}
       <div className="flex items-center gap-1.5">
-        <Popover>
-          <PopoverTrigger asChild>
-            <button
-              className="h-9 px-3 rounded-full bg-background/40 hover:bg-primary hover:text-primary-foreground backdrop-blur-md text-foreground transition-all border border-primary/20 flex items-center gap-1.5 text-[10px] uppercase tracking-wider font-display"
-              title="Add image to prompt"
-            >
-              <ImagePlus className="w-3.5 h-3.5" />
-              Add image
-            </button>
-          </PopoverTrigger>
-          <PopoverContent align="center" className="w-44 p-2 bg-background/95 backdrop-blur border-primary/20">
-            <div className="flex flex-col gap-1">
-              <button
-                onClick={() => uploadInputRef.current?.click()}
-                className="flex items-center gap-2 px-3 py-2 rounded-md text-sm hover:bg-primary/10 text-foreground transition-colors"
-              >
-                <Upload className="w-4 h-4" /> Upload image
-              </button>
-              <button
-                onClick={() => cameraInputRef.current?.click()}
-                className="flex items-center gap-2 px-3 py-2 rounded-md text-sm hover:bg-primary/10 text-foreground transition-colors"
-              >
-                <Camera className="w-4 h-4" /> Take picture
-              </button>
-            </div>
-          </PopoverContent>
-        </Popover>
+        <button
+          onClick={() => uploadInputRef.current?.click()}
+          className="h-9 px-3 rounded-full bg-background/40 hover:bg-primary hover:text-primary-foreground backdrop-blur-md text-foreground transition-all border border-primary/20 flex items-center gap-1.5 text-[10px] uppercase tracking-wider font-display"
+          title="Upload your own design"
+        >
+          <Upload className="w-3.5 h-3.5" />
+          Upload image
+        </button>
 
         <button
           onClick={download}
-          disabled={!image}
-          className="h-9 w-9 rounded-full bg-background/40 hover:bg-primary hover:text-primary-foreground backdrop-blur-md text-foreground transition-all border border-primary/20 flex items-center justify-center disabled:opacity-40 disabled:cursor-not-allowed"
+          className="h-9 w-9 rounded-full bg-background/40 hover:bg-primary hover:text-primary-foreground backdrop-blur-md text-foreground transition-all border border-primary/20 flex items-center justify-center"
           title="Download design"
           aria-label="Download design"
         >
           <Download className="w-4 h-4" />
         </button>
 
-        {image && onClearDesign && (
+        {onClearDesign && (
           <button
             onClick={onClearDesign}
             className="h-9 w-9 rounded-full bg-background/40 hover:bg-destructive hover:text-destructive-foreground backdrop-blur-md text-foreground transition-all border border-primary/20 flex items-center justify-center"
@@ -419,17 +423,6 @@ const DesignCanvas = forwardRef<DesignCanvasHandle, DesignCanvasProps>(function 
         ref={uploadInputRef}
         type="file"
         accept="image/*"
-        className="hidden"
-        onChange={(e) => {
-          handleFileChosen(e.target.files?.[0]);
-          e.target.value = "";
-        }}
-      />
-      <input
-        ref={cameraInputRef}
-        type="file"
-        accept="image/*"
-        capture="environment"
         className="hidden"
         onChange={(e) => {
           handleFileChosen(e.target.files?.[0]);

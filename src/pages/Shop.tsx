@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { motion, AnimatePresence } from "framer-motion";
-import { ChevronLeft, ChevronRight, ShoppingBag, Plus, Minus, Wand2, Loader2, Sparkles, X, RefreshCcw, Expand, Shrink } from "lucide-react";
+import { ChevronLeft, ChevronRight, ShoppingBag, Plus, Minus, Wand2, Loader2, Sparkles, X, RefreshCcw, Expand, Shrink, ImagePlus, Upload, Camera } from "lucide-react";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { useRef } from "react";
 import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
 
@@ -44,6 +46,23 @@ const Shop = () => {
   const [generating, setGenerating] = useState(false);
   const [composited, setComposited] = useState<string | null>(null);
   const [referenceImage, setReferenceImage] = useState<string | null>(null);
+  const [designHistory, setDesignHistory] = useState<string[]>([]);
+
+  const refUploadRef = useRef<HTMLInputElement>(null);
+  const refCameraRef = useRef<HTMLInputElement>(null);
+
+  const handleReferenceFile = (file: File | undefined) => {
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const result = reader.result;
+      if (typeof result === "string") {
+        setReferenceImage(result);
+        toast.success("Reference image attached");
+      }
+    };
+    reader.readAsDataURL(file);
+  };
 
   const { addItem } = useCart();
 
@@ -94,6 +113,7 @@ const Shop = () => {
       if (data?.error) throw new Error(data.error);
       if (!data?.imageUrl) throw new Error("No image returned");
       setDesign(data.imageUrl);
+      setDesignHistory((h) => (h.includes(data.imageUrl) ? h : [...h, data.imageUrl]));
       toast.success("Design summoned ✨");
     } catch (e: any) {
       const msg = e?.message || "Failed to generate";
@@ -301,20 +321,50 @@ const Shop = () => {
                       )}
                     </div>
                     <div className="flex gap-2">
-                      <Textarea
-                        value={prompt}
-                        onChange={(e) => setPrompt(e.target.value)}
-                        onKeyDown={(e) => {
-                          if (e.key === "Enter" && !e.shiftKey) {
-                            e.preventDefault();
-                            generate(prompt);
-                          }
-                        }}
-                        placeholder="A celestial wolf howling at twin moons..."
-                        rows={2}
-                        className="min-h-[64px] max-h-[120px] resize-none bg-background/40 border-border/40 text-sm flex-1"
-                        disabled={generating}
-                      />
+                      <div className="relative flex-1">
+                        <Textarea
+                          value={prompt}
+                          onChange={(e) => setPrompt(e.target.value)}
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter" && !e.shiftKey) {
+                              e.preventDefault();
+                              generate(prompt);
+                            }
+                          }}
+                          placeholder="A celestial wolf howling at twin moons..."
+                          rows={2}
+                          className="min-h-[64px] max-h-[120px] resize-none bg-background/40 border-border/40 text-sm w-full pr-12"
+                          disabled={generating}
+                        />
+                        <Popover>
+                          <PopoverTrigger asChild>
+                            <button
+                              type="button"
+                              className="absolute bottom-2 right-2 w-8 h-8 rounded-full bg-background/60 hover:bg-primary hover:text-primary-foreground backdrop-blur-md text-foreground transition-all border border-primary/20 flex items-center justify-center"
+                              title="Add reference image to prompt"
+                              aria-label="Add reference image"
+                            >
+                              <ImagePlus className="w-4 h-4" />
+                            </button>
+                          </PopoverTrigger>
+                          <PopoverContent align="end" className="w-44 p-2 bg-background/95 backdrop-blur border-primary/20">
+                            <div className="flex flex-col gap-1">
+                              <button
+                                onClick={() => refUploadRef.current?.click()}
+                                className="flex items-center gap-2 px-3 py-2 rounded-md text-sm hover:bg-primary/10 text-foreground transition-colors"
+                              >
+                                <Upload className="w-4 h-4" /> Upload image
+                              </button>
+                              <button
+                                onClick={() => refCameraRef.current?.click()}
+                                className="flex items-center gap-2 px-3 py-2 rounded-md text-sm hover:bg-primary/10 text-foreground transition-colors"
+                              >
+                                <Camera className="w-4 h-4" /> Take picture
+                              </button>
+                            </div>
+                          </PopoverContent>
+                        </Popover>
+                      </div>
                       <Button
                         variant="jinn"
                         onClick={() => generate(prompt)}
@@ -334,6 +384,28 @@ const Shop = () => {
                         )}
                       </Button>
                     </div>
+                    <input
+                      ref={refUploadRef}
+                      type="file"
+                      accept="image/*"
+                      className="hidden"
+                      onChange={(e) => {
+                        handleReferenceFile(e.target.files?.[0]);
+                        e.target.value = "";
+                      }}
+                    />
+                    <input
+                      ref={refCameraRef}
+                      type="file"
+                      accept="image/*"
+                      capture="environment"
+                      className="hidden"
+                      onChange={(e) => {
+                        handleReferenceFile(e.target.files?.[0]);
+                        e.target.value = "";
+                      }}
+                    />
+
                     <div className="flex flex-col sm:flex-row sm:items-center gap-1.5 mt-2 px-1">
                       <span className="text-[10px] uppercase tracking-wider text-muted-foreground sm:mr-1">Style:</span>
                       <div className="flex flex-wrap gap-1.5">
@@ -358,20 +430,26 @@ const Shop = () => {
                       </div>
                     </div>
 
-                    {/* Touch-driven design canvas — projects live onto the 3D model */}
-                    <div className="mt-3 pt-3 border-t border-primary/15">
-                      <DesignCanvas
-                        image={design}
-                        aspect={selected === "cap" || selected === "bottle" ? 1 : 3 / 4}
-                        onComposite={setComposited}
-                        onClearDesign={() => setDesign(null)}
-                        onReferenceImage={(url) => {
-                          setReferenceImage(url);
-                          toast.success("Reference image attached");
-                        }}
-                        downloadName={`${product.id}-design.png`}
-                      />
-                    </div>
+                    {/* Touch-driven design canvas — appears once a design exists */}
+                    {(design || designHistory.length > 0) && (
+                      <div className="mt-3 pt-3 border-t border-primary/15">
+                        <DesignCanvas
+                          image={design}
+                          aspect={1}
+                          onComposite={setComposited}
+                          onClearDesign={() => setDesign(null)}
+                          onUploadDesign={(url) => {
+                            setDesign(url);
+                            setDesignHistory((h) => (h.includes(url) ? h : [...h, url]));
+                            toast.success("Design uploaded");
+                          }}
+                          history={designHistory}
+                          activeHistory={design}
+                          onSelectHistory={(url) => setDesign(url)}
+                          downloadName={`${product.id}-design.png`}
+                        />
+                      </div>
+                    )}
                   </div>
                 </div>
               </motion.div>
@@ -379,7 +457,7 @@ const Shop = () => {
           </AnimatePresence>
         </section>
 
-        {/* Showcase: tagline + shipping */}
+        {/* Showcase: tagline + product info section */}
         <AnimatePresence mode="wait">
           {!isCustomizing ? (
             <motion.section
@@ -402,7 +480,6 @@ const Shop = () => {
               className="container mx-auto px-4 pt-[490px] sm:pt-[410px] pb-12 md:pb-16 relative"
             >
               <div className="max-w-4xl mx-auto space-y-8">
-                {/* Size row */}
                 {product.sizes.length > 1 && (
                   <div className="flex flex-col gap-2 max-w-md mx-auto">
                     <label className="text-xs font-display uppercase tracking-widest text-muted-foreground px-1 text-center">Size</label>
@@ -424,7 +501,6 @@ const Shop = () => {
                   </div>
                 )}
 
-                {/* Quantity + Add to Cart row */}
                 <div className="flex flex-col sm:flex-row items-stretch gap-4">
                   <div className="flex items-center justify-between bg-background/40 backdrop-blur-sm border border-border/50 rounded-lg p-1.5 h-[52px] w-full sm:w-[160px] shrink-0">
                     <button
@@ -450,7 +526,6 @@ const Shop = () => {
                   </Button>
                 </div>
 
-                {/* Description */}
                 <div className="glass-card rounded-2xl p-6 md:p-8">
                   <h2 className="font-display text-2xl font-bold mb-3">{product.name}</h2>
                   <p className="text-muted-foreground leading-relaxed">{product.description}</p>
@@ -459,6 +534,7 @@ const Shop = () => {
             </motion.section>
           ) : null}
         </AnimatePresence>
+
       </main>
       {!isFullscreen && <Footer />}
     </div>
