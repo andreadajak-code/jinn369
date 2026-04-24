@@ -37,9 +37,8 @@ Deno.serve(async (req) => {
       },
       body: JSON.stringify({
         image_url: imageUrl,
-        // Best for typical product/character art on white BG
-        model: "General Use (Heavy)",
-        operating_resolution: "1024x1024",
+        model: "Matting",
+        operating_resolution: "2048x2048",
         output_format: "png",
         output_mask: false,
         refine_foreground: true,
