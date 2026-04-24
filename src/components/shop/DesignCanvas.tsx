@@ -1,5 +1,5 @@
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from "react";
-import { Download, RotateCcw, X, Upload, Magnet, Move, RotateCw, Maximize2 } from "lucide-react";
+import { Download, RotateCcw, X, Upload, Magnet, Move, RotateCw, Maximize2, Eye } from "lucide-react";
 import { Slider } from "@/components/ui/slider";
 import { cn } from "@/lib/utils";
 
@@ -13,6 +13,8 @@ export interface DesignCanvasHandle {
 
 interface DesignCanvasProps {
   image: string | null;
+  /** Optional pre-background-removal version of `image`. When provided, a toggle is shown to preview it. */
+  originalImage?: string | null;
   aspect?: number;
   outputWidth?: number;
   onComposite?: (dataUrl: string | null) => void;
@@ -45,6 +47,7 @@ const snapTo = (v: number, guides: number[], threshold: number) => {
 const DesignCanvas = forwardRef<DesignCanvasHandle, DesignCanvasProps>(function DesignCanvas(
   {
     image,
+    originalImage = null,
     aspect = 1,
     outputWidth = 1024,
     onComposite,
@@ -79,6 +82,10 @@ const DesignCanvas = forwardRef<DesignCanvasHandle, DesignCanvasProps>(function 
 
   // Snap state (Instagram story style — always-on subtle snap with visible guides)
   const [snapEnabled, setSnapEnabled] = useState(true);
+  // Toggle to peek at the pre-background-removal version of the image
+  const [showOriginal, setShowOriginal] = useState(false);
+  const hasOriginal = !!originalImage && originalImage !== image;
+  const displayedImage = showOriginal && hasOriginal ? originalImage! : image;
   const snapEnabledRef = useRef(snapEnabled);
   useEffect(() => { snapEnabledRef.current = snapEnabled; }, [snapEnabled]);
 
@@ -389,7 +396,7 @@ const DesignCanvas = forwardRef<DesignCanvasHandle, DesignCanvasProps>(function 
         </div>
 
         <img
-          src={image}
+          src={displayedImage ?? undefined}
           alt="Design"
           draggable={false}
           className="absolute top-1/2 left-1/2 max-w-full max-h-full object-contain pointer-events-none will-change-transform"
@@ -435,6 +442,30 @@ const DesignCanvas = forwardRef<DesignCanvasHandle, DesignCanvasProps>(function 
         >
           <RotateCcw className="w-3.5 h-3.5" />
         </button>
+
+        {/* Toggle: preview the original image (before background removal) */}
+        {hasOriginal && (
+          <button
+            onMouseDown={() => setShowOriginal(true)}
+            onMouseUp={() => setShowOriginal(false)}
+            onMouseLeave={() => setShowOriginal(false)}
+            onTouchStart={(e) => { e.preventDefault(); setShowOriginal(true); }}
+            onTouchEnd={() => setShowOriginal(false)}
+            onClick={() => setShowOriginal((v) => !v)}
+            aria-label="Toggle original (with background)"
+            aria-pressed={showOriginal}
+            title={showOriginal ? "Showing original — click or release to hide" : "Hold or click to view original (with background)"}
+            className={cn(
+              "absolute top-2 left-2 h-8 px-2 rounded-full backdrop-blur flex items-center gap-1 text-[9px] uppercase tracking-wider font-display transition-all shadow-md z-30",
+              showOriginal
+                ? "bg-accent text-accent-foreground shadow-[0_0_12px_hsl(var(--accent)/0.6)]"
+                : "bg-background/80 text-foreground hover:bg-accent hover:text-accent-foreground",
+            )}
+          >
+            <Eye className="w-3.5 h-3.5" />
+            {showOriginal ? "Original" : "BG"}
+          </button>
+        )}
 
         {/* Snap toggle — Instagram-story style pill in bottom corner of canvas */}
         <button

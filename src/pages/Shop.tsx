@@ -37,6 +37,8 @@ const Shop = () => {
   const [color, setColor] = useState<string>(() => product.colors[0]?.hex ?? "#231f20");
   const [size, setSize] = useState<string>(product.sizes[0]);
   const [design, setDesign] = useState<string | null>(null);
+  // Map processed (bg-removed) URL → original URL, so we can offer a toggle to view the pre-removal image
+  const [originalsMap, setOriginalsMap] = useState<Record<string, string>>({});
   const [quantity, setQuantity] = useState(1);
   const [activeZone, setActiveZone] = useState<"front" | "back">("front");
   const [isFullscreen, setIsFullscreen] = useState(false);
@@ -115,6 +117,7 @@ const Shop = () => {
 
       // Strip the white background so the design floats cleanly on the canvas / model
       let finalUrl: string = data.imageUrl;
+      const originalUrl: string = data.imageUrl;
       try {
         const { data: bgData, error: bgErr } = await supabase.functions.invoke(
           "remove-background",
@@ -122,6 +125,9 @@ const Shop = () => {
         );
         if (!bgErr && bgData?.imageUrl) {
           finalUrl = bgData.imageUrl;
+          if (finalUrl !== originalUrl) {
+            setOriginalsMap((m) => ({ ...m, [finalUrl]: originalUrl }));
+          }
         } else if (bgErr || bgData?.error) {
           console.warn("Background removal failed, using original:", bgErr || bgData?.error);
         }
@@ -455,6 +461,7 @@ const Shop = () => {
                       <div className="mt-3 pt-3 border-t border-primary/15">
                         <DesignCanvas
                           image={design}
+                          originalImage={design ? originalsMap[design] ?? null : null}
                           aspect={1}
                           onComposite={setComposited}
                           onClearDesign={() => setDesign(null)}
@@ -468,10 +475,12 @@ const Shop = () => {
                                 "remove-background",
                                 { body: { imageUrl: url } },
                               );
-                              if (!bgErr && bgData?.imageUrl) {
-                                setDesign(bgData.imageUrl);
+                              if (!bgErr && bgData?.imageUrl && bgData.imageUrl !== url) {
+                                const processed: string = bgData.imageUrl;
+                                setOriginalsMap((m) => ({ ...m, [processed]: url }));
+                                setDesign(processed);
                                 setDesignHistory((h) =>
-                                  h.map((u) => (u === url ? bgData.imageUrl : u)),
+                                  h.map((u) => (u === url ? processed : u)),
                                 );
                               }
                             } catch (e) {
