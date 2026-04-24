@@ -1,3 +1,4 @@
+import { memo } from "react";
 import { Canvas } from "@react-three/fiber";
 import { Cloud, Clouds } from "@react-three/drei";
 import * as THREE from "three";
@@ -14,7 +15,7 @@ const MysticalEnergy = () => (
   </group>
 );
 
-const MysticalBackground = () => (
+const MysticalBackground = memo(() => (
   <div className="absolute inset-0 pointer-events-none">
     <Canvas
       camera={{ position: [0, 0, 5], fov: 50 }}
@@ -26,6 +27,9 @@ const MysticalBackground = () => (
       <MysticalEnergy />
     </Canvas>
   </div>
-);
+));
+
+MysticalBackground.displayName = "MysticalBackground";
 
 export default MysticalBackground;
+
