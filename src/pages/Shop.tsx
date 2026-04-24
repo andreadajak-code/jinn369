@@ -410,10 +410,10 @@ const Shop = () => {
                 </div>
               </div>
             </motion.section>
-          )}
+          ) : null}
         </AnimatePresence>
       </main>
-      <Footer />
+      {!isFullscreen && <Footer />}
     </div>
   );
 };
