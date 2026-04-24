@@ -9,7 +9,7 @@ import { Sparkles, Wand2, Shirt } from "lucide-react";
 
 const Index = () => {
   return (
-    <div className="min-h-screen bg-background overflow-x-hidden relative">
+    <div className="min-h-screen overflow-x-hidden relative">
       
       <Header />
       <main className="relative z-10">
