@@ -16,6 +16,9 @@ import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import DesignCanvas from "@/components/shop/DesignCanvas";
 import { useMysticalDesign, MysticalOverlay } from "@/components/shop/MysticalLoader";
+import { useNavigate } from "react-router-dom";
+import { useAuth } from "@/lib/auth";
+import { getFingerprint } from "@/lib/credits";
 
 const STYLES = [
   { id: "inkpunk", label: "Inkpunk" },
@@ -111,20 +114,31 @@ const Shop = () => {
     try {
       const { data, error } = await supabase.functions.invoke("generate-design", {
         body: { prompt: text, style, referenceImage: referenceImage ?? undefined },
+        headers: { "x-fingerprint": getFingerprint() },
       });
+      // Edge function returns 402 on out-of-credits / guest-limit; supabase-js puts that in `error`
+      const payload = (data ?? (error as any)?.context) as any;
+      if (payload?.requiresAuth) {
+        toast.error(payload.message ?? "Sign up for free credits");
+        navigate("/auth", { state: { from: "/shop" } });
+        return;
+      }
+      if (payload?.requiresCredits) {
+        toast.error(payload.message ?? "You're out of credits");
+        navigate("/pricing");
+        return;
+      }
       if (error) throw error;
       if (data?.error) throw new Error(data.error);
       if (!data?.imageUrl) throw new Error("No image returned");
 
-      // GPT Image 2 returns a transparent PNG directly — no background removal needed.
       const finalUrl: string = data.imageUrl;
       setDesign(finalUrl);
       setDesignHistory((h) => (h.includes(finalUrl) ? h : [...h, finalUrl]));
-      toast.success("Design summoned ✨");
+      toast.success(user ? `Design summoned ✨ (${data.balance} credits left)` : "Design summoned ✨");
     } catch (e: any) {
       const msg = e?.message || "Failed to generate";
       if (msg.includes("Rate limit")) toast.error("Slow down — try again in a moment.");
-      else if (msg.includes("credits")) toast.error("AI credits exhausted.");
       else toast.error(msg);
     } finally {
       setGenerating(false);
