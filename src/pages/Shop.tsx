@@ -194,9 +194,10 @@ const Shop = () => {
                 animate={{ opacity: 1, x: 0 }}
                 exit={{ opacity: 0, x: -10 }}
                 onClick={() => setViewMode("showcase")}
-                className="fixed top-4 left-1/2 -translate-x-[calc(50%+72px)] md:-translate-x-[calc(50%+88px)] z-[60] h-12 px-4 rounded-full bg-background/30 backdrop-blur-md border border-white/20 text-xs font-display uppercase tracking-widest text-foreground hover:bg-primary hover:text-primary-foreground hover:border-primary transition-all flex items-center gap-2"
+                className="fixed top-4 left-1/2 -translate-x-[calc(50%+72px)] md:-translate-x-[calc(50%+88px)] z-[60] h-12 w-12 rounded-full bg-background/30 backdrop-blur-md border border-white/20 text-foreground hover:bg-primary hover:text-primary-foreground hover:border-primary transition-all flex items-center justify-center"
+                aria-label="Back to all products"
               >
-                <ChevronLeft className="w-4 h-4" /> All products
+                <ChevronLeft className="w-5 h-5" />
               </motion.button>
             )}
           </AnimatePresence>
