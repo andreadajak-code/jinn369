@@ -184,12 +184,15 @@ const DesignCanvas = forwardRef<DesignCanvasHandle, DesignCanvasProps>(function 
     scheduleComposite();
   }, [aspect, outputWidth, scheduleComposite]);
 
+  const [imgDims, setImgDims] = useState<{ w: number; h: number } | null>(null);
+
   useEffect(() => {
     transformRef.current = { ...IDENTITY_TRANSFORM };
     setTick((t) => t + 1);
 
     if (!image) {
       imgElRef.current = null;
+      setImgDims(null);
       scheduleComposite();
       return;
     }
@@ -197,6 +200,7 @@ const DesignCanvas = forwardRef<DesignCanvasHandle, DesignCanvasProps>(function 
     img.crossOrigin = "anonymous";
     img.onload = () => {
       imgElRef.current = img;
+      setImgDims({ w: img.naturalWidth || 1, h: img.naturalHeight || 1 });
       scheduleComposite();
     };
     img.src = image;
