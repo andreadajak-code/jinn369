@@ -125,44 +125,23 @@ export function MysticalOverlay({ active }: { active: boolean }) {
   if (!active) return null;
   return (
     <div className="pointer-events-none absolute inset-0 z-40 overflow-hidden rounded-2xl">
-      {/* Swirling smoke layers */}
+      {/* Animated orange gradient border circling the card */}
       <div
-        className="absolute inset-0 opacity-80 mix-blend-screen animate-[mystical-swirl_6s_linear_infinite]"
+        className="absolute inset-0 rounded-2xl animate-[mystical-swirl_3s_linear_infinite]"
         style={{
+          padding: "2px",
           background:
-            "radial-gradient(circle at 30% 40%, rgba(126,200,255,0.55), transparent 55%), radial-gradient(circle at 70% 60%, rgba(59,130,246,0.5), transparent 60%), radial-gradient(circle at 50% 50%, rgba(191,233,255,0.35), transparent 70%)",
-          filter: "blur(14px)",
+            "conic-gradient(from 0deg, transparent 0deg, hsl(var(--accent)) 90deg, hsl(var(--jinn-ember-glow)) 180deg, hsl(var(--accent)) 270deg, transparent 360deg)",
+          WebkitMask:
+            "linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0)",
+          WebkitMaskComposite: "xor",
+          maskComposite: "exclude",
         }}
       />
-      <div
-        className="absolute inset-0 opacity-60 mix-blend-screen animate-[mystical-swirl-rev_9s_linear_infinite]"
-        style={{
-          background:
-            "radial-gradient(circle at 60% 30%, rgba(159,214,255,0.6), transparent 50%), radial-gradient(circle at 25% 70%, rgba(59,130,246,0.55), transparent 55%)",
-          filter: "blur(20px)",
-        }}
-      />
-
-      {/* Sparkles */}
-      <div className="absolute inset-0">
-        {Array.from({ length: 18 }).map((_, i) => (
-          <span
-            key={i}
-            className="absolute block rounded-full bg-[#bfe9ff] shadow-[0_0_12px_#7ec8ff] animate-[mystical-twinkle_2.4s_ease-in-out_infinite]"
-            style={{
-              left: `${(i * 53) % 100}%`,
-              top: `${(i * 37) % 100}%`,
-              width: `${4 + (i % 4) * 2}px`,
-              height: `${4 + (i % 4) * 2}px`,
-              animationDelay: `${(i * 0.17) % 2.4}s`,
-            }}
-          />
-        ))}
-      </div>
 
       {/* Soft caption */}
       <div className="absolute inset-x-0 bottom-3 flex items-center justify-center">
-        <div className="px-3 py-1 rounded-full bg-background/60 backdrop-blur border border-[#7ec8ff]/40 text-[10px] uppercase tracking-[0.3em] text-[#bfe9ff] font-display animate-pulse">
+        <div className="px-3 py-1 rounded-full bg-background/60 backdrop-blur border border-[hsl(var(--accent))]/40 text-[10px] uppercase tracking-[0.3em] text-[hsl(var(--accent))] font-display animate-pulse">
           Conjuring…
         </div>
       </div>
