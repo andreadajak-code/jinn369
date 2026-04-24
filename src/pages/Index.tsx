@@ -65,9 +65,9 @@ const Index = () => {
             </div>
             <div className="grid md:grid-cols-3 gap-6">
               {[
-                { icon: Wand2, title: "Describe", desc: "Type any prompt — abstract, literal, surreal." },
-                { icon: Sparkles, title: "Generate", desc: "Nano Banana 2 conjures a transparent print artwork." },
-                { icon: Shirt, title: "Preview", desc: "See it projected on a 3D garment in real time." },
+                { icon: Wand2, title: "Imagine", desc: "Dream up any design — abstract, literal, surreal." },
+                { icon: Sparkles, title: "Manifest", desc: "Jinn conjures your wish." },
+                { icon: Shirt, title: "Preview & edit", desc: "Preview projected on the product in 3D with full editing options." },
               ].map((f, i) => (
                 <motion.div
                   key={f.title}
