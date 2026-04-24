@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { ChevronLeft, ChevronRight, ShoppingBag, Plus, Minus, Wand2, Loader2, Sparkles, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, ShoppingBag, Plus, Minus, Wand2, Loader2, Sparkles, X, RefreshCcw, Expand, Shrink } from "lucide-react";
 import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
 import MysticalBackground from "@/components/3d/MysticalBackground";
@@ -30,11 +30,16 @@ const Shop = () => {
   const [size, setSize] = useState<string>(product.sizes[0]);
   const [design, setDesign] = useState<string | null>(null);
   const [quantity, setQuantity] = useState(1);
+  const [activeZone, setActiveZone] = useState<"front" | "back">("front");
+  const [isFullscreen, setIsFullscreen] = useState(false);
 
   const [prompt, setPrompt] = useState("");
   const [generating, setGenerating] = useState(false);
 
   const { addItem } = useCart();
+
+  const defaultZoneFor = (id: ProductId): "front" | "back" =>
+    id === "hoodie" || id === "tshirt" ? "back" : "front";
 
   const handleProductChange = (id: ProductId) => {
     setSelected(id);
@@ -42,6 +47,7 @@ const Shop = () => {
     setColor(p.colors[0]?.hex ?? "#231f20");
     setSize(p.sizes[0]);
     setQuantity(1);
+    setActiveZone(defaultZoneFor(id));
   };
 
   // Click on a product in showcase → switch into customizer for that product
@@ -113,7 +119,13 @@ const Shop = () => {
 
       <main className="pt-16 relative z-10">
         {/* 3D Viewer — full width hero */}
-        <section className="relative w-full h-[75vh] sm:h-[85vh] overflow-hidden">
+        <section
+          className={
+            isFullscreen
+              ? "fixed inset-0 z-[100] w-screen h-screen overflow-hidden bg-background"
+              : "relative w-full h-[75vh] sm:h-[85vh] overflow-hidden"
+          }
+        >
           {/* Customizer-only: Prev / Next product arrows */}
           <AnimatePresence>
             {isCustomizing && (
@@ -198,7 +210,8 @@ const Shop = () => {
               selectedColor={color}
               selectedDesign={design || undefined}
               designs={design ? { front: design, back: design } : undefined}
-              activeZone="front"
+              activeZone={activeZone}
+              isFullscreen={isFullscreen}
               mode={viewMode}
               hasUserInteracted={isCustomizing}
             />
@@ -233,6 +246,32 @@ const Shop = () => {
                 className="absolute bottom-4 left-0 right-0 z-40 flex flex-col items-center justify-end pointer-events-none"
               >
                 <div className="pointer-events-auto w-full max-w-3xl px-4 flex flex-col items-center gap-3">
+                  {/* Zone toggle (Front/Back) + Expand button */}
+                  <div className="flex items-center gap-2">
+                    {(selected === "hoodie" || selected === "tshirt") && (
+                      <button
+                        onClick={() => setActiveZone(activeZone === "front" ? "back" : "front")}
+                        className="bg-background/40 hover:bg-primary hover:text-primary-foreground backdrop-blur-md px-3 py-2 rounded-full text-foreground transition-all shadow-lg border border-primary/20 group flex items-center gap-2 text-xs font-display uppercase tracking-widest"
+                        title={activeZone === "front" ? "Switch to Back" : "Switch to Front"}
+                      >
+                        <RefreshCcw className="w-4 h-4 group-hover:rotate-180 transition-transform duration-500" />
+                        <span>{activeZone === "front" ? "Front" : "Back"}</span>
+                      </button>
+                    )}
+                    <button
+                      onClick={() => setIsFullscreen((v) => !v)}
+                      className="bg-background/40 hover:bg-primary hover:text-primary-foreground backdrop-blur-md p-2.5 rounded-full text-foreground transition-all shadow-lg border border-primary/20 group"
+                      title={isFullscreen ? "Exit fullscreen" : "Expand 3D view"}
+                      aria-label={isFullscreen ? "Exit fullscreen" : "Expand 3D view"}
+                    >
+                      {isFullscreen ? (
+                        <Shrink className="w-5 h-5 group-hover:scale-110 transition-transform" />
+                      ) : (
+                        <Expand className="w-5 h-5 group-hover:scale-110 transition-transform" />
+                      )}
+                    </button>
+                  </div>
+
                   {/* Color picker */}
                   {product.colors.length > 0 && (
                     <div className="flex gap-2 bg-background/30 backdrop-blur-md p-3 rounded-full border border-primary/20 shadow-2xl">
