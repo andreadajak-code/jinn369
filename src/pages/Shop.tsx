@@ -13,12 +13,16 @@ import { useCart } from "@/lib/cart";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 
-const SUGGESTIONS = [
-  "Cosmic genie in violet smoke",
-  "Sacred geometry mandala",
-  "Phoenix rising from embers",
-  "Mystical eye constellation",
-];
+const STYLES = [
+  { id: "inkpunk", label: "Inkpunk" },
+  { id: "synthwave", label: "Synthwave" },
+  { id: "retro", label: "Retro / Vintage" },
+  { id: "psychedelic", label: "Psychedelic" },
+  { id: "cartoon", label: "Cartoon" },
+  { id: "popart", label: "Pop Art" },
+] as const;
+
+type StyleId = typeof STYLES[number]["id"];
 
 const PRODUCT_KEYS: ProductId[] = ["hoodie", "tshirt", "cap", "bottle"];
 
