@@ -396,7 +396,7 @@ const DesignCanvas = forwardRef<DesignCanvasHandle, DesignCanvasProps>(function 
         </div>
 
         <img
-          src={image}
+          src={displayedImage ?? undefined}
           alt="Design"
           draggable={false}
           className="absolute top-1/2 left-1/2 max-w-full max-h-full object-contain pointer-events-none will-change-transform"
