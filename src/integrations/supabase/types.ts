@@ -14,6 +14,27 @@ export type Database = {
   }
   public: {
     Tables: {
+      app_config: {
+        Row: {
+          description: string | null
+          key: string
+          updated_at: string
+          value: Json
+        }
+        Insert: {
+          description?: string | null
+          key: string
+          updated_at?: string
+          value?: Json
+        }
+        Update: {
+          description?: string | null
+          key?: string
+          updated_at?: string
+          value?: Json
+        }
+        Relationships: []
+      }
       collection_colors: {
         Row: {
           collection_id: string
@@ -110,6 +131,213 @@ export type Database = {
           name?: string
           slug?: string
           sort_order?: number | null
+        }
+        Relationships: []
+      }
+      credit_balances: {
+        Row: {
+          balance: number
+          lifetime_purchased: number
+          lifetime_spent: number
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          balance?: number
+          lifetime_purchased?: number
+          lifetime_spent?: number
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          balance?: number
+          lifetime_purchased?: number
+          lifetime_spent?: number
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      credit_ledger: {
+        Row: {
+          created_at: string
+          delta: number
+          id: string
+          metadata: Json | null
+          reason: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          delta: number
+          id?: string
+          metadata?: Json | null
+          reason: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          delta?: number
+          id?: string
+          metadata?: Json | null
+          reason?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      credit_packs: {
+        Row: {
+          badge: string | null
+          created_at: string
+          credits: number
+          currency: string
+          description: string | null
+          id: string
+          is_visible: boolean | null
+          name: string
+          price_cents: number
+          slug: string
+          sort_order: number | null
+          stripe_price_id: string | null
+        }
+        Insert: {
+          badge?: string | null
+          created_at?: string
+          credits: number
+          currency?: string
+          description?: string | null
+          id?: string
+          is_visible?: boolean | null
+          name: string
+          price_cents: number
+          slug: string
+          sort_order?: number | null
+          stripe_price_id?: string | null
+        }
+        Update: {
+          badge?: string | null
+          created_at?: string
+          credits?: number
+          currency?: string
+          description?: string | null
+          id?: string
+          is_visible?: boolean | null
+          name?: string
+          price_cents?: number
+          slug?: string
+          sort_order?: number | null
+          stripe_price_id?: string | null
+        }
+        Relationships: []
+      }
+      credit_plans: {
+        Row: {
+          badge: string | null
+          created_at: string
+          currency: string
+          description: string | null
+          features: Json | null
+          id: string
+          is_visible: boolean | null
+          monthly_credits: number
+          name: string
+          price_cents: number
+          slug: string
+          sort_order: number | null
+          stripe_price_id: string | null
+        }
+        Insert: {
+          badge?: string | null
+          created_at?: string
+          currency?: string
+          description?: string | null
+          features?: Json | null
+          id?: string
+          is_visible?: boolean | null
+          monthly_credits: number
+          name: string
+          price_cents: number
+          slug: string
+          sort_order?: number | null
+          stripe_price_id?: string | null
+        }
+        Update: {
+          badge?: string | null
+          created_at?: string
+          currency?: string
+          description?: string | null
+          features?: Json | null
+          id?: string
+          is_visible?: boolean | null
+          monthly_credits?: number
+          name?: string
+          price_cents?: number
+          slug?: string
+          sort_order?: number | null
+          stripe_price_id?: string | null
+        }
+        Relationships: []
+      }
+      generations: {
+        Row: {
+          created_at: string
+          credits_cost: number
+          error: string | null
+          guest_hash: string | null
+          id: string
+          model: string
+          prompt: string | null
+          style: string | null
+          success: boolean
+          user_id: string | null
+        }
+        Insert: {
+          created_at?: string
+          credits_cost?: number
+          error?: string | null
+          guest_hash?: string | null
+          id?: string
+          model: string
+          prompt?: string | null
+          style?: string | null
+          success?: boolean
+          user_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          credits_cost?: number
+          error?: string | null
+          guest_hash?: string | null
+          id?: string
+          model?: string
+          prompt?: string | null
+          style?: string | null
+          success?: boolean
+          user_id?: string | null
+        }
+        Relationships: []
+      }
+      guest_usage: {
+        Row: {
+          first_seen_at: string
+          generations_used: number
+          id: string
+          identifier_hash: string
+          last_seen_at: string
+        }
+        Insert: {
+          first_seen_at?: string
+          generations_used?: number
+          id?: string
+          identifier_hash: string
+          last_seen_at?: string
+        }
+        Update: {
+          first_seen_at?: string
+          generations_used?: number
+          id?: string
+          identifier_hash?: string
+          last_seen_at?: string
         }
         Relationships: []
       }
@@ -320,6 +548,50 @@ export type Database = {
         }
         Relationships: []
       }
+      subscriptions: {
+        Row: {
+          cancel_at_period_end: boolean | null
+          created_at: string
+          current_period_end: string | null
+          id: string
+          plan_id: string
+          status: string
+          stripe_subscription_id: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          cancel_at_period_end?: boolean | null
+          created_at?: string
+          current_period_end?: string | null
+          id?: string
+          plan_id: string
+          status?: string
+          stripe_subscription_id?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          cancel_at_period_end?: boolean | null
+          created_at?: string
+          current_period_end?: string | null
+          id?: string
+          plan_id?: string
+          status?: string
+          stripe_subscription_id?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "subscriptions_plan_id_fkey"
+            columns: ["plan_id"]
+            isOneToOne: false
+            referencedRelation: "credit_plans"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       user_roles: {
         Row: {
           id: string
@@ -343,6 +615,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      admin_adjust_credits: {
+        Args: { _delta: number; _reason: string; _user_id: string }
+        Returns: undefined
+      }
       admin_list_users: {
         Args: never
         Returns: {
@@ -353,10 +629,41 @@ export type Database = {
           roles: string[]
         }[]
       }
+      admin_list_users_full: {
+        Args: never
+        Returns: {
+          balance: number
+          created_at: string
+          email: string
+          full_name: string
+          id: string
+          lifetime_spent: number
+          plan_name: string
+          roles: string[]
+        }[]
+      }
       admin_set_role: {
         Args: {
           _action: string
           _role: Database["public"]["Enums"]["app_role"]
+          _user_id: string
+        }
+        Returns: undefined
+      }
+      consume_credits: {
+        Args: {
+          _amount: number
+          _metadata?: Json
+          _reason: string
+          _user_id: string
+        }
+        Returns: boolean
+      }
+      grant_credits: {
+        Args: {
+          _amount: number
+          _metadata?: Json
+          _reason: string
           _user_id: string
         }
         Returns: undefined
