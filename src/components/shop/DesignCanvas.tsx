@@ -305,6 +305,61 @@ const DesignCanvas = forwardRef<DesignCanvasHandle, DesignCanvasProps>(function 
     requestRender();
   };
 
+  // Handle (corner) drag → resize (scale from opposite corner) + rotate
+  const handleStartRef = useRef<{
+    startTransform: DesignTransform;
+    centerClient: { x: number; y: number };
+    startVec: { x: number; y: number };
+    startDist: number;
+    startAngle: number;
+  } | null>(null);
+
+  const onHandlePointerDown = (e: React.PointerEvent) => {
+    if (!image) return;
+    e.stopPropagation();
+    e.preventDefault();
+    const stage = stageRef.current;
+    if (!stage) return;
+    (e.target as Element).setPointerCapture?.(e.pointerId);
+    const rect = stage.getBoundingClientRect();
+    const t = transformRef.current;
+    const cx = rect.left + rect.width / 2 + t.x * rect.width;
+    const cy = rect.top + rect.height / 2 + t.y * rect.height;
+    const vx = e.clientX - cx;
+    const vy = e.clientY - cy;
+    handleStartRef.current = {
+      startTransform: { ...t },
+      centerClient: { x: cx, y: cy },
+      startVec: { x: vx, y: vy },
+      startDist: Math.hypot(vx, vy) || 1,
+      startAngle: (Math.atan2(vy, vx) * 180) / Math.PI,
+    };
+  };
+
+  const onHandlePointerMove = (e: React.PointerEvent) => {
+    const s = handleStartRef.current;
+    if (!s) return;
+    e.stopPropagation();
+    const vx = e.clientX - s.centerClient.x;
+    const vy = e.clientY - s.centerClient.y;
+    const dist = Math.hypot(vx, vy) || 1;
+    const ang = (Math.atan2(vy, vx) * 180) / Math.PI;
+    const next: DesignTransform = {
+      ...s.startTransform,
+      scale: clamp(s.startTransform.scale * (dist / s.startDist), 0.2, 3),
+      rotation: s.startTransform.rotation + (ang - s.startAngle),
+    };
+    transformRef.current = applySnap(next, true);
+    requestRender();
+  };
+
+  const onHandlePointerUp = (e: React.PointerEvent) => {
+    if (handleStartRef.current) {
+      e.stopPropagation();
+      handleStartRef.current = null;
+    }
+  };
+
   const download = () => {
     const canvas = offscreenRef.current;
     if (!canvas) return;
