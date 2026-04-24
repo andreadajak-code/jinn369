@@ -461,6 +461,7 @@ const Shop = () => {
                       <div className="mt-3 pt-3 border-t border-primary/15">
                         <DesignCanvas
                           image={design}
+                          originalImage={design ? originalsMap[design] ?? null : null}
                           aspect={1}
                           onComposite={setComposited}
                           onClearDesign={() => setDesign(null)}
@@ -474,10 +475,12 @@ const Shop = () => {
                                 "remove-background",
                                 { body: { imageUrl: url } },
                               );
-                              if (!bgErr && bgData?.imageUrl) {
-                                setDesign(bgData.imageUrl);
+                              if (!bgErr && bgData?.imageUrl && bgData.imageUrl !== url) {
+                                const processed: string = bgData.imageUrl;
+                                setOriginalsMap((m) => ({ ...m, [processed]: url }));
+                                setDesign(processed);
                                 setDesignHistory((h) =>
-                                  h.map((u) => (u === url ? bgData.imageUrl : u)),
+                                  h.map((u) => (u === url ? processed : u)),
                                 );
                               }
                             } catch (e) {
