@@ -186,11 +186,15 @@ const DesignCanvas = forwardRef<DesignCanvasHandle, DesignCanvasProps>(function 
 
   const [imgDims, setImgDims] = useState<{ w: number; h: number } | null>(null);
 
+  // Reset transform when the underlying design changes (not when toggling original/bg)
   useEffect(() => {
     transformRef.current = { ...IDENTITY_TRANSFORM };
     setTick((t) => t + 1);
+  }, [image]);
 
-    if (!image) {
+  // Load whichever variant is currently displayed (with or without background)
+  useEffect(() => {
+    if (!displayedImage) {
       imgElRef.current = null;
       setImgDims(null);
       scheduleComposite();
@@ -203,8 +207,8 @@ const DesignCanvas = forwardRef<DesignCanvasHandle, DesignCanvasProps>(function 
       setImgDims({ w: img.naturalWidth || 1, h: img.naturalHeight || 1 });
       scheduleComposite();
     };
-    img.src = image;
-  }, [image, scheduleComposite]);
+    img.src = displayedImage;
+  }, [displayedImage, scheduleComposite]);
 
   const getCenter = () => {
     const pts = Array.from(pointers.current.values());
@@ -364,7 +368,25 @@ const DesignCanvas = forwardRef<DesignCanvasHandle, DesignCanvasProps>(function 
     }
   };
 
-  const download = () => {
+  const download = async () => {
+    // When toggled to original (with background), download that raw image directly
+    if (showOriginal && hasOriginal && originalImage) {
+      try {
+        const res = await fetch(originalImage);
+        const blob = await res.blob();
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = downloadName.replace(/\.png$/i, "-original.png");
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        return;
+      } catch {
+        /* fall through to canvas download */
+      }
+    }
     const canvas = offscreenRef.current;
     if (!canvas) return;
     canvas.toBlob((blob) => {
@@ -580,15 +602,10 @@ const DesignCanvas = forwardRef<DesignCanvasHandle, DesignCanvasProps>(function 
         {/* Toggle: preview the original image (before background removal) */}
         {hasOriginal && (
           <button
-            onMouseDown={() => setShowOriginal(true)}
-            onMouseUp={() => setShowOriginal(false)}
-            onMouseLeave={() => setShowOriginal(false)}
-            onTouchStart={(e) => { e.preventDefault(); setShowOriginal(true); }}
-            onTouchEnd={() => setShowOriginal(false)}
             onClick={() => setShowOriginal((v) => !v)}
             aria-label="Toggle original (with background)"
             aria-pressed={showOriginal}
-            title={showOriginal ? "Showing original — click or release to hide" : "Hold or click to view original (with background)"}
+            title={showOriginal ? "Showing original — click to hide background" : "Show original (with background)"}
             className={cn(
               "absolute top-2 left-2 h-8 px-2 rounded-full backdrop-blur flex items-center gap-1 text-[9px] uppercase tracking-wider font-display transition-all shadow-md z-30",
               showOriginal
