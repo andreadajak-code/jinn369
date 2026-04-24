@@ -104,14 +104,14 @@
   }
 
   .btn-primary {
-    @apply px-8 py-3 rounded-md font-medium text-primary-foreground transition-all duration-300;
+    @apply px-8 py-3 rounded-full font-medium text-primary-foreground transition-all duration-300;
     background: var(--gradient-violet);
     box-shadow: var(--shadow-violet);
   }
   .btn-primary:hover { transform: translateY(-2px); filter: brightness(1.1); }
 
   .btn-outline {
-    @apply px-8 py-3 rounded-md font-medium border border-border/60 text-foreground hover:bg-card/60 transition-all duration-300;
+    @apply px-8 py-3 rounded-full font-medium border border-border/60 text-foreground hover:bg-card/60 transition-all duration-300;
   }
 
   .section-padding {
