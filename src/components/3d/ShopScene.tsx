@@ -168,7 +168,8 @@ const ProductModel = ({
         backUrl: null as string | null,
         label, activeZone, mode,
         designTransitionProgress: 0,
-        hasUserInteracted, isCycling: false
+        hasUserInteracted, isCycling: false,
+        isMysticalDesign: false,
     });
     const bodyMaterialsRef = useRef<THREE.MeshStandardMaterial[]>([]);
     const frontMaterialsRef = useRef<THREE.MeshStandardMaterial[]>([]);
