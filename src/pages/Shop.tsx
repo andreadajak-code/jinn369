@@ -59,17 +59,49 @@ const Shop = () => {
   const refUploadRef = useRef<HTMLInputElement>(null);
   const refCameraRef = useRef<HTMLInputElement>(null);
 
-  const handleReferenceFile = (file: File | undefined) => {
+  const downscaleImage = (file: File, maxDim = 1536, quality = 0.85): Promise<string> =>
+    new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => {
+        const dataUrl = reader.result;
+        if (typeof dataUrl !== "string") return reject(new Error("Read failed"));
+        const img = new Image();
+        img.onload = () => {
+          let { width, height } = img;
+          if (width === 0 || height === 0) return reject(new Error("Invalid image"));
+          const scale = Math.min(1, maxDim / Math.max(width, height));
+          width = Math.round(width * scale);
+          height = Math.round(height * scale);
+          const canvas = document.createElement("canvas");
+          canvas.width = width;
+          canvas.height = height;
+          const ctx = canvas.getContext("2d");
+          if (!ctx) return reject(new Error("Canvas unsupported"));
+          ctx.drawImage(img, 0, 0, width, height);
+          // Always re-encode to JPEG to normalise HEIC/large phone photos
+          resolve(canvas.toDataURL("image/jpeg", quality));
+        };
+        img.onerror = () => reject(new Error("Image decode failed (unsupported format like HEIC?)"));
+        img.src = dataUrl;
+      };
+      reader.onerror = () => reject(new Error("File read failed"));
+      reader.readAsDataURL(file);
+    });
+
+  const handleReferenceFile = async (file: File | undefined) => {
     if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      const result = reader.result;
-      if (typeof result === "string") {
-        setReferenceImage(result);
-        toast.success("Reference image attached");
-      }
-    };
-    reader.readAsDataURL(file);
+    try {
+      const dataUrl = await downscaleImage(file);
+      setReferenceImage(dataUrl);
+      toast.success("Reference image attached");
+    } catch (e) {
+      console.error("reference image error:", e);
+      toast.error(
+        file.type === "image/heic" || file.name?.toLowerCase().endsWith(".heic")
+          ? "HEIC photos aren't supported. Switch your camera to JPEG or pick a different image."
+          : "Couldn't read that image. Try a different photo.",
+      );
+    }
   };
 
   const { addItem } = useCart();
