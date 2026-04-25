@@ -22,7 +22,9 @@ const OPENAI_EDIT_URL = "https://api.openai.com/v1/images/edits";
 const FAL_SUBMIT_URL = "https://queue.fal.run/fal-ai/birefnet/v2";
 
 function supportsTransparentBackground(model: string): boolean {
-  return model === "gpt-image-1";
+  // Per OpenAI docs both gpt-image-1 and gpt-image-2 should support transparent backgrounds.
+  // The API currently rejects it for gpt-image-2 — toggle this if/when OpenAI fixes it.
+  return model === "gpt-image-1" || model === "gpt-image-2";
 }
 
 function bytesToBase64(bytes: Uint8Array): string {
@@ -258,7 +260,8 @@ Deno.serve(async (req) => {
 
     if (!openaiRes.ok) {
       const errText = await openaiRes.text();
-      console.error("OpenAI error:", openaiRes.status, errText);
+      const requestId = openaiRes.headers.get("x-request-id");
+      console.error("OpenAI error:", openaiRes.status, "x-request-id:", requestId, errText);
 
       // Refund credits on failure
       if (userId) {
