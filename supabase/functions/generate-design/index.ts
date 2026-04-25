@@ -19,6 +19,75 @@ const STYLE_TEMPLATES: Record<string, string> = {
 
 const OPENAI_GENERATE_URL = "https://api.openai.com/v1/images/generations";
 const OPENAI_EDIT_URL = "https://api.openai.com/v1/images/edits";
+const FAL_SUBMIT_URL = "https://queue.fal.run/fal-ai/birefnet/v2";
+
+function supportsTransparentBackground(model: string): boolean {
+  return model === "gpt-image-1";
+}
+
+function bytesToBase64(bytes: Uint8Array): string {
+  let binary = "";
+  const chunkSize = 0x8000;
+  for (let i = 0; i < bytes.length; i += chunkSize) {
+    const chunk = bytes.subarray(i, i + chunkSize);
+    binary += String.fromCharCode(...chunk);
+  }
+  return btoa(binary);
+}
+
+async function removeBackgroundWithFal(imageBytes: Uint8Array): Promise<Uint8Array | null> {
+  const FAL_KEY = Deno.env.get("FAL_KEY");
+  if (!FAL_KEY) return null;
+
+  const submitRes = await fetch(FAL_SUBMIT_URL, {
+    method: "POST",
+    headers: {
+      "Authorization": `Key ${FAL_KEY}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      image_url: `data:image/png;base64,${bytesToBase64(imageBytes)}`,
+      model: "Matting",
+      operating_resolution: "2048x2048",
+      output_format: "png",
+      output_mask: false,
+      refine_foreground: true,
+    }),
+  });
+
+  if (!submitRes.ok) {
+    console.error("background removal submit failed:", submitRes.status, await submitRes.text());
+    return null;
+  }
+
+  const submitData = await submitRes.json();
+  const statusUrl: string | undefined = submitData?.status_url;
+  const responseUrl: string | undefined = submitData?.response_url;
+  if (!statusUrl || !responseUrl) return null;
+
+  const start = Date.now();
+  while (Date.now() - start < 45_000) {
+    await new Promise((resolve) => setTimeout(resolve, 1200));
+    const statusRes = await fetch(statusUrl, { headers: { "Authorization": `Key ${FAL_KEY}` } });
+    if (!statusRes.ok) continue;
+    const statusData = await statusRes.json();
+    if (statusData?.status === "COMPLETED") break;
+    if (statusData?.status === "FAILED" || statusData?.status === "ERROR") {
+      console.error("background removal job failed:", statusData);
+      return null;
+    }
+  }
+
+  const resultRes = await fetch(responseUrl, { headers: { "Authorization": `Key ${FAL_KEY}` } });
+  if (!resultRes.ok) return null;
+  const result = await resultRes.json();
+  const outUrl: string | undefined = result?.image?.url;
+  if (!outUrl) return null;
+
+  const pngRes = await fetch(outUrl);
+  if (!pngRes.ok) return null;
+  return new Uint8Array(await pngRes.arrayBuffer());
+}
 
 function detectContentPolicyError(text: string, status: number): string | null {
   const t = (text || "").toLowerCase();
@@ -153,14 +222,18 @@ Deno.serve(async (req) => {
 
     const styleKey = typeof style === "string" && STYLE_TEMPLATES[style] ? style : "inkpunk";
     const fullPrompt = STYLE_TEMPLATES[styleKey].replace("{user_prompt}", prompt.trim());
+    const transparentSupported = supportsTransparentBackground(model);
+    const openAiPrompt = transparentSupported
+      ? fullPrompt
+      : `${fullPrompt}\n\nMODEL-SPECIFIC FALLBACK: if alpha transparency is unavailable for this model, render the subject isolated on a flat pure white background (#ffffff), with no shadows, texture, gradients, scenery, border, frame, or checkerboard pattern. The white background will be removed after generation.`;
 
     let openaiRes: Response;
     if (refDataUrl) {
       const form = new FormData();
       form.append("model", model);
-      form.append("prompt", fullPrompt);
+      form.append("prompt", openAiPrompt);
       form.append("size", "1024x1024");
-      form.append("background", "transparent");
+      if (transparentSupported) form.append("background", "transparent");
       form.append("n", "1");
       const { blob, filename } = dataUrlToBlob(refDataUrl);
       form.append("image[]", blob, filename);
@@ -173,7 +246,13 @@ Deno.serve(async (req) => {
       openaiRes = await fetch(OPENAI_GENERATE_URL, {
         method: "POST",
         headers: { "Authorization": `Bearer ${OPENAI_API_KEY}`, "Content-Type": "application/json" },
-        body: JSON.stringify({ model, prompt: fullPrompt, size: "1024x1024", background: "transparent", n: 1 }),
+        body: JSON.stringify({
+          model,
+          prompt: openAiPrompt,
+          size: "1024x1024",
+          n: 1,
+          ...(transparentSupported ? { background: "transparent" } : {}),
+        }),
       });
     }
 
@@ -216,6 +295,12 @@ Deno.serve(async (req) => {
     } else if (remoteUrl) {
       const r = await fetch(remoteUrl);
       if (r.ok) imageBytes = new Uint8Array(await r.arrayBuffer());
+    }
+
+    if (imageBytes && !transparentSupported) {
+      const processedBytes = await removeBackgroundWithFal(imageBytes);
+      if (processedBytes) imageBytes = processedBytes;
+      else console.error("background removal unavailable; returning unprocessed image for model", model);
     }
 
     if (imageBytes) {
