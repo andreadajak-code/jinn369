@@ -272,7 +272,8 @@ Deno.serve(async (req) => {
       }
       await adminClient.from("generations").insert({
         user_id: userId, guest_hash: guestHash, model, style: styleKey, prompt: prompt.trim(),
-        credits_cost: 0, success: false, error: errText.slice(0, 500),
+        credits_cost: 0, success: false,
+        error: `[x-request-id: ${requestId ?? "none"}] ${errText}`.slice(0, 800),
       });
 
       if (openaiRes.status === 429) return jsonResponse({ error: "Rate limit exceeded — try again." }, 429);
