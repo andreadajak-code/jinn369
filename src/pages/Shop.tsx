@@ -131,7 +131,10 @@ const Shop = () => {
         return;
       }
       if (error) throw error;
-      if (data?.error) throw new Error(data.error);
+      if (data?.error) {
+        toast.error(data.error);
+        return;
+      }
       if (!data?.imageUrl) throw new Error("No image returned");
 
       const finalUrl: string = data.imageUrl;

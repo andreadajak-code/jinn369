@@ -107,6 +107,16 @@ function detectContentPolicyError(text: string, status: number): string | null {
   return null;
 }
 
+function detectUserCorrectableOpenAiError(text: string, status: number): string | null {
+  const t = (text || "").toLowerCase();
+  const policyMsg = detectContentPolicyError(text, status);
+  if (policyMsg) return policyMsg;
+  if (t.includes("invalid_image_file") || t.includes("invalid image file") || t.includes("invalid image") || t.includes("image file or mode")) {
+    return "The reference image couldn't be used. Try uploading a standard PNG or JPG image, or remove the reference image and generate again.";
+  }
+  return null;
+}
+
 function dataUrlToBlob(dataUrl: string): { blob: Blob; filename: string } {
   const m = dataUrl.match(/^data:(.+?);base64,(.+)$/);
   if (!m) throw new Error("Invalid data URL");
@@ -278,8 +288,8 @@ Deno.serve(async (req) => {
       });
 
       if (openaiRes.status === 429) return jsonResponse({ error: "Rate limit exceeded — try again." }, 429);
-      const policyMsg = detectContentPolicyError(errText, openaiRes.status);
-      if (policyMsg) return jsonResponse({ error: policyMsg }, 400);
+      const userCorrectableMsg = detectUserCorrectableOpenAiError(errText, openaiRes.status);
+      if (userCorrectableMsg) return jsonResponse({ error: userCorrectableMsg, userError: true }, 200);
       return jsonResponse({ error: "Image generation failed" }, 502);
     }
 
