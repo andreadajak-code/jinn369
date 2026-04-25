@@ -68,12 +68,19 @@ const Auth = () => {
 
   const handleGoogle = async () => {
     setSubmitting(true);
-    const { error } = await supabase.auth.signInWithOAuth({
-      provider: "google",
-      options: { redirectTo: `${window.location.origin}${redirectTo}` },
-    });
-    if (error) {
-      toast.error(error.message);
+    try {
+      const { lovable } = await import("@/integrations/lovable");
+      const result = await lovable.auth.signInWithOAuth("google", {
+        redirect_uri: `${window.location.origin}${redirectTo}`,
+      });
+      if (result.error) {
+        toast.error(result.error.message ?? "Google sign-in failed");
+        setSubmitting(false);
+        return;
+      }
+      if (result.redirected) return;
+    } catch (err: any) {
+      toast.error(err?.message ?? "Google sign-in failed");
       setSubmitting(false);
     }
   };
