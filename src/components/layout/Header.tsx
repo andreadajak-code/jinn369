@@ -46,7 +46,7 @@ const Header = () => {
 
           <Link to="/" className="absolute left-1/2 -translate-x-1/2" aria-label="Jinn home">
             <motion.div whileHover={{ scale: 1.05 }} transition={{ duration: 0.2 }}>
-              <JinnLogo className="h-12 w-auto" />
+              <JinnLogo className="h-16 md:h-20 w-auto" />
             </motion.div>
           </Link>
 
