@@ -168,7 +168,8 @@ const ProductModel = ({
         backUrl: null as string | null,
         label, activeZone, mode,
         designTransitionProgress: 0,
-        hasUserInteracted, isCycling: false
+        hasUserInteracted, isCycling: false,
+        isMysticalDesign: false,
     });
     const bodyMaterialsRef = useRef<THREE.MeshStandardMaterial[]>([]);
     const frontMaterialsRef = useRef<THREE.MeshStandardMaterial[]>([]);
@@ -602,6 +603,7 @@ const ProductModel = ({
     const TRANSPARENT_PIXEL = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=";
     const safeFrontUrl = resolveVariantUrl(frontUrl) || TRANSPARENT_PIXEL;
     const safeBackUrl = resolveVariantUrl(backUrl) || TRANSPARENT_PIXEL;
+    const isMysticalDesign = designSourceKey === "__mystical__";
 
     const prevFrontUrlRef = useRef<string | null>(null);
     const prevBackUrlRef = useRef<string | null>(null);
@@ -940,13 +942,18 @@ const ProductModel = ({
     stateRef.current = {
         isActive, isCustomizing, frontUrl, backUrl, label, activeZone, mode,
         designTransitionProgress: designTransitionProgress.current,
-        hasUserInteracted, isCycling
+        hasUserInteracted, isCycling, isMysticalDesign
     };
 
     useFrame((state, delta) => {
         if (!groupRef.current) return;
 
         const { isActive, isCustomizing, frontUrl, backUrl, label, activeZone, mode } = stateRef.current;
+
+        if (stateRef.current.isMysticalDesign) {
+            frontTexture.needsUpdate = true;
+            backTexture.needsUpdate = true;
+        }
 
         const shouldHide = isCustomizing && !isActive;
         const effectiveFrontUrl = shouldHide ? null : frontUrl;
