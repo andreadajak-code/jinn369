@@ -22,9 +22,10 @@ const OPENAI_EDIT_URL = "https://api.openai.com/v1/images/edits";
 const FAL_SUBMIT_URL = "https://queue.fal.run/fal-ai/birefnet/v2";
 
 function supportsTransparentBackground(model: string): boolean {
-  // Per OpenAI docs both gpt-image-1 and gpt-image-2 should support transparent backgrounds.
-  // The API currently rejects it for gpt-image-2 — toggle this if/when OpenAI fixes it.
-  return model === "gpt-image-1" || model === "gpt-image-2";
+  // OpenAI's Images API currently rejects background=transparent for gpt-image-2
+  // (returns image_generation_user_error). Only gpt-image-1 supports it server-side;
+  // for gpt-image-2 we generate on white and remove the background via FAL.
+  return model === "gpt-image-1";
 }
 
 function bytesToBase64(bytes: Uint8Array): string {
