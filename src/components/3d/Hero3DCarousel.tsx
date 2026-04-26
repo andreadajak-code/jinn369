@@ -145,7 +145,7 @@ const HeroModel = ({
           const std = (mat as THREE.MeshStandardMaterial).clone();
           std.color.set('#ffffff');
           std.transparent = true;
-          std.opacity = 0; // hidden until a design loads
+          std.opacity = 0;
           std.toneMapped = false;
           std.roughness = 1;
           std.metalness = 0;
@@ -155,7 +155,7 @@ const HeroModel = ({
           std.polygonOffsetUnits = -1;
           std.map = null;
           std.needsUpdate = true;
-          printMatsRef.current.push(std);
+          printMatsRef.current.push({ mat: std, isBack });
           return std;
         };
         if (Array.isArray(m.material)) m.material = m.material.map(processPrint);
