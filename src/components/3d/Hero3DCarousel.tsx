@@ -359,8 +359,20 @@ const HeroCarouselScene = ({
   const transitionRef = useRef(0);
   const phaseRef = useRef<'idle' | 'glitch-out' | 'gap' | 'glitch-in'>('idle');
   const nextIdx = useRef(1);
-  const sharedRotation = useRef(0);
+  const sharedRotation = useRef(0) as React.MutableRefObject<number> & { xTilt?: number };
   const pendingNext = useRef<CycleState | null>(null);
+
+  // Mouse tilt — listen on window so it works even if canvas has no pointer-events
+  useEffect(() => {
+    const handle = (e: MouseEvent) => {
+      const nx = (e.clientX / window.innerWidth) * 2 - 1;  // -1..1
+      const ny = (e.clientY / window.innerHeight) * 2 - 1; // -1..1
+      sharedRotation.current = nx * 0.25;     // slight Y tilt
+      (sharedRotation as any).xTilt = ny * 0.15; // slight X tilt
+    };
+    window.addEventListener('mousemove', handle);
+    return () => window.removeEventListener('mousemove', handle);
+  }, []);
 
   // Notify parent on initial mount
   useEffect(() => { onCycleChange(current.design); }, []); // eslint-disable-line
