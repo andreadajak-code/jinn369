@@ -19,7 +19,67 @@ const STYLE_TEMPLATES: Record<string, string> = {
 
 const OPENAI_GENERATE_URL = "https://api.openai.com/v1/images/generations";
 const OPENAI_EDIT_URL = "https://api.openai.com/v1/images/edits";
-const FAL_SUBMIT_URL = "https://queue.fal.run/fal-ai/birefnet/v2";
+// Background-remover registry. All endpoints follow the same fal.ai queue pattern
+// (POST → status_url/response_url → fetch resulting image URL). Each entry just
+// supplies the submit URL and the request body builder.
+type BgRemoverId =
+  | "birefnet-heavy"
+  | "birefnet-matting"
+  | "birefnet-portrait"
+  | "bria-rmbg-2"
+  | "pixelcut"
+  | "ben-v2";
+
+const BG_REMOVERS: Record<BgRemoverId, { url: string; body: (dataUrl: string) => Record<string, unknown> }> = {
+  "birefnet-heavy": {
+    url: "https://queue.fal.run/fal-ai/birefnet/v2",
+    body: (dataUrl) => ({
+      image_url: dataUrl,
+      model: "General Use (Heavy)",
+      operating_resolution: "2048x2048",
+      output_format: "png",
+      output_mask: false,
+      refine_foreground: true,
+    }),
+  },
+  "birefnet-matting": {
+    url: "https://queue.fal.run/fal-ai/birefnet/v2",
+    body: (dataUrl) => ({
+      image_url: dataUrl,
+      model: "Matting",
+      operating_resolution: "2048x2048",
+      output_format: "png",
+      output_mask: false,
+      refine_foreground: true,
+    }),
+  },
+  "birefnet-portrait": {
+    url: "https://queue.fal.run/fal-ai/birefnet/v2",
+    body: (dataUrl) => ({
+      image_url: dataUrl,
+      model: "Portrait",
+      operating_resolution: "2048x2048",
+      output_format: "png",
+      output_mask: false,
+      refine_foreground: true,
+    }),
+  },
+  "bria-rmbg-2": {
+    url: "https://queue.fal.run/fal-ai/bria/background/remove",
+    body: (dataUrl) => ({ image_url: dataUrl }),
+  },
+  "pixelcut": {
+    url: "https://queue.fal.run/pixelcut/background-removal",
+    body: (dataUrl) => ({ image_url: dataUrl, output_format: "rgba" }),
+  },
+  "ben-v2": {
+    url: "https://queue.fal.run/fal-ai/ben/v2/image",
+    body: (dataUrl) => ({ image_url: dataUrl }),
+  },
+};
+
+const DEFAULT_BG_REMOVER: BgRemoverId = "birefnet-heavy";
+
 const GEMINI_API_BASE = "https://generativelanguage.googleapis.com/v1beta/models";
 
 // Map our internal model IDs → native Gemini model identifiers.
