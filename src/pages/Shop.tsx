@@ -305,7 +305,7 @@ const Shop = () => {
               selectedColor={color}
               selectedDesign={projectedDesign}
               designs={projectedDesign ? { front: projectedDesign, back: projectedDesign } : undefined}
-              designSourceKey={mysticalUrl ? "__mystical__" : design ?? null}
+              designSourceKey={generating ? "__mystical__" : design ?? null}
               activeZone={activeZone}
               isFullscreen={isFullscreen}
               mode={viewMode}
