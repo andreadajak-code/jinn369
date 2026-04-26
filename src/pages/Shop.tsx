@@ -710,7 +710,7 @@ const Shop = () => {
 
                       <div className="flex items-center gap-2 mt-2">
                         {/* Add image */}
-                        <Popover>
+                        <Popover open={imagePopoverOpen} onOpenChange={setImagePopoverOpen}>
                           <PopoverTrigger asChild>
                             <button
                               type="button"
@@ -724,13 +724,19 @@ const Shop = () => {
                           <PopoverContent align="start" className="w-44 p-2 bg-background/95 backdrop-blur border-accent/20">
                             <div className="flex flex-col gap-1">
                               <button
-                                onClick={() => refUploadRef.current?.click()}
+                                onClick={() => {
+                                  setImagePopoverOpen(false);
+                                  refUploadRef.current?.click();
+                                }}
                                 className="flex items-center gap-2 px-3 py-2 rounded-md text-sm hover:bg-accent/10 text-foreground transition-colors"
                               >
                                 <Upload className="w-4 h-4" /> Upload image
                               </button>
                               <button
-                                onClick={() => refCameraRef.current?.click()}
+                                onClick={() => {
+                                  setImagePopoverOpen(false);
+                                  refCameraRef.current?.click();
+                                }}
                                 className="flex items-center gap-2 px-3 py-2 rounded-md text-sm hover:bg-accent/10 text-foreground transition-colors"
                               >
                                 <Camera className="w-4 h-4" /> Take picture
