@@ -253,10 +253,12 @@ async function callNanoBanana(opts: {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
-  });
+    // Nano Banana Pro can be slow — cap at 110s so bg-removal still has budget
+    signal: AbortSignal.timeout(110_000),
+  }).catch((e) => ({ ok: false, status: 504, text: async () => `Upstream timeout: ${e?.message ?? e}` } as any));
   if (!res.ok) {
-    const text = await res.text();
-    return { ok: false, status: res.status, text };
+    const text = typeof res.text === "function" ? await res.text() : "";
+    return { ok: false, status: res.status ?? 504, text };
   }
   const data = await res.json();
   const candidateParts: any[] = data?.candidates?.[0]?.content?.parts ?? [];
