@@ -46,10 +46,29 @@ interface ShowcaseItem {
   reference_count: number;
 }
 
-// Apply per-product UV transforms to match the shop's print mesh setup
-const applyFrontUVs = (tex: THREE.Texture, productId: ProductId) => {
+// Apply per-product UV transforms — front and back use different settings (mirrors ShopScene)
+const applyPrintUVs = (tex: THREE.Texture, productId: ProductId, isBack: boolean) => {
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.center.set(0.5, 0.5);
+
+  if (isBack) {
+    tex.flipY = false;
+    tex.wrapS = THREE.ClampToEdgeWrapping;
+    tex.wrapT = THREE.ClampToEdgeWrapping;
+    if (productId === 'hoodie') {
+      tex.repeat.set(-7.26, 7.26);
+      tex.offset.set(-0.28, 1.90);
+    } else if (productId === 'tshirt') {
+      tex.repeat.set(5.31, 5.31);
+      tex.offset.set(-0.25, 0.15);
+    } else {
+      tex.repeat.set(-1, 1);
+      tex.offset.set(0, 0);
+    }
+    tex.needsUpdate = true;
+    return;
+  }
+
   if (productId === 'hoodie') {
     tex.flipY = false;
     tex.wrapS = THREE.RepeatWrapping;
@@ -72,15 +91,8 @@ const applyFrontUVs = (tex: THREE.Texture, productId: ProductId) => {
     tex.flipY = false;
     tex.wrapS = THREE.ClampToEdgeWrapping;
     tex.wrapT = THREE.ClampToEdgeWrapping;
-    tex.center.set(0.5, 0.5);
     tex.repeat.set(6.25, 6.25);
     tex.offset.set(-0.3, 0.18);
-  } else {
-    tex.flipY = true;
-    tex.wrapS = THREE.RepeatWrapping;
-    tex.wrapT = THREE.RepeatWrapping;
-    tex.repeat.set(-1, 1);
-    tex.offset.set(0, 0);
   }
   tex.needsUpdate = true;
 };
