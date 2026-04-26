@@ -397,27 +397,11 @@ const Shop = () => {
     if (!ctx) return null;
     ctx.clearRect(0, 0, size, size);
 
-    // Soft ember glow behind the text
-    const glow = ctx.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size * 0.45);
-    glow.addColorStop(0, "rgba(255, 179, 71, 0.35)");
-    glow.addColorStop(1, "rgba(255, 85, 0, 0)");
-    ctx.fillStyle = glow;
-    ctx.beginPath();
-    ctx.arc(size / 2, size / 2, size * 0.45, 0, Math.PI * 2);
-    ctx.fill();
-
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.font = `900 ${Math.floor(size * 0.11)}px "Cinzel", "Cormorant Garamond", "Georgia", serif`;
+    ctx.font = `500 ${Math.floor(size * 0.05)}px "Outfit", sans-serif`;
     ctx.fillStyle = "#fff6c8";
-    ctx.shadowColor = "rgba(255, 138, 26, 0.95)";
-    ctx.shadowBlur = size * 0.04;
-    const lines = ["MAKE", "YOUR", "WISH…"];
-    const lineH = size * 0.13;
-    const startY = size / 2 - lineH;
-    lines.forEach((line, i) => {
-      ctx.fillText(line, size / 2, startY + i * lineH, size * 0.9);
-    });
+    ctx.fillText("Make your wish…", size / 2, size / 2, size * 0.9);
     return c.toDataURL("image/png");
   }, []);
 
