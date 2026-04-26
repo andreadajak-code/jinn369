@@ -43,16 +43,19 @@ type ModelId = typeof MODELS[number]["id"];
 
 // Background removers (only used for models that don't natively produce transparency,
 // i.e. everything except gpt-image-1). Lets us A/B different fal.ai cutout models.
-const BG_REMOVERS = [
-  { id: "birefnet-heavy", label: "BiRefNet Heavy", hint: "Default · most accurate general" },
-  { id: "birefnet-matting", label: "BiRefNet Matting", hint: "Hair / fur on photos" },
+// Background removers (only used for models that don't natively produce transparency,
+// i.e. everything except gpt-image-1). Lets us A/B different fal.ai cutout models
+// — exposed in the DesignCanvas so you can re-run on the same generated image.
+export const BG_REMOVERS = [
+  { id: "birefnet-matting", label: "BiRefNet Matting", hint: "Default · hair / fur on photos" },
+  { id: "birefnet-heavy", label: "BiRefNet Heavy", hint: "Most accurate general" },
   { id: "birefnet-portrait", label: "BiRefNet Portrait", hint: "People / faces" },
   { id: "bria-rmbg-2", label: "Bria RMBG 2.0", hint: "Pro e-commerce cutouts" },
   { id: "pixelcut", label: "Pixelcut", hint: "Fast · clean edges" },
   { id: "ben-v2", label: "BEN v2", hint: "Fast · high quality" },
 ] as const;
 
-type BgRemoverId = typeof BG_REMOVERS[number]["id"];
+export type BgRemoverId = typeof BG_REMOVERS[number]["id"];
 
 const PRODUCT_KEYS: ProductId[] = ["hoodie", "tshirt", "cap", "bottle"];
 
@@ -75,7 +78,7 @@ const Shop = () => {
   const [prompt, setPrompt] = useState("");
   const [style, setStyle] = useState<StyleId>("inkpunk");
   const [model, setModel] = useState<ModelId>("gpt-image-2");
-  const [bgRemover, setBgRemover] = useState<BgRemoverId>("birefnet-heavy");
+  const [bgRemover, setBgRemover] = useState<BgRemoverId>("birefnet-matting");
   const [generating, setGenerating] = useState(false);
   const [composited, setComposited] = useState<string | null>(null);
   const [mysticalFrame, setMysticalFrame] = useState<string | null>(null);
