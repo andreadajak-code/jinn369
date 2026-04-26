@@ -4,7 +4,52 @@ const corsHeaders = {
     "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
 };
 
-const FAL_SUBMIT_URL = "https://queue.fal.run/fal-ai/birefnet/v2";
+// Background-remover registry. Mirrors the one in `generate-design`.
+type BgRemoverId =
+  | "birefnet-heavy"
+  | "birefnet-matting"
+  | "birefnet-portrait"
+  | "bria-rmbg-2"
+  | "pixelcut"
+  | "ben-v2";
+
+const BG_REMOVERS: Record<BgRemoverId, { url: string; body: (imageUrl: string) => Record<string, unknown> }> = {
+  "birefnet-heavy": {
+    url: "https://queue.fal.run/fal-ai/birefnet/v2",
+    body: (image_url) => ({
+      image_url, model: "General Use (Heavy)", operating_resolution: "2048x2048",
+      output_format: "png", output_mask: false, refine_foreground: true,
+    }),
+  },
+  "birefnet-matting": {
+    url: "https://queue.fal.run/fal-ai/birefnet/v2",
+    body: (image_url) => ({
+      image_url, model: "Matting", operating_resolution: "2048x2048",
+      output_format: "png", output_mask: false, refine_foreground: true,
+    }),
+  },
+  "birefnet-portrait": {
+    url: "https://queue.fal.run/fal-ai/birefnet/v2",
+    body: (image_url) => ({
+      image_url, model: "Portrait", operating_resolution: "2048x2048",
+      output_format: "png", output_mask: false, refine_foreground: true,
+    }),
+  },
+  "bria-rmbg-2": {
+    url: "https://queue.fal.run/fal-ai/bria/background/remove",
+    body: (image_url) => ({ image_url }),
+  },
+  "pixelcut": {
+    url: "https://queue.fal.run/pixelcut/background-removal",
+    body: (image_url) => ({ image_url, output_format: "rgba" }),
+  },
+  "ben-v2": {
+    url: "https://queue.fal.run/fal-ai/ben/v2/image",
+    body: (image_url) => ({ image_url }),
+  },
+};
+
+const DEFAULT_BG_REMOVER: BgRemoverId = "birefnet-heavy";
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {
@@ -20,7 +65,7 @@ Deno.serve(async (req) => {
       });
     }
 
-    const { imageUrl } = await req.json();
+    const { imageUrl, bgRemover } = await req.json();
     if (!imageUrl || typeof imageUrl !== "string") {
       return new Response(JSON.stringify({ error: "imageUrl is required" }), {
         status: 400,
@@ -28,29 +73,24 @@ Deno.serve(async (req) => {
       });
     }
 
-    // fal.ai accepts data URLs directly as image_url
-    const submitRes = await fetch(FAL_SUBMIT_URL, {
+    const removerId: BgRemoverId =
+      (typeof bgRemover === "string" && bgRemover in BG_REMOVERS)
+        ? (bgRemover as BgRemoverId)
+        : DEFAULT_BG_REMOVER;
+    const remover = BG_REMOVERS[removerId];
+
+    const submitRes = await fetch(remover.url, {
       method: "POST",
       headers: {
         "Authorization": `Key ${FAL_KEY}`,
         "Content-Type": "application/json",
       },
-      body: JSON.stringify({
-        image_url: imageUrl,
-        // "General Use (Heavy)" is the most accurate general-purpose BiRefNet model and
-        // handles graphic/illustrative content far better than "Matting", which is tuned
-        // for hair/fur on photographs and over-removes solid shapes from artwork.
-        model: "General Use (Heavy)",
-        operating_resolution: "2048x2048",
-        output_format: "png",
-        output_mask: false,
-        refine_foreground: true,
-      }),
+      body: JSON.stringify(remover.body(imageUrl)),
     });
 
     if (!submitRes.ok) {
       const errText = await submitRes.text();
-      console.error("fal submit failed:", submitRes.status, errText);
+      console.error(`bg-remover[${removerId}] submit failed:`, submitRes.status, errText);
       return new Response(
         JSON.stringify({ error: "Background removal submit failed", detail: errText }),
         { status: 502, headers: { ...corsHeaders, "Content-Type": "application/json" } },
@@ -62,14 +102,13 @@ Deno.serve(async (req) => {
     const responseUrl: string | undefined = submitData?.response_url;
 
     if (!statusUrl || !responseUrl) {
-      console.error("fal missing urls:", submitData);
+      console.error(`bg-remover[${removerId}] missing urls:`, submitData);
       return new Response(
         JSON.stringify({ error: "Background removal: invalid queue response" }),
         { status: 502, headers: { ...corsHeaders, "Content-Type": "application/json" } },
       );
     }
 
-    // Poll for completion (≤ ~30s)
     const start = Date.now();
     const TIMEOUT_MS = 45_000;
     while (Date.now() - start < TIMEOUT_MS) {
@@ -81,7 +120,7 @@ Deno.serve(async (req) => {
       const statusData = await statusRes.json();
       if (statusData?.status === "COMPLETED") break;
       if (statusData?.status === "FAILED" || statusData?.status === "ERROR") {
-        console.error("fal job failed:", statusData);
+        console.error(`bg-remover[${removerId}] job failed:`, statusData);
         return new Response(
           JSON.stringify({ error: "Background removal job failed" }),
           { status: 502, headers: { ...corsHeaders, "Content-Type": "application/json" } },
@@ -94,7 +133,7 @@ Deno.serve(async (req) => {
     });
     if (!resultRes.ok) {
       const errText = await resultRes.text();
-      console.error("fal result fetch failed:", resultRes.status, errText);
+      console.error(`bg-remover[${removerId}] result fetch failed:`, resultRes.status, errText);
       return new Response(
         JSON.stringify({ error: "Background removal: failed to fetch result", detail: errText }),
         { status: 502, headers: { ...corsHeaders, "Content-Type": "application/json" } },
@@ -102,20 +141,20 @@ Deno.serve(async (req) => {
     }
 
     const result = await resultRes.json();
-    const outUrl: string | undefined = result?.image?.url;
+    const outUrl: string | undefined =
+      result?.image?.url ?? result?.images?.[0]?.url ?? result?.output?.url;
     if (!outUrl) {
-      console.error("fal result missing image url:", JSON.stringify(result).slice(0, 800));
+      console.error(`bg-remover[${removerId}] result missing image url:`, JSON.stringify(result).slice(0, 800));
       return new Response(
         JSON.stringify({ error: "Background removal: no image returned" }),
         { status: 502, headers: { ...corsHeaders, "Content-Type": "application/json" } },
       );
     }
 
-    // Re-fetch the PNG bytes and inline as a data URL so the frontend doesn't need to
-    // worry about CORS when drawing onto a canvas / sending into the 3D texture pipeline.
+    // Re-fetch and inline as data URL for CORS-free use on the frontend.
     const pngRes = await fetch(outUrl);
     if (!pngRes.ok) {
-      return new Response(JSON.stringify({ imageUrl: outUrl }), {
+      return new Response(JSON.stringify({ imageUrl: outUrl, bgRemover: removerId }), {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
@@ -125,7 +164,7 @@ Deno.serve(async (req) => {
     const b64 = btoa(bin);
     const dataUrl = `data:image/png;base64,${b64}`;
 
-    return new Response(JSON.stringify({ imageUrl: dataUrl }), {
+    return new Response(JSON.stringify({ imageUrl: dataUrl, bgRemover: removerId }), {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   } catch (e) {
