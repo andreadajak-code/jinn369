@@ -249,6 +249,7 @@ Deno.serve(async (req) => {
       : `${fullPrompt}\n\nMODEL-SPECIFIC FALLBACK: if alpha transparency is unavailable for this model, render the subject isolated on a flat pure white background (#ffffff), with no shadows, texture, gradients, scenery, border, frame, or checkerboard pattern. The white background will be removed after generation.`;
 
     let openaiRes: Response;
+    const generationStartedAt = performance.now();
     if (refDataUrls.length > 0) {
       const form = new FormData();
       form.append("model", model);
