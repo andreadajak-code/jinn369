@@ -58,6 +58,7 @@ const Shop = () => {
   const [referenceImages, setReferenceImages] = useState<string[]>([]);
   const MAX_REFS = 4;
   const [designHistory, setDesignHistory] = useState<string[]>([]);
+  const [etaSeconds, setEtaSeconds] = useState<number | null>(null);
 
   const refUploadRef = useRef<HTMLInputElement>(null);
   const refCameraRef = useRef<HTMLInputElement>(null);
