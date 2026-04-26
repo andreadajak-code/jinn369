@@ -633,6 +633,8 @@ const Shop = () => {
                       </div>
                     </div>
 
+                  </div>
+
                   {/* Size + Quantity + Add to Cart + Description — flow below the prompt card so canvas pushes them down */}
                   <div className="w-full max-w-2xl mx-auto space-y-4 mt-2">
 
