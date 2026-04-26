@@ -49,7 +49,7 @@ const BG_REMOVERS: Record<BgRemoverId, { url: string; body: (imageUrl: string) =
   },
 };
 
-const DEFAULT_BG_REMOVER: BgRemoverId = "birefnet-matting";
+const DEFAULT_BG_REMOVER: BgRemoverId = "pixelcut";
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {

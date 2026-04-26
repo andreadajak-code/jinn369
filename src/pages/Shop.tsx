@@ -47,11 +47,11 @@ type ModelId = typeof MODELS[number]["id"];
 // i.e. everything except gpt-image-1). Lets us A/B different fal.ai cutout models
 // — exposed in the DesignCanvas so you can re-run on the same generated image.
 export const BG_REMOVERS = [
-  { id: "birefnet-matting", label: "BiRefNet Matting", hint: "Default · hair / fur on photos" },
+  { id: "pixelcut", label: "Pixelcut", hint: "Default · fast · clean edges" },
+  { id: "birefnet-matting", label: "BiRefNet Matting", hint: "Hair / fur on photos" },
   { id: "birefnet-heavy", label: "BiRefNet Heavy", hint: "Most accurate general" },
   { id: "birefnet-portrait", label: "BiRefNet Portrait", hint: "People / faces" },
   { id: "bria-rmbg-2", label: "Bria RMBG 2.0", hint: "Pro e-commerce cutouts" },
-  { id: "pixelcut", label: "Pixelcut", hint: "Fast · clean edges" },
   { id: "ben-v2", label: "BEN v2", hint: "Fast · high quality" },
 ] as const;
 
@@ -78,7 +78,7 @@ const Shop = () => {
   const [prompt, setPrompt] = useState("");
   const [style, setStyle] = useState<StyleId>("inkpunk");
   const [model, setModel] = useState<ModelId>("gpt-image-2");
-  const [bgRemover, setBgRemover] = useState<BgRemoverId>("birefnet-matting");
+  const [bgRemover, setBgRemover] = useState<BgRemoverId>("pixelcut");
   const [generating, setGenerating] = useState(false);
   const [composited, setComposited] = useState<string | null>(null);
   const [mysticalFrame, setMysticalFrame] = useState<string | null>(null);
@@ -478,6 +478,25 @@ const Shop = () => {
             </button>
           )}
 
+          {/* "Make your wish…" prompt — shown over the 3D model before any generation
+              has happened. Animates out as soon as generation begins. */}
+          <AnimatePresence>
+            {isCustomizing && !design && designHistory.length === 0 && !generating && (
+              <motion.div
+                key="make-your-wish"
+                initial={{ opacity: 0, y: 12, scale: 0.96 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={{ opacity: 0, y: -12, scale: 0.96 }}
+                transition={{ duration: 0.6, ease: "easeOut" }}
+                className="absolute inset-0 z-20 flex items-center justify-center pointer-events-none px-6"
+              >
+                <div className="font-display text-3xl sm:text-5xl md:text-6xl font-bold uppercase tracking-[0.2em] text-gradient-ember drop-shadow-[0_0_30px_hsl(var(--jinn-ember)/0.5)] text-center">
+                  Make your wish…
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
+
           {/* 3D Scene */}
           <div className="absolute inset-0 z-10">
             <ShopScene
@@ -555,10 +574,12 @@ const Shop = () => {
                       the `active` prop without re-creating the canvas. */}
                   <MysticalCanvas active={generating} onFrame={setMysticalFrame} />
 
-                  {/* Touch-driven design canvas — appears once a design exists, sits above the prompt.
-                      Hidden while generating so the mystical loader is the only thing projected. */}
-                  {!generating && (design || designHistory.length > 0) && (
-                    <div className="w-full bg-background/40 backdrop-blur-xl border border-accent/20 rounded-2xl shadow-2xl p-3">
+                  {/* Touch-driven design canvas — appears once a design exists (or while generating
+                      one). While generating, we overlay a loader so the canvas mirrors the 3D
+                      preview behavior instead of disappearing. Only fully hidden before the
+                      first generation has produced anything. */}
+                  {(design || designHistory.length > 0 || generating) && (
+                    <div className="w-full bg-background/40 backdrop-blur-xl border border-accent/20 rounded-2xl shadow-2xl p-3 relative">
                       <DesignCanvas
                         image={design}
                         originalImage={design ? originalsMap[design] ?? null : null}
@@ -580,6 +601,14 @@ const Shop = () => {
                         bgRemoverDisabled={model === "gpt-image-1"}
                         bgRemoverBusy={reprocessingBg}
                       />
+                      {generating && (
+                        <div className="absolute inset-3 rounded-xl bg-background/70 backdrop-blur-md flex flex-col items-center justify-center gap-3 z-40 pointer-events-none animate-fade-in">
+                          <Loader2 className="w-8 h-8 text-jinn-ember animate-spin" />
+                          <div className="text-[10px] uppercase tracking-[0.3em] text-foreground/80 font-display">
+                            Conjuring…
+                          </div>
+                        </div>
+                      )}
                     </div>
                   )}
 
