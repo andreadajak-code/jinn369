@@ -377,6 +377,8 @@ Deno.serve(async (req) => {
       credits_cost: userId ? cost : 0, success: true,
       image_url: publicImageUrl,
       storage_path: storagePath,
+      duration_ms: successDurationMs,
+      reference_count: refDataUrls.length,
     });
 
     // Read fresh balance for response
@@ -386,7 +388,7 @@ Deno.serve(async (req) => {
       balance = bal?.balance ?? 0;
     }
 
-    return jsonResponse({ imageUrl, balance, cost, model });
+    return jsonResponse({ imageUrl, balance, cost, model, durationMs: successDurationMs });
   } catch (e) {
     console.error("generate-design error:", e);
     return jsonResponse({ error: e instanceof Error ? e.message : "Unknown error" }, 500);
