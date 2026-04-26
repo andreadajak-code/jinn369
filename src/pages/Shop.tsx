@@ -399,9 +399,9 @@ const Shop = () => {
 
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.font = `500 ${Math.floor(size * 0.05)}px "Outfit", sans-serif`;
-    ctx.fillStyle = "#fff6c8";
-    ctx.fillText("Make your wish…", size / 2, size / 2, size * 0.9);
+    ctx.font = `500 ${Math.floor(size * 0.10)}px "Outfit", sans-serif`;
+    ctx.fillStyle = "hsl(22, 95%, 55%)";
+    ctx.fillText("Make your wish…", size / 2, size / 2, size * 0.95);
     return c.toDataURL("image/png");
   }, []);
 
