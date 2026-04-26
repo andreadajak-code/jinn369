@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { motion, AnimatePresence } from "framer-motion";
-import { ChevronLeft, ChevronRight, ShoppingBag, Plus, Minus, Loader2, Sparkles, X, RefreshCcw, Expand, Shrink, ImagePlus, Upload, Camera, Send } from "lucide-react";
+import { ChevronLeft, ChevronRight, ChevronDown, ShoppingBag, Plus, Minus, Loader2, Sparkles, X, RefreshCcw, Expand, Shrink, ImagePlus, Upload, Camera, Send } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { useRef } from "react";
 import Header from "@/components/layout/Header";
@@ -490,7 +490,7 @@ const Shop = () => {
                         )}
                       </div>
                     )}
-                    <div className="relative w-full">
+                    <div className="w-full">
                       <Textarea
                         value={prompt}
                         onChange={(e) => setPrompt(e.target.value)}
@@ -502,55 +502,106 @@ const Shop = () => {
                         }}
                         placeholder="A celestial wolf howling at twin moons..."
                         rows={2}
-                        className="min-h-[64px] max-h-[120px] resize-none bg-background/40 border-border/40 text-sm w-full pl-12 pr-12"
+                        className="min-h-[64px] max-h-[120px] resize-none bg-background/40 border-border/40 text-sm w-full px-3"
                         disabled={generating}
                       />
 
-                      {/* Add image — inside left */}
-                      <Popover>
-                        <PopoverTrigger asChild>
-                          <button
-                            type="button"
-                            className="absolute bottom-2 left-2 w-9 h-9 aspect-square rounded-full bg-background/60 hover:bg-accent hover:text-accent-foreground backdrop-blur-md text-foreground transition-all border border-accent/20 flex items-center justify-center shrink-0"
-                            title="Add reference image to prompt"
-                            aria-label="Add reference image"
-                          >
-                            <ImagePlus className="w-4 h-4" />
-                          </button>
-                        </PopoverTrigger>
-                        <PopoverContent align="start" className="w-44 p-2 bg-background/95 backdrop-blur border-accent/20">
-                          <div className="flex flex-col gap-1">
+                      <div className="flex items-center gap-2 mt-2">
+                        {/* Add image */}
+                        <Popover>
+                          <PopoverTrigger asChild>
                             <button
-                              onClick={() => refUploadRef.current?.click()}
-                              className="flex items-center gap-2 px-3 py-2 rounded-md text-sm hover:bg-accent/10 text-foreground transition-colors"
+                              type="button"
+                              className="w-9 h-9 aspect-square rounded-full bg-background/60 hover:bg-accent hover:text-accent-foreground backdrop-blur-md text-foreground transition-all border border-accent/20 flex items-center justify-center shrink-0"
+                              title="Add reference image to prompt"
+                              aria-label="Add reference image"
                             >
-                              <Upload className="w-4 h-4" /> Upload image
+                              <ImagePlus className="w-4 h-4" />
                             </button>
-                            <button
-                              onClick={() => refCameraRef.current?.click()}
-                              className="flex items-center gap-2 px-3 py-2 rounded-md text-sm hover:bg-accent/10 text-foreground transition-colors"
-                            >
-                              <Camera className="w-4 h-4" /> Take picture
-                            </button>
-                          </div>
-                        </PopoverContent>
-                      </Popover>
+                          </PopoverTrigger>
+                          <PopoverContent align="start" className="w-44 p-2 bg-background/95 backdrop-blur border-accent/20">
+                            <div className="flex flex-col gap-1">
+                              <button
+                                onClick={() => refUploadRef.current?.click()}
+                                className="flex items-center gap-2 px-3 py-2 rounded-md text-sm hover:bg-accent/10 text-foreground transition-colors"
+                              >
+                                <Upload className="w-4 h-4" /> Upload image
+                              </button>
+                              <button
+                                onClick={() => refCameraRef.current?.click()}
+                                className="flex items-center gap-2 px-3 py-2 rounded-md text-sm hover:bg-accent/10 text-foreground transition-colors"
+                              >
+                                <Camera className="w-4 h-4" /> Take picture
+                              </button>
+                            </div>
+                          </PopoverContent>
+                        </Popover>
 
-                      {/* Generate / send — inside right */}
-                      <button
-                        type="button"
-                        onClick={() => generate(prompt)}
-                        disabled={generating || !prompt.trim()}
-                        aria-label={generating ? "Summoning" : "Generate design"}
-                        title={generating ? "Summoning…" : "Generate"}
-                        className="absolute bottom-2 right-2 w-9 h-9 aspect-square rounded-full bg-gradient-to-r from-accent to-accent/80 text-accent-foreground shadow-glow-ember hover:scale-105 active:scale-95 transition-all flex items-center justify-center shrink-0 disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:scale-100"
-                      >
-                        {generating ? (
-                          <Loader2 className="w-4 h-4 animate-spin" />
-                        ) : (
-                          <Send className="w-4 h-4" />
-                        )}
-                      </button>
+                        {/* Model picker dropdown */}
+                        <Popover>
+                          <PopoverTrigger asChild>
+                            <button
+                              type="button"
+                              disabled={generating}
+                              title="Choose model"
+                              aria-label="Choose model"
+                              className="h-9 px-3 rounded-full bg-background/60 hover:bg-accent/10 backdrop-blur-md text-foreground transition-all border border-accent/20 flex items-center gap-1.5 text-[11px] uppercase tracking-wider disabled:opacity-50 shrink-0"
+                            >
+                              <Sparkles className="w-3.5 h-3.5 text-accent" />
+                              <span className="truncate max-w-[120px]">
+                                {MODELS.find((m) => m.id === model)?.label}
+                              </span>
+                              <span className="text-[9px] px-1.5 py-0.5 rounded-full bg-accent/20 text-foreground">
+                                {MODELS.find((m) => m.id === model)?.cost}cr
+                              </span>
+                              <ChevronDown className="w-3.5 h-3.5 opacity-70" />
+                            </button>
+                          </PopoverTrigger>
+                          <PopoverContent align="start" className="w-64 p-1.5 bg-background/95 backdrop-blur border-accent/20">
+                            <div className="flex flex-col gap-0.5">
+                              {MODELS.map((m) => {
+                                const active = model === m.id;
+                                return (
+                                  <button
+                                    key={m.id}
+                                    type="button"
+                                    onClick={() => setModel(m.id)}
+                                    className={`flex items-center justify-between gap-2 px-3 py-2 rounded-md text-sm transition-colors text-left ${
+                                      active ? "bg-accent/15 text-foreground" : "hover:bg-accent/10 text-foreground/90"
+                                    }`}
+                                  >
+                                    <div className="flex flex-col min-w-0">
+                                      <span className="text-sm leading-tight">{m.label}</span>
+                                      <span className="text-[10px] uppercase tracking-wider text-muted-foreground">{m.hint}</span>
+                                    </div>
+                                    <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-muted/50 text-foreground shrink-0">
+                                      {m.cost}cr
+                                    </span>
+                                  </button>
+                                );
+                              })}
+                            </div>
+                          </PopoverContent>
+                        </Popover>
+
+                        <div className="flex-1" />
+
+                        {/* Generate / send */}
+                        <button
+                          type="button"
+                          onClick={() => generate(prompt)}
+                          disabled={generating || !prompt.trim()}
+                          aria-label={generating ? "Summoning" : "Generate design"}
+                          title={generating ? "Summoning…" : "Generate"}
+                          className="w-9 h-9 aspect-square rounded-full bg-gradient-to-r from-accent to-accent/80 text-accent-foreground shadow-glow-ember hover:scale-105 active:scale-95 transition-all flex items-center justify-center shrink-0 disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:scale-100"
+                        >
+                          {generating ? (
+                            <Loader2 className="w-4 h-4 animate-spin" />
+                          ) : (
+                            <Send className="w-4 h-4" />
+                          )}
+                        </button>
+                      </div>
                     </div>
                     <input
                       ref={refUploadRef}
@@ -596,37 +647,6 @@ const Shop = () => {
                               }`}
                             >
                               {s.label}
-                            </button>
-                          );
-                        })}
-                      </div>
-                    </div>
-
-                    <div className="flex flex-col sm:flex-row sm:items-center gap-1.5 mt-2 px-1 min-w-0">
-                      <span className="text-[10px] uppercase tracking-wider text-muted-foreground sm:mr-1 shrink-0">Model:</span>
-                      <div
-                        className="flex flex-nowrap gap-1.5 overflow-x-auto scrollbar-none -mx-1 px-1 snap-x snap-mandatory"
-                        style={{ scrollbarWidth: "none", WebkitOverflowScrolling: "touch" }}
-                      >
-                        {MODELS.map((m) => {
-                          const active = model === m.id;
-                          return (
-                            <button
-                              key={m.id}
-                              type="button"
-                              onClick={() => setModel(m.id)}
-                              disabled={generating}
-                              title={m.hint}
-                              className={`shrink-0 snap-start whitespace-nowrap text-[10px] px-2.5 py-1 rounded-full border transition-colors disabled:opacity-50 uppercase tracking-wider flex items-center gap-1.5 ${
-                                active
-                                  ? "border-accent/80 bg-accent/15 text-foreground"
-                                  : "border-border/40 text-muted-foreground hover:text-foreground hover:border-accent/60"
-                              }`}
-                            >
-                              <span>{m.label}</span>
-                              <span className={`text-[9px] px-1.5 py-0.5 rounded-full ${active ? "bg-accent/30 text-accent-foreground" : "bg-muted/40 text-muted-foreground"}`}>
-                                {m.cost}cr
-                              </span>
                             </button>
                           );
                         })}
