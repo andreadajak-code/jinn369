@@ -171,7 +171,7 @@ const HeroModel = ({
           std.roughness = 0.5;
           std.metalness = 0;
         } else if (NO_COLOR_CYCLE.has(product.id)) {
-          std.color.set(color);
+          // Preserve baked texture and original color (matches shop behavior)
           std.roughness = 0.85;
           std.metalness = 0.05;
         } else {

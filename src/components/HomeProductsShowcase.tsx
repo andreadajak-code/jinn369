@@ -46,6 +46,7 @@ const SpinningProduct = ({ product, isMobile }: { product: ProductDef; isMobile:
           m.visible = false;
           return;
         }
+        const isCap = product.id === "cap";
         const processMat = (mat: THREE.Material) => {
           const std = (mat as THREE.MeshStandardMaterial).clone();
           const matName = std.name.toLowerCase();
@@ -53,6 +54,10 @@ const SpinningProduct = ({ product, isMobile }: { product: ProductDef; isMobile:
             std.color.set("#000000");
             std.roughness = 0.5;
             std.metalness = 0;
+          } else if (isCap) {
+            // Preserve baked texture + original color (matches shop)
+            std.roughness = 0.85;
+            std.metalness = 0.05;
           } else {
             std.color.set(product.color);
             std.map = null;
