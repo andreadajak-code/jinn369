@@ -434,6 +434,7 @@ Deno.serve(async (req) => {
           method: "POST",
           headers: { "Authorization": `Bearer ${OPENAI_API_KEY}` },
           body: form,
+          signal: AbortSignal.timeout(110_000),
         });
       } else {
         openaiRes = await fetch(OPENAI_GENERATE_URL, {
@@ -446,6 +447,7 @@ Deno.serve(async (req) => {
             n: 1,
             ...(transparentSupported ? { background: "transparent" } : {}),
           }),
+          signal: AbortSignal.timeout(110_000),
         });
       }
 
