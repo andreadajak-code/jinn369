@@ -97,6 +97,7 @@ const DesignCanvas = forwardRef<DesignCanvasHandle, DesignCanvasProps>(function 
   const [snapEnabled, setSnapEnabled] = useState(true);
   // Toggle to peek at the pre-background-removal version of the image
   const [showOriginal, setShowOriginal] = useState(false);
+  const [bgRemoverOpen, setBgRemoverOpen] = useState(false);
   const hasOriginal = !!originalImage && originalImage !== image;
   const displayedImage = showOriginal && hasOriginal ? originalImage! : image;
   const snapEnabledRef = useRef(snapEnabled);
