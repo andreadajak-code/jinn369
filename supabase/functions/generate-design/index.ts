@@ -284,6 +284,7 @@ Deno.serve(async (req) => {
     if (!openaiRes.ok) {
       const errText = await openaiRes.text();
       const requestId = openaiRes.headers.get("x-request-id");
+      const failureDurationMs = Math.round(performance.now() - generationStartedAt);
       console.error("OpenAI error:", openaiRes.status, "x-request-id:", requestId, errText);
 
       // Refund credits on failure
@@ -297,6 +298,8 @@ Deno.serve(async (req) => {
         user_id: userId, guest_hash: guestHash, model, style: styleKey, prompt: prompt.trim(),
         credits_cost: 0, success: false,
         error: `[x-request-id: ${requestId ?? "none"}] ${errText}`.slice(0, 800),
+        duration_ms: failureDurationMs,
+        reference_count: refDataUrls.length,
       });
 
       if (openaiRes.status === 429) return jsonResponse({ error: "Rate limit exceeded — try again." }, 429);
