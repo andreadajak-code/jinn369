@@ -178,15 +178,60 @@ export function useMysticalDesign(active: boolean): string | null {
 
 /**
  * On-screen overlay shown over the prompt card / canvas area while generation
- * is running.
+ * is running. The 3D garment shows the static rasterized sigil texture; this
+ * DOM overlay provides the actual living animation (intro scale-in, looping
+ * rotation + pulse) and animates out when generation completes.
  */
 export function MysticalOverlay({ active }: { active: boolean }) {
-  if (!active) return null;
   return (
-    <div className="pointer-events-none absolute inset-x-0 bottom-3 z-40 flex items-center justify-center">
-      <div className="px-3 py-1 rounded-full bg-background/60 backdrop-blur border border-jinn-ember/40 text-[10px] uppercase tracking-[0.3em] text-foreground/80 font-display">
-        Conjuring…
-      </div>
-    </div>
+    <>
+      {active && (
+        <div className="pointer-events-none absolute inset-0 z-40 flex items-center justify-center overflow-hidden">
+          <div
+            className="relative flex items-center justify-center"
+            style={{
+              animation: "mysticalIntro 0.7s cubic-bezier(0.22, 1, 0.36, 1) both",
+            }}
+          >
+            <div
+              className="absolute h-64 w-64 rounded-full"
+              style={{
+                background:
+                  "radial-gradient(circle, hsl(22 95% 55% / 0.35) 0%, hsl(22 95% 55% / 0) 70%)",
+                animation: "mysticalPulse 2.4s ease-in-out infinite",
+              }}
+            />
+            <div
+              className="h-56 w-56"
+              style={{
+                backgroundImage: `url("${buildMysticalSvg()}")`,
+                backgroundSize: "contain",
+                backgroundRepeat: "no-repeat",
+                backgroundPosition: "center",
+                animation: "mysticalSpin 18s linear infinite",
+              }}
+            />
+          </div>
+          <div className="absolute bottom-4 px-3 py-1 rounded-full bg-background/60 backdrop-blur border border-jinn-ember/40 text-[10px] uppercase tracking-[0.3em] text-foreground/80 font-display">
+            Conjuring…
+          </div>
+        </div>
+      )}
+      <style>{`
+        @keyframes mysticalIntro {
+          0% { opacity: 0; transform: scale(0.4) rotate(-30deg); }
+          70% { opacity: 1; transform: scale(1.08) rotate(5deg); }
+          100% { opacity: 1; transform: scale(1) rotate(0deg); }
+        }
+        @keyframes mysticalSpin {
+          from { transform: rotate(0deg); }
+          to { transform: rotate(360deg); }
+        }
+        @keyframes mysticalPulse {
+          0%, 100% { transform: scale(0.9); opacity: 0.6; }
+          50% { transform: scale(1.1); opacity: 1; }
+        }
+      `}</style>
+    </>
   );
 }
