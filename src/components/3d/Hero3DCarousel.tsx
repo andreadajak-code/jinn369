@@ -255,10 +255,10 @@ const HeroModel = ({
     });
   }, [color]);
 
-  // Load design texture on print mesh
+  // Load design texture on print mesh — separate front and back textures with their own UVs
   useEffect(() => {
     if (!designUrl) {
-      printMatsRef.current.forEach(mat => {
+      printMatsRef.current.forEach(({ mat }) => {
         mat.map = null;
         mat.opacity = 0;
         mat.needsUpdate = true;
@@ -268,10 +268,12 @@ const HeroModel = ({
     const loader = new THREE.TextureLoader();
     loader.setCrossOrigin('anonymous');
     let cancelled = false;
-    loader.load(designUrl, (tex) => {
+    loader.load(designUrl, (baseTex) => {
       if (cancelled) return;
-      applyFrontUVs(tex, product.id);
-      printMatsRef.current.forEach(mat => {
+      printMatsRef.current.forEach(({ mat, isBack }) => {
+        const tex = baseTex.clone();
+        tex.image = baseTex.image;
+        applyPrintUVs(tex, product.id, isBack);
         mat.map = tex;
         mat.opacity = 1;
         mat.needsUpdate = true;
