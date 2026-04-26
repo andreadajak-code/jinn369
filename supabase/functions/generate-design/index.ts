@@ -548,7 +548,7 @@ Deno.serve(async (req) => {
     const originalBytes = transparentSupported ? null : imageBytes;
 
     if (!transparentSupported) {
-      const processed = await removeBackgroundWithFal(imageBytes);
+      const processed = await removeBackgroundWithFal(imageBytes, bgRemover);
       if (processed) {
         imageBytes = processed;
       } else {
