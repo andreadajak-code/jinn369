@@ -506,9 +506,10 @@ const Shop = () => {
                       ref={refUploadRef}
                       type="file"
                       accept="image/*"
+                      multiple
                       className="hidden"
                       onChange={(e) => {
-                        handleReferenceFile(e.target.files?.[0]);
+                        handleReferenceFiles(e.target.files);
                         e.target.value = "";
                       }}
                     />
@@ -519,7 +520,7 @@ const Shop = () => {
                       capture="environment"
                       className="hidden"
                       onChange={(e) => {
-                        handleReferenceFile(e.target.files?.[0]);
+                        handleReferenceFiles(e.target.files);
                         e.target.value = "";
                       }}
                     />
