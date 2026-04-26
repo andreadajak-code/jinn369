@@ -12,7 +12,7 @@ const Footer = () => (
         </div>
         <div className="flex justify-center">
           <Link to="/" aria-label="Jinn home">
-            <JinnLogo className="h-16 w-auto" />
+            <JinnLogo className="h-48 w-auto" />
           </Link>
         </div>
         <div className="flex justify-center md:justify-end">
