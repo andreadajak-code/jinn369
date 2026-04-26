@@ -18,10 +18,10 @@ interface ProductDef {
 }
 
 const PRODUCTS: ProductDef[] = [
-  { id: 'tshirt', url: '/models/tshirt_webshop.glb', scale: 5.5, yOffset: -1.2 },
-  { id: 'hoodie', url: '/models/hoodie-webshop.glb', scale: 5.0, yOffset: -1.2 },
-  { id: 'cap', url: '/models/cap_webshop.glb', scale: 1.2, yOffset: 0.5 },
-  { id: 'bottle', url: '/models/bottle-webshop.glb', scale: 12.0, yOffset: -0.2 },
+  { id: 'tshirt', url: '/models/tshirt_webshop.glb', scale: 8.0, yOffset: -1.6 },
+  { id: 'hoodie', url: '/models/hoodie-webshop.glb', scale: 7.2, yOffset: -1.6 },
+  { id: 'cap', url: '/models/cap_webshop.glb', scale: 1.9, yOffset: 0.4 },
+  { id: 'bottle', url: '/models/bottle-webshop.glb', scale: 18.0, yOffset: -0.4 },
 ];
 
 // Carousel order: 2 per product
@@ -119,9 +119,10 @@ const HeroModel = ({
       const isPrint = name.includes('print');
 
       if (isPrint) {
-        // Front print mesh — make ready to receive design texture
+        // Print mesh — front and back both receive the design for hoodie & tshirt
         const isBack = name.includes('back');
-        if (isBack) {
+        const showBack = isBack && (product.id === 'hoodie' || product.id === 'tshirt');
+        if (isBack && !showBack) {
           m.visible = false;
           return;
         }
