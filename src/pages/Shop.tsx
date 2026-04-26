@@ -468,7 +468,7 @@ const Shop = () => {
               exit={{ opacity: 0, y: 30 }}
               className="relative z-40 -mt-[calc(20vh+100px)] sm:-mt-[calc(25vh+100px)] flex flex-col items-center pb-12 md:pb-16"
             >
-              <div className="w-full max-w-3xl lg:max-w-5xl xl:max-w-6xl px-4 flex flex-col items-center gap-3">
+              <div className="w-full max-w-3xl px-4 flex flex-col items-center gap-3">
 
                   {/* Color picker with Front/Back toggle (left) and Expand (right) */}
                   <div className="flex items-center gap-2">
