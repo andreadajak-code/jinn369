@@ -833,38 +833,39 @@ const Shop = () => {
                           </PopoverContent>
                         </Popover>
 
-                        <div className="flex-1" />
-
-                        {/* Enhance prompt — uses Gemini Flash to rewrite the user's text */}
+                        {/* Enhance + Send — pinned to the right so Send is always visible */}
                         <div className="flex items-center gap-2 ml-auto">
-                        <button
-                          disabled={generating || enhancing || !prompt.trim()}
-                          aria-label="Enhance prompt"
-                          title="Enhance prompt with AI"
-                          className="w-9 h-9 aspect-square rounded-full bg-background/60 hover:bg-accent/15 backdrop-blur-md text-foreground transition-all border border-accent/20 flex items-center justify-center shrink-0 disabled:opacity-40 disabled:cursor-not-allowed"
-                        >
-                          {enhancing ? (
-                            <Loader2 className="w-4 h-4 animate-spin" />
-                          ) : (
-                            <Wand2 className="w-4 h-4" />
-                          )}
-                        </button>
+                          <button
+                            type="button"
+                            onClick={enhancePrompt}
+                            disabled={generating || enhancing || !prompt.trim()}
+                            aria-label="Enhance prompt"
+                            title="Enhance prompt with AI"
+                            className="w-9 h-9 aspect-square rounded-full bg-background/60 hover:bg-accent/15 backdrop-blur-md text-foreground transition-all border border-accent/20 flex items-center justify-center shrink-0 disabled:opacity-40 disabled:cursor-not-allowed"
+                          >
+                            {enhancing ? (
+                              <Loader2 className="w-4 h-4 animate-spin" />
+                            ) : (
+                              <Wand2 className="w-4 h-4" />
+                            )}
+                          </button>
 
-                        {/* Generate / send */}
-                        <button
-                          type="button"
-                          onClick={() => generate(prompt)}
-                          disabled={generating || !prompt.trim()}
-                          aria-label={generating ? "Summoning" : "Generate design"}
-                          title={generating ? "Summoning…" : "Generate"}
-                          className="w-9 h-9 aspect-square rounded-full bg-gradient-to-r from-accent to-accent/80 text-accent-foreground shadow-glow-ember hover:scale-105 active:scale-95 transition-all flex items-center justify-center shrink-0 disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:scale-100"
-                        >
-                          {generating ? (
-                            <Loader2 className="w-4 h-4 animate-spin" />
-                          ) : (
-                            <Send className="w-4 h-4" />
-                          )}
-                        </button>
+                          {/* Generate / send */}
+                          <button
+                            type="button"
+                            onClick={() => generate(prompt)}
+                            disabled={generating || !prompt.trim()}
+                            aria-label={generating ? "Summoning" : "Generate design"}
+                            title={generating ? "Summoning…" : "Generate"}
+                            className="w-9 h-9 aspect-square rounded-full bg-gradient-to-r from-accent to-accent/80 text-accent-foreground shadow-glow-ember hover:scale-105 active:scale-95 transition-all flex items-center justify-center shrink-0 disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:scale-100"
+                          >
+                            {generating ? (
+                              <Loader2 className="w-4 h-4 animate-spin" />
+                            ) : (
+                              <Send className="w-4 h-4" />
+                            )}
+                          </button>
+                        </div>
                       </div>
                     </div>
                     <input
