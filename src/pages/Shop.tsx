@@ -22,19 +22,23 @@ import { useAuth } from "@/lib/auth";
 import { getFingerprint, useCredits } from "@/lib/credits";
 import { Link } from "react-router-dom";
 
+// Built-in style presets. "Custom" is rendered first in the dropdown so users
+// immediately see they can write their own style brief, but the default
+// selection is "Inkpunk" (our most popular preset).
 const STYLES = [
-  { id: "inkpunk", label: "Inkpunk" },
-  { id: "synthwave", label: "Synthwave" },
-  { id: "retro", label: "Retro / Vintage" },
-  { id: "psychedelic", label: "Psychedelic" },
-  { id: "cartoon", label: "Cartoon" },
-  { id: "popart", label: "Pop Art" },
-  { id: "quietluxury", label: "Quiet Luxury" },
-  { id: "darkfeminine", label: "Dark Feminine" },
-  { id: "modernnatural", label: "Modern Natural" },
-  { id: "retrofuturist", label: "Retro-Futurist" },
-  { id: "twilightrave", label: "Twilight Rave" },
-  { id: "aidreamscape", label: "AI Dreamscape" },
+  { id: "custom", label: "Custom", hint: "Write your own style brief" },
+  { id: "inkpunk", label: "Inkpunk", hint: "Bold ink + neon accents" },
+  { id: "synthwave", label: "Synthwave", hint: "80s neon retro-futurism" },
+  { id: "retro", label: "Retro / Vintage", hint: "Halftone screen-print" },
+  { id: "psychedelic", label: "Psychedelic", hint: "Trippy 60s poster" },
+  { id: "cartoon", label: "Cartoon", hint: "Bold outlines, flat fills" },
+  { id: "popart", label: "Pop Art", hint: "Halftone, primary colors" },
+  { id: "quietluxury", label: "Quiet Luxury", hint: "Minimal editorial" },
+  { id: "darkfeminine", label: "Dark Feminine", hint: "Gothic glamour" },
+  { id: "modernnatural", label: "Modern Natural", hint: "Eco-botanical" },
+  { id: "retrofuturist", label: "Retro-Futurist", hint: "Y2K streetwear" },
+  { id: "twilightrave", label: "Twilight Rave", hint: "Neon forest party" },
+  { id: "aidreamscape", label: "AI Dreamscape", hint: "Iridescent surrealism" },
 ] as const;
 
 type StyleId = typeof STYLES[number]["id"];
