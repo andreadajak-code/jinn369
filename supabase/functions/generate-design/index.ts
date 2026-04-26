@@ -27,7 +27,9 @@ const WHITE_BG_RULE = `CRITICAL BACKGROUND RULE: Render the subject fully isolat
 // while Nano Banana 2 still benefits from the rich "creative director" body.
 // ---------------------------------------------------------------------------
 
-const SYSTEM_INTENT = `You are a professional Graphic Design Agent for a luxury print-on-demand apparel brand. Generate a high-fidelity, production-ready apparel graphic — sharp, screen-print and DTF/DTG friendly, with razor-clean edges and zero AI artifacts.`;
+const SYSTEM_INTENT = `You are a professional Graphic Design Agent for a luxury print-on-demand apparel brand. Generate a high-fidelity, production-ready apparel graphic — sharp, screen-print and DTF/DTG friendly, with razor-clean edges and zero AI artifacts.
+
+CRITICAL SAFE-AREA / MARGIN RULE: The subject MUST be fully contained within the central 90% of the canvas, leaving at least a 5% empty margin on every side (top, bottom, left, right). Nothing — no part of the subject, no text, no decorative element, no shadow, no glow, no signature — may touch, cross, or come within 5% of any edge of the image. Treat the outer 5% border as a strict no-draw safe zone so the artwork can be printed without any element being clipped at the edges.
 
 const TECH_PRINT_RULES = `TECHNICAL: 4K-class native resolution, 16-bit color depth, sharp focus, no blurred textures, no nonsensical overlapping elements, no watermarks, no signatures, no UI text, no captions, no borders or frames. High-contrast edges with no haloing, no gradient bleed near the subject silhouette, no muddy mid-tones. Composition centered and balanced for chest-print placement on apparel.`;
 
