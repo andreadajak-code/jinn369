@@ -184,7 +184,7 @@ export function useMysticalDesign(active: boolean): string | null {
 export function MysticalOverlay({ active }: { active: boolean }) {
   if (!active) return null;
   return (
-    <div className="pointer-events-none absolute inset-x-0 bottom-4 z-40 flex justify-center">
+    <div className="pointer-events-none absolute inset-0 z-40 flex items-center justify-center">
       <div className="px-3 py-1 rounded-full bg-background/60 backdrop-blur border border-jinn-ember/40 text-[10px] uppercase tracking-[0.3em] text-foreground/80 font-display animate-fade-in">
         Conjuring…
       </div>
