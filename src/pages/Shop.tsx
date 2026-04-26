@@ -150,8 +150,11 @@ const Shop = () => {
         body: { prompt: text, style, referenceImage: referenceImage ?? undefined },
         headers: { "x-fingerprint": getFingerprint() },
       });
-      // Edge function returns 402 on out-of-credits / guest-limit; supabase-js puts that in `error`
-      const payload = (data ?? (error as any)?.context) as any;
+      // Edge function returns 402 on out-of-credits / guest-limit; supabase-js puts the Response in `error.context`
+      let payload: any = data;
+      if (!payload && (error as any)?.context instanceof Response) {
+        try { payload = await (error as any).context.clone().json(); } catch { /* ignore */ }
+      }
       if (payload?.requiresAuth) {
         toast.error(payload.message ?? "Sign up for free credits");
         navigate("/auth", { state: { from: "/shop" } });
