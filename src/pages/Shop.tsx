@@ -882,32 +882,27 @@ const Shop = () => {
                       }}
                     />
 
-                    <div className="flex flex-col sm:flex-row sm:items-center gap-1.5 mt-2 px-1 min-w-0">
-                      <span className="text-[10px] uppercase tracking-wider text-muted-foreground sm:mr-1 shrink-0">Style:</span>
-                      <div
-                        className="flex flex-nowrap gap-1.5 overflow-x-auto scrollbar-none -mx-1 px-1 snap-x snap-mandatory"
-                        style={{ scrollbarWidth: "none", WebkitOverflowScrolling: "touch" }}
-                      >
-                        {STYLES.map((s) => {
-                          const active = style === s.id;
-                          return (
-                            <button
-                              key={s.id}
-                              type="button"
-                              onClick={() => setStyle(s.id)}
-                              disabled={generating}
-                              className={`shrink-0 snap-start whitespace-nowrap text-[10px] px-2.5 py-1 rounded-full border transition-colors disabled:opacity-50 uppercase tracking-wider ${
-                                active
-                                  ? "border-accent/80 bg-accent/15 text-foreground"
-                                  : "border-border/40 text-muted-foreground hover:text-foreground hover:border-accent/60"
-                              }`}
-                            >
-                              {s.label}
-                            </button>
-                          );
-                        })}
+                    {/* Custom-style brief — only when "Custom" is selected.
+                        Sent to the edge function and improved by Gemini Flash before
+                        being injected into the image-generation prompt. */}
+                    {style === "custom" && (
+                      <div className="mt-2 px-1">
+                        <label className="text-[10px] uppercase tracking-wider text-muted-foreground block mb-1">
+                          Custom style brief
+                        </label>
+                        <Textarea
+                          value={customStylePrompt}
+                          onChange={(e) => setCustomStylePrompt(e.target.value)}
+                          placeholder="e.g. risograph print with grainy two-tone fills, muted teal & coral, hand-drawn outlines"
+                          rows={2}
+                          className="min-h-[56px] max-h-[120px] resize-none bg-background/40 border-border/40 text-sm w-full px-3"
+                          disabled={generating}
+                        />
+                        <p className="text-[10px] text-muted-foreground/70 mt-1">
+                          Auto-improved with AI before generating ✨
+                        </p>
                       </div>
-                    </div>
+                    )}
 
                     </div>
                   </div>
