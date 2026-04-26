@@ -19,7 +19,8 @@ import { MysticalOverlay } from "@/components/shop/MysticalLoader";
 import { MysticalCanvas } from "@/components/shop/MysticalCanvas";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/lib/auth";
-import { getFingerprint } from "@/lib/credits";
+import { getFingerprint, useCredits } from "@/lib/credits";
+import { Link } from "react-router-dom";
 
 const STYLES = [
   { id: "inkpunk", label: "Inkpunk" },
