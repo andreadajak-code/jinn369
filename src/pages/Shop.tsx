@@ -555,10 +555,12 @@ const Shop = () => {
                       the `active` prop without re-creating the canvas. */}
                   <MysticalCanvas active={generating} onFrame={setMysticalFrame} />
 
-                  {/* Touch-driven design canvas — appears once a design exists, sits above the prompt.
-                      Hidden while generating so the mystical loader is the only thing projected. */}
-                  {!generating && (design || designHistory.length > 0) && (
-                    <div className="w-full bg-background/40 backdrop-blur-xl border border-accent/20 rounded-2xl shadow-2xl p-3">
+                  {/* Touch-driven design canvas — appears once a design exists (or while generating
+                      one). While generating, we overlay a loader so the canvas mirrors the 3D
+                      preview behavior instead of disappearing. Only fully hidden before the
+                      first generation has produced anything. */}
+                  {(design || designHistory.length > 0 || generating) && (
+                    <div className="w-full bg-background/40 backdrop-blur-xl border border-accent/20 rounded-2xl shadow-2xl p-3 relative">
                       <DesignCanvas
                         image={design}
                         originalImage={design ? originalsMap[design] ?? null : null}
@@ -580,6 +582,14 @@ const Shop = () => {
                         bgRemoverDisabled={model === "gpt-image-1"}
                         bgRemoverBusy={reprocessingBg}
                       />
+                      {generating && (
+                        <div className="absolute inset-3 rounded-xl bg-background/70 backdrop-blur-md flex flex-col items-center justify-center gap-3 z-40 pointer-events-none animate-fade-in">
+                          <Loader2 className="w-8 h-8 text-jinn-ember animate-spin" />
+                          <div className="text-[10px] uppercase tracking-[0.3em] text-foreground/80 font-display">
+                            Conjuring…
+                          </div>
+                        </div>
+                      )}
                     </div>
                   )}
 
