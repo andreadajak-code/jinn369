@@ -676,7 +676,7 @@ const DesignCanvas = forwardRef<DesignCanvasHandle, DesignCanvasProps>(function 
       )}
 
       {/* Toolbar */}
-      <div className="flex items-center gap-1.5">
+      <div className="flex items-center gap-1.5 flex-wrap justify-center">
         <button
           onClick={() => uploadInputRef.current?.click()}
           className="h-9 px-3 rounded-full bg-background/40 hover:bg-accent hover:text-accent-foreground backdrop-blur-md text-foreground transition-all border border-accent/30 flex items-center gap-1.5 text-[10px] uppercase tracking-wider font-display"
@@ -685,6 +685,61 @@ const DesignCanvas = forwardRef<DesignCanvasHandle, DesignCanvasProps>(function 
           <Upload className="w-3.5 h-3.5" />
           Upload image
         </button>
+
+        {/* Background remover picker — re-runs cutout on the current image */}
+        {bgRemovers && bgRemovers.length > 0 && !bgRemoverDisabled && (
+          <Popover>
+            <PopoverTrigger asChild>
+              <button
+                type="button"
+                disabled={bgRemoverBusy}
+                title="Background remover — re-run on this image"
+                aria-label="Background remover"
+                className="h-9 px-3 rounded-full bg-background/40 hover:bg-accent/10 backdrop-blur-md text-foreground transition-all border border-accent/30 flex items-center gap-1.5 text-[10px] uppercase tracking-wider font-display disabled:opacity-50"
+              >
+                {bgRemoverBusy ? (
+                  <Loader2 className="w-3.5 h-3.5 animate-spin text-accent" />
+                ) : (
+                  <Scissors className="w-3.5 h-3.5 text-accent" />
+                )}
+                <span className="truncate max-w-[110px]">
+                  {bgRemovers.find((r) => r.id === bgRemover)?.label ?? "BG remover"}
+                </span>
+                <ChevronDown className="w-3 h-3 opacity-70" />
+              </button>
+            </PopoverTrigger>
+            <PopoverContent align="center" className="w-72 p-1.5 bg-background/95 backdrop-blur border-accent/20">
+              <div className="px-2 pt-1.5 pb-1 text-[10px] uppercase tracking-wider text-muted-foreground">
+                Re-run background remover
+              </div>
+              <div className="flex flex-col gap-0.5">
+                {bgRemovers.map((r) => {
+                  const active = bgRemover === r.id;
+                  return (
+                    <button
+                      key={r.id}
+                      type="button"
+                      onClick={() => onChangeBgRemover?.(r.id)}
+                      disabled={bgRemoverBusy}
+                      className={cn(
+                        "flex items-center justify-between gap-2 px-3 py-2 rounded-md text-sm transition-colors text-left disabled:opacity-50",
+                        active ? "bg-accent/15 text-foreground" : "hover:bg-accent/10 text-foreground/90",
+                      )}
+                    >
+                      <div className="flex flex-col min-w-0">
+                        <span className="text-sm leading-tight">{r.label}</span>
+                        {r.hint && (
+                          <span className="text-[10px] uppercase tracking-wider text-muted-foreground">{r.hint}</span>
+                        )}
+                      </div>
+                      {active && <span className="text-[9px] text-accent uppercase">Active</span>}
+                    </button>
+                  );
+                })}
+              </div>
+            </PopoverContent>
+          </Popover>
+        )}
 
         <button
           onClick={download}
