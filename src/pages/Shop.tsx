@@ -194,6 +194,8 @@ const Shop = () => {
       return;
     }
     setGenerating(true);
+    const etaText = etaSeconds != null ? formatEta(etaSeconds) : "less than a minute";
+    toast(`Your wish usually takes about ${etaText} to generate`, { duration: 6000 });
     try {
       const { data, error } = await supabase.functions.invoke("generate-design", {
         body: { prompt: text, style, referenceImages: referenceImages.length > 0 ? referenceImages : undefined },
