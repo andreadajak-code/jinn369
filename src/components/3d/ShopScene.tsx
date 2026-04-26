@@ -972,25 +972,38 @@ const ProductModel = ({
             const pulse = 1 + Math.sin(performance.now() / 400) * 0.04;
             const scaleFactor = (0.6 + 0.4 * eased) * pulse;
 
-            const applyMystical = (tex: THREE.Texture, baseRepeatX: number, baseRepeatY: number) => {
-                tex.center.set(0.5, 0.5);
+            const applyMystical = (tex: THREE.Texture, baseRepeatX: number, baseRepeatY: number, baseOffsetX: number, baseOffsetY: number) => {
+                // Rotate around the actual UV center of the print decal so the
+                // animation stays pinned inside the print area instead of sweeping
+                // across the model surface.
+                const cx = baseOffsetX + baseRepeatX * 0.5;
+                const cy = baseOffsetY + baseRepeatY * 0.5;
+                tex.center.set(cx, cy);
                 tex.rotation = mysticalRotRef.current;
-                // Apply scale by dividing repeat (smaller repeat = larger image).
+                // Pulse via repeat around the same center — keeps decal locked in place.
                 tex.repeat.set(baseRepeatX / scaleFactor, baseRepeatY / scaleFactor);
+                // Compensate offset so the decal center stays at (cx, cy) after scaling.
+                tex.offset.set(cx - (baseRepeatX / scaleFactor) * 0.5, cy - (baseRepeatY / scaleFactor) * 0.5);
                 tex.needsUpdate = true;
             };
 
-            // Capture base repeat once per material so spin/pulse is relative.
-            if (!frontTexture.userData.mysticalBaseRepeat) {
-                frontTexture.userData.mysticalBaseRepeat = { x: frontTexture.repeat.x, y: frontTexture.repeat.y };
+            // Capture base repeat + offset once per material so spin/pulse is relative.
+            if (!frontTexture.userData.mysticalBase) {
+                frontTexture.userData.mysticalBase = {
+                    rx: frontTexture.repeat.x, ry: frontTexture.repeat.y,
+                    ox: frontTexture.offset.x, oy: frontTexture.offset.y,
+                };
             }
-            if (!backTexture.userData.mysticalBaseRepeat) {
-                backTexture.userData.mysticalBaseRepeat = { x: backTexture.repeat.x, y: backTexture.repeat.y };
+            if (!backTexture.userData.mysticalBase) {
+                backTexture.userData.mysticalBase = {
+                    rx: backTexture.repeat.x, ry: backTexture.repeat.y,
+                    ox: backTexture.offset.x, oy: backTexture.offset.y,
+                };
             }
-            const fb = frontTexture.userData.mysticalBaseRepeat;
-            const bb = backTexture.userData.mysticalBaseRepeat;
-            applyMystical(frontTexture, fb.x, fb.y);
-            applyMystical(backTexture, bb.x, bb.y);
+            const fb = frontTexture.userData.mysticalBase;
+            const bb = backTexture.userData.mysticalBase;
+            applyMystical(frontTexture, fb.rx, fb.ry, fb.ox, fb.oy);
+            applyMystical(backTexture, bb.rx, bb.ry, bb.ox, bb.oy);
 
             // Fade material opacity for the intro.
             frontMaterialsRef.current.forEach(mat => { mat.opacity = eased; });
@@ -1003,9 +1016,12 @@ const ProductModel = ({
             mysticalRotRef.current = 0;
             const resetTex = (tex: THREE.Texture) => {
                 tex.rotation = 0;
-                if (tex.userData.mysticalBaseRepeat) {
-                    tex.repeat.set(tex.userData.mysticalBaseRepeat.x, tex.userData.mysticalBaseRepeat.y);
-                    delete tex.userData.mysticalBaseRepeat;
+                tex.center.set(0, 0);
+                if (tex.userData.mysticalBase) {
+                    const b = tex.userData.mysticalBase;
+                    tex.repeat.set(b.rx, b.ry);
+                    tex.offset.set(b.ox, b.oy);
+                    delete tex.userData.mysticalBase;
                 }
                 tex.needsUpdate = true;
             };
