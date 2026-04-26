@@ -165,7 +165,7 @@ const Shop = () => {
     setGenerating(true);
     try {
       const { data, error } = await supabase.functions.invoke("generate-design", {
-        body: { prompt: text, style, referenceImage: referenceImage ?? undefined },
+        body: { prompt: text, style, referenceImages: referenceImages.length > 0 ? referenceImages : undefined },
         headers: { "x-fingerprint": getFingerprint() },
       });
       // Edge function returns 402 on out-of-credits / guest-limit; supabase-js puts the Response in `error.context`
