@@ -482,7 +482,7 @@ const DesignCanvas = forwardRef<DesignCanvasHandle, DesignCanvasProps>(function 
         onPointerUp={onPointerUp}
         onPointerCancel={onPointerUp}
         onWheel={onWheel}
-        className="relative w-full max-w-[260px] sm:max-w-[300px] mx-auto rounded-xl overflow-hidden border-2 border-dashed border-accent/40 shadow-2xl select-none touch-none backdrop-blur-sm"
+        className="relative w-full max-w-none md:max-w-[520px] lg:max-w-[640px] xl:max-w-[720px] mx-auto rounded-xl overflow-hidden border-2 border-dashed border-accent/40 shadow-2xl select-none touch-none backdrop-blur-sm"
         style={{ aspectRatio: String(aspect), background: "transparent" }}
       >
         <div className="absolute top-1.5 left-2 text-[9px] uppercase tracking-[0.25em] text-accent/70 font-display pointer-events-none z-10">
@@ -651,7 +651,7 @@ const DesignCanvas = forwardRef<DesignCanvasHandle, DesignCanvasProps>(function 
 
       {/* History carousel */}
       {history.length > 1 && (
-        <div className="w-full max-w-[300px] mx-auto overflow-x-auto scrollbar-none">
+        <div className="w-full max-w-full mx-auto overflow-x-auto scrollbar-none">
           <div className="flex gap-2 py-1 px-1 justify-center min-w-min">
             {history.map((url, i) => {
               const active = url === activeHistory;
