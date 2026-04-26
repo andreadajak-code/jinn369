@@ -14,13 +14,13 @@ const Index = () => {
     <div className="min-h-screen overflow-x-hidden relative">
       <Header />
       <main className="relative z-10">
-        {/* Hero — full-bleed 3D model with overlaid CTA */}
-        <section className="relative w-full h-[115vh] flex items-end justify-center pb-16">
+        {/* Hero — centered, model + button only */}
+        <section className="min-h-screen flex flex-col items-center justify-center px-4 pt-24 pb-12">
           <motion.div
             initial={{ opacity: 0, scale: 0.95 }}
             animate={{ opacity: 1, scale: 1 }}
             transition={{ duration: 1, delay: 0.2 }}
-            className="absolute inset-0 w-full h-full"
+            className="relative h-[60vh] sm:h-[65vh] md:h-[70vh] w-full max-w-5xl"
           >
             <Suspense fallback={null}>
               <Hero3DCarousel />
@@ -31,7 +31,7 @@ const Index = () => {
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.8, delay: 0.4 }}
-            className="relative z-10"
+            className="mt-6"
           >
             <Link to="/shop" className="btn-primary inline-flex items-center justify-center gap-2">
               <Wand2 className="w-4 h-4" /> Start Creating
