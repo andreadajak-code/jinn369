@@ -20,7 +20,7 @@ const Index = () => {
             initial={{ opacity: 0, scale: 0.95 }}
             animate={{ opacity: 1, scale: 1 }}
             transition={{ duration: 1, delay: 0.2 }}
-            className="relative h-[60vh] sm:h-[65vh] md:h-[70vh] w-full max-w-5xl"
+            className="relative h-[60vh] sm:h-[65vh] md:h-[70vh] w-screen sm:w-full max-w-none sm:max-w-5xl -mx-4 sm:mx-0"
           >
             <Suspense fallback={null}>
               <Hero3DCarousel />
