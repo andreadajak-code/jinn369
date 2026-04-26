@@ -68,6 +68,7 @@ const Admin = () => {
             <TabsContent value="orders"><AdminOrders /></TabsContent>
             <TabsContent value="products"><AdminProducts /></TabsContent>
             <TabsContent value="generations"><AdminGenerations /></TabsContent>
+            <TabsContent value="frontend"><AdminFrontend /></TabsContent>
             <TabsContent value="credits"><AdminCredits /></TabsContent>
             <TabsContent value="settings"><AdminSettings /></TabsContent>
           </div>
