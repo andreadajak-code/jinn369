@@ -20,13 +20,13 @@ const STYLE_TEMPLATES: Record<string, string> = {
 const OPENAI_GENERATE_URL = "https://api.openai.com/v1/images/generations";
 const OPENAI_EDIT_URL = "https://api.openai.com/v1/images/edits";
 const FAL_SUBMIT_URL = "https://queue.fal.run/fal-ai/birefnet/v2";
-const LOVABLE_AI_URL = "https://ai.gateway.lovable.dev/v1/chat/completions";
+const GEMINI_API_BASE = "https://generativelanguage.googleapis.com/v1beta/models";
 
-// Map our internal model IDs → underlying provider model identifiers.
-// Nano Banana models route through the Lovable AI Gateway.
+// Map our internal model IDs → native Gemini model identifiers.
+// Nano Banana models call the Google Generative Language API directly using GOOGLE_AI_API_KEY.
 const NANO_BANANA_MAP: Record<string, string> = {
-  "nano-banana": "google/gemini-2.5-flash-image",
-  "nano-banana-pro": "google/gemini-3-pro-image-preview",
+  "nano-banana": "gemini-2.5-flash-image",
+  "nano-banana-pro": "gemini-3-pro-image-preview",
 };
 
 function isNanoBanana(model: string): boolean {
@@ -153,29 +153,30 @@ function jsonResponse(body: unknown, status = 200) {
   });
 }
 
-// Call Lovable AI Gateway (Nano Banana) to generate or edit an image.
-// Returns raw image bytes (PNG/JPEG) on success, or throws with a Response-like error.
+// Call the native Google Gemini API (Nano Banana) to generate or edit an image.
+// Uses GOOGLE_AI_API_KEY directly — does NOT route through the Lovable AI Gateway.
 async function callNanoBanana(opts: {
   apiKey: string;
   providerModel: string;
   prompt: string;
   refDataUrls: string[];
 }): Promise<{ ok: true; bytes: Uint8Array } | { ok: false; status: number; text: string }> {
-  const userContent: any[] = [{ type: "text", text: opts.prompt }];
+  const parts: any[] = [{ text: opts.prompt }];
   for (const url of opts.refDataUrls) {
-    userContent.push({ type: "image_url", image_url: { url } });
+    const m = url.match(/^data:(.+?);base64,(.+)$/);
+    if (!m) continue;
+    parts.push({ inlineData: { mimeType: m[1], data: m[2] } });
   }
   const body = {
-    model: opts.providerModel,
-    messages: [{ role: "user", content: opts.refDataUrls.length > 0 ? userContent : opts.prompt }],
-    modalities: ["image", "text"],
-  };
-  const res = await fetch(LOVABLE_AI_URL, {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${opts.apiKey}`,
-      "Content-Type": "application/json",
+    contents: [{ role: "user", parts }],
+    generationConfig: {
+      responseModalities: ["IMAGE", "TEXT"],
     },
+  };
+  const url = `${GEMINI_API_BASE}/${opts.providerModel}:generateContent?key=${opts.apiKey}`;
+  const res = await fetch(url, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
   });
   if (!res.ok) {
@@ -183,18 +184,18 @@ async function callNanoBanana(opts: {
     return { ok: false, status: res.status, text };
   }
   const data = await res.json();
-  const dataUrl: string | undefined = data?.choices?.[0]?.message?.images?.[0]?.image_url?.url;
-  if (!dataUrl) {
-    return { ok: false, status: 502, text: "Nano Banana returned no image" };
+  const candidateParts: any[] = data?.candidates?.[0]?.content?.parts ?? [];
+  const imagePart = candidateParts.find((p: any) => p?.inlineData?.data);
+  if (!imagePart) {
+    const finishReason = data?.candidates?.[0]?.finishReason;
+    const safety = data?.promptFeedback?.blockReason || data?.candidates?.[0]?.safetyRatings;
+    return {
+      ok: false,
+      status: 502,
+      text: `Nano Banana returned no image (finishReason=${finishReason}, safety=${JSON.stringify(safety ?? null)})`,
+    };
   }
-  const m = dataUrl.match(/^data:(.+?);base64,(.+)$/);
-  if (!m) {
-    // Could be an external URL — try to fetch
-    const r = await fetch(dataUrl);
-    if (!r.ok) return { ok: false, status: 502, text: "Failed to fetch generated image URL" };
-    return { ok: true, bytes: new Uint8Array(await r.arrayBuffer()) };
-  }
-  const bin = atob(m[2]);
+  const bin = atob(imagePart.inlineData.data);
   const bytes = new Uint8Array(bin.length);
   for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
   return { ok: true, bytes };
@@ -309,14 +310,14 @@ Deno.serve(async (req) => {
     const generationStartedAt = performance.now();
 
     if (isNanoBanana(model)) {
-      // ---- Lovable AI Gateway path (Nano Banana) ----
-      const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
-      if (!LOVABLE_API_KEY) {
+      // ---- Native Google Gemini API path (Nano Banana) ----
+      const GOOGLE_AI_API_KEY = Deno.env.get("GOOGLE_AI_API_KEY");
+      if (!GOOGLE_AI_API_KEY) {
         if (userId) await adminClient.rpc("grant_credits", { _user_id: userId, _amount: cost, _reason: "refund:no_api_key", _metadata: {} });
-        return jsonResponse({ error: "LOVABLE_API_KEY is not configured" }, 500);
+        return jsonResponse({ error: "GOOGLE_AI_API_KEY is not configured" }, 500);
       }
       const result = await callNanoBanana({
-        apiKey: LOVABLE_API_KEY,
+        apiKey: GOOGLE_AI_API_KEY,
         providerModel: NANO_BANANA_MAP[model],
         prompt: renderPrompt,
         refDataUrls,
