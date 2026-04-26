@@ -688,7 +688,38 @@ const DesignCanvas = forwardRef<DesignCanvasHandle, DesignCanvasProps>(function 
 
         {/* Background remover picker — re-runs cutout on the current image */}
         {bgRemovers && bgRemovers.length > 0 && !bgRemoverDisabled && (
-          <Popover>
+          <BgRemoverPopover
+            bgRemovers={bgRemovers}
+            bgRemover={bgRemover}
+            bgRemoverBusy={bgRemoverBusy}
+            onChangeBgRemover={onChangeBgRemover}
+          />
+        )}
+      </div>
+    </div>
+  );
+});
+
+DesignCanvas.displayName = "DesignCanvas";
+
+export default DesignCanvas;
+
+// Local sub-component so we can keep the popover open-state controlled —
+// closes on selection, which Radix doesn't do automatically here.
+function BgRemoverPopover({
+  bgRemovers,
+  bgRemover,
+  bgRemoverBusy,
+  onChangeBgRemover,
+}: {
+  bgRemovers: ReadonlyArray<{ id: string; label: string; hint?: string }>;
+  bgRemover?: string;
+  bgRemoverBusy?: boolean;
+  onChangeBgRemover?: (id: any) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  return (
+          <Popover open={open} onOpenChange={setOpen}>
             <PopoverTrigger asChild>
               <button
                 type="button"
