@@ -308,6 +308,7 @@ Deno.serve(async (req) => {
       return jsonResponse({ error: "Image generation failed" }, 502);
     }
 
+    const successDurationMs = Math.round(performance.now() - generationStartedAt);
     const result = await openaiRes.json();
     const item = result?.data?.[0];
     const b64: string | undefined = item?.b64_json;
