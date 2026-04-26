@@ -407,11 +407,65 @@ Deno.serve(async (req) => {
         reference_count: refDataUrls.length,
       });
 
-      if (providerStatus === 429) return jsonResponse({ error: "Rate limit exceeded — try again in a moment." }, 429);
-      if (providerStatus === 402) return jsonResponse({ error: "AI quota exhausted. Please add Lovable AI credits or try a different model." }, 402);
+      const provider = isNanoBanana(model) ? "gemini" : "openai";
+      const baseDetails = providerErrText.slice(0, 400);
+
+      if (providerStatus === 429) {
+        return jsonResponse({
+          error: "Rate limit hit",
+          message: provider === "gemini"
+            ? "Google Gemini is rate-limiting requests for this model right now."
+            : "OpenAI is rate-limiting requests for this model right now.",
+          suggestion: "Wait 30–60 seconds and try again, or switch to a different model in the picker.",
+          provider, model, status: 429, details: baseDetails,
+        }, 429);
+      }
+      if (providerStatus === 402 || providerStatus === 403) {
+        return jsonResponse({
+          error: "Provider quota / billing issue",
+          message: provider === "gemini"
+            ? "The Google Gemini API key is out of quota or not authorized for this model."
+            : "The OpenAI API key is out of quota or not authorized for this model.",
+          suggestion: provider === "gemini"
+            ? "Top up the Google AI billing for the GOOGLE_AI_API_KEY, or switch to a GPT Image model."
+            : "Top up the OpenAI billing for the OPENAI_API_KEY, or switch to a Nano Banana model.",
+          provider, model, status: providerStatus, details: baseDetails,
+        }, 402);
+      }
+      if (providerStatus === 401) {
+        return jsonResponse({
+          error: "Provider authentication failed",
+          message: provider === "gemini"
+            ? "GOOGLE_AI_API_KEY was rejected by Google."
+            : "OPENAI_API_KEY was rejected by OpenAI.",
+          suggestion: "Update the API key in project secrets and try again.",
+          provider, model, status: 401, details: baseDetails,
+        }, 502);
+      }
       const userCorrectableMsg = detectUserCorrectableOpenAiError(providerErrText, providerStatus);
-      if (userCorrectableMsg) return jsonResponse({ error: userCorrectableMsg, userError: true }, 200);
-      return jsonResponse({ error: "Image generation failed" }, 502);
+      if (userCorrectableMsg) {
+        return jsonResponse({
+          error: "Prompt was rejected",
+          message: userCorrectableMsg,
+          suggestion: "Rephrase your prompt or remove the reference image and try again.",
+          provider, model, status: providerStatus, details: baseDetails,
+          userError: true,
+        }, 200);
+      }
+      if (provider === "gemini" && /no image|safety|finishReason/i.test(providerErrText)) {
+        return jsonResponse({
+          error: "Gemini returned no image",
+          message: "Gemini refused to generate an image for this prompt — usually a safety filter or unsupported request.",
+          suggestion: "Try a less sensitive prompt, switch style, or use GPT Image 1 / 2 for this one.",
+          provider, model, status: providerStatus || 502, details: baseDetails,
+        }, 200);
+      }
+      return jsonResponse({
+        error: "Image generation failed",
+        message: `The ${provider === "gemini" ? "Gemini" : "OpenAI"} API returned an unexpected error (HTTP ${providerStatus}).`,
+        suggestion: "Try again, switch to another model, or simplify your prompt.",
+        provider, model, status: providerStatus, details: baseDetails,
+      }, 502);
     }
 
     const successDurationMs = Math.round(performance.now() - generationStartedAt);
