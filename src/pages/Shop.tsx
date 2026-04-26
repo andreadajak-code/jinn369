@@ -588,7 +588,7 @@ const Shop = () => {
                       one). While generating, we overlay a loader so the canvas mirrors the 3D
                       preview behavior instead of disappearing. Only fully hidden before the
                       first generation has produced anything. */}
-                  {(design || designHistory.length > 0 || generating) && (
+                  {(design || designHistory.length > 0) && (
                     <div className="w-full bg-background/40 backdrop-blur-xl border border-accent/20 rounded-2xl shadow-2xl p-3 relative">
                       <DesignCanvas
                         image={design}
