@@ -688,38 +688,7 @@ const DesignCanvas = forwardRef<DesignCanvasHandle, DesignCanvasProps>(function 
 
         {/* Background remover picker — re-runs cutout on the current image */}
         {bgRemovers && bgRemovers.length > 0 && !bgRemoverDisabled && (
-          <BgRemoverPopover
-            bgRemovers={bgRemovers}
-            bgRemover={bgRemover}
-            bgRemoverBusy={bgRemoverBusy}
-            onChangeBgRemover={onChangeBgRemover}
-          />
-        )}
-      </div>
-    </div>
-  );
-});
-
-DesignCanvas.displayName = "DesignCanvas";
-
-export default DesignCanvas;
-
-// Local sub-component so we can keep the popover open-state controlled —
-// closes on selection, which Radix doesn't do automatically here.
-function BgRemoverPopover({
-  bgRemovers,
-  bgRemover,
-  bgRemoverBusy,
-  onChangeBgRemover,
-}: {
-  bgRemovers: ReadonlyArray<{ id: string; label: string; hint?: string }>;
-  bgRemover?: string;
-  bgRemoverBusy?: boolean;
-  onChangeBgRemover?: (id: any) => void;
-}) {
-  const [open, setOpen] = useState(false);
-  return (
-          <Popover open={open} onOpenChange={setOpen}>
+          <Popover open={bgRemoverOpen} onOpenChange={setBgRemoverOpen}>
             <PopoverTrigger asChild>
               <button
                 type="button"
@@ -750,7 +719,7 @@ function BgRemoverPopover({
                     <button
                       key={r.id}
                       type="button"
-                      onClick={() => onChangeBgRemover?.(r.id)}
+                      onClick={() => { onChangeBgRemover?.(r.id); setBgRemoverOpen(false); }}
                       disabled={bgRemoverBusy}
                       className={cn(
                         "flex items-center justify-between gap-2 px-3 py-2 rounded-md text-sm transition-colors text-left disabled:opacity-50",
@@ -803,5 +772,7 @@ function BgRemoverPopover({
     </div>
   );
 });
+
+DesignCanvas.displayName = "DesignCanvas";
 
 export default DesignCanvas;
