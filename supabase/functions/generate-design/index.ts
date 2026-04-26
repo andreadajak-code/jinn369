@@ -216,14 +216,22 @@ Deno.serve(async (req) => {
       }
     }
 
-    // Validate ref image
-    let refDataUrl: string | null = null;
-    if (referenceImage) {
-      if (typeof referenceImage !== "string") return jsonResponse({ error: "Invalid referenceImage" }, 400);
-      const m = referenceImage.match(/^data:(.+?);base64,(.+)$/);
-      if (!m) return jsonResponse({ error: "referenceImage must be a data URL" }, 400);
+    // Validate ref images (accept legacy single referenceImage and new referenceImages[])
+    const refDataUrls: string[] = [];
+    const candidates: unknown[] = Array.isArray(referenceImages)
+      ? referenceImages
+      : referenceImage
+      ? [referenceImage]
+      : [];
+    if (candidates.length > 8) {
+      return jsonResponse({ error: "Too many reference images (max 8)" }, 400);
+    }
+    for (const c of candidates) {
+      if (typeof c !== "string") return jsonResponse({ error: "Invalid referenceImages entry" }, 400);
+      const m = c.match(/^data:(.+?);base64,(.+)$/);
+      if (!m) return jsonResponse({ error: "referenceImages entries must be data URLs" }, 400);
       if (m[2].length * 0.75 > 4 * 1024 * 1024) return jsonResponse({ error: "Reference image too large (max 4MB)" }, 400);
-      refDataUrl = referenceImage;
+      refDataUrls.push(c);
     }
 
     const OPENAI_API_KEY = Deno.env.get("OPENAI_API_KEY");
