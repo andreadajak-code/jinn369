@@ -282,12 +282,14 @@ export type Database = {
         Row: {
           created_at: string
           credits_cost: number
+          duration_ms: number | null
           error: string | null
           guest_hash: string | null
           id: string
           image_url: string | null
           model: string
           prompt: string | null
+          reference_count: number
           storage_path: string | null
           style: string | null
           success: boolean
@@ -296,12 +298,14 @@ export type Database = {
         Insert: {
           created_at?: string
           credits_cost?: number
+          duration_ms?: number | null
           error?: string | null
           guest_hash?: string | null
           id?: string
           image_url?: string | null
           model: string
           prompt?: string | null
+          reference_count?: number
           storage_path?: string | null
           style?: string | null
           success?: boolean
@@ -310,12 +314,14 @@ export type Database = {
         Update: {
           created_at?: string
           credits_cost?: number
+          duration_ms?: number | null
           error?: string | null
           guest_hash?: string | null
           id?: string
           image_url?: string | null
           model?: string
           prompt?: string | null
+          reference_count?: number
           storage_path?: string | null
           style?: string | null
           success?: boolean

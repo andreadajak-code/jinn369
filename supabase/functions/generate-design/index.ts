@@ -249,6 +249,7 @@ Deno.serve(async (req) => {
       : `${fullPrompt}\n\nMODEL-SPECIFIC FALLBACK: if alpha transparency is unavailable for this model, render the subject isolated on a flat pure white background (#ffffff), with no shadows, texture, gradients, scenery, border, frame, or checkerboard pattern. The white background will be removed after generation.`;
 
     let openaiRes: Response;
+    const generationStartedAt = performance.now();
     if (refDataUrls.length > 0) {
       const form = new FormData();
       form.append("model", model);
@@ -283,6 +284,7 @@ Deno.serve(async (req) => {
     if (!openaiRes.ok) {
       const errText = await openaiRes.text();
       const requestId = openaiRes.headers.get("x-request-id");
+      const failureDurationMs = Math.round(performance.now() - generationStartedAt);
       console.error("OpenAI error:", openaiRes.status, "x-request-id:", requestId, errText);
 
       // Refund credits on failure
@@ -296,6 +298,8 @@ Deno.serve(async (req) => {
         user_id: userId, guest_hash: guestHash, model, style: styleKey, prompt: prompt.trim(),
         credits_cost: 0, success: false,
         error: `[x-request-id: ${requestId ?? "none"}] ${errText}`.slice(0, 800),
+        duration_ms: failureDurationMs,
+        reference_count: refDataUrls.length,
       });
 
       if (openaiRes.status === 429) return jsonResponse({ error: "Rate limit exceeded — try again." }, 429);
@@ -304,6 +308,7 @@ Deno.serve(async (req) => {
       return jsonResponse({ error: "Image generation failed" }, 502);
     }
 
+    const successDurationMs = Math.round(performance.now() - generationStartedAt);
     const result = await openaiRes.json();
     const item = result?.data?.[0];
     const b64: string | undefined = item?.b64_json;
@@ -372,6 +377,8 @@ Deno.serve(async (req) => {
       credits_cost: userId ? cost : 0, success: true,
       image_url: publicImageUrl,
       storage_path: storagePath,
+      duration_ms: successDurationMs,
+      reference_count: refDataUrls.length,
     });
 
     // Read fresh balance for response
@@ -381,7 +388,7 @@ Deno.serve(async (req) => {
       balance = bal?.balance ?? 0;
     }
 
-    return jsonResponse({ imageUrl, balance, cost, model });
+    return jsonResponse({ imageUrl, balance, cost, model, durationMs: successDurationMs });
   } catch (e) {
     console.error("generate-design error:", e);
     return jsonResponse({ error: e instanceof Error ? e.message : "Unknown error" }, 500);

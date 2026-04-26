@@ -1,27 +1,68 @@
+# Add generation time tracking & ETA notification
+
 ## Goal
+Track how long each image generation takes, then show users a friendly notification:
+> "Your wish usually takes about ~24s to generate"
 
-Move the touch design canvas so it appears **above** the AI prompt input (between the color/expand toolbar and the prompt card), instead of inside the prompt card below the style chips.
+Estimates are tailored by **model** and **number of reference images** (these are the two biggest factors in latency).
 
-## Change
+---
 
-**File:** `src/pages/Shop.tsx`
+## 1. Database — add timing columns
 
-1. Remove the `DesignCanvas` block currently rendered inside the prompt card (lines ~452–472, the `{(design || designHistory.length > 0) && (...)}` block right after the style row).
-2. Re-insert that same block as its own sibling **before** the AI prompt card (`<div className="relative w-full bg-background/40 backdrop-blur-xl ...">` at line ~314), still inside the same `max-w-3xl` flex column so the parent's `gap-3` provides spacing.
-3. Wrap it in its own glass card so it visually matches the prompt card:
-   ```
-   <div className="w-full bg-background/40 backdrop-blur-xl border border-accent/20 rounded-2xl shadow-2xl p-3">
-     <DesignCanvas ... />
-   </div>
-   ```
-   (drop the `mt-3 pt-3 border-t` wrapper since it's no longer attached to the prompt card).
+New migration on `public.generations`:
+- `duration_ms integer` — wall-clock time of the OpenAI call
+- `reference_count smallint default 0` — how many reference images were sent
 
-No prop changes, no new dependencies, no behavior changes — purely a re-ordering in the JSX tree.
+Add an index on `(model, reference_count, success)` to keep the average query fast.
 
-## Result
+## 2. Edge function (`supabase/functions/generate-design/index.ts`)
 
-When a design exists, the order in the floating panel becomes:
-1. Color/zone/expand toolbar
-2. **Design canvas card** (new position)
-3. Prompt input card (with style chips)
-4. Size / quantity / add-to-cart
+- Wrap the OpenAI fetch in `performance.now()` start/stop.
+- Insert `duration_ms` and `reference_count = refDataUrls.length` into both the success and failure `generations` inserts.
+- Return `durationMs` in the success JSON response (useful for the client to refine local cache).
+
+## 3. New edge function `get-generation-eta`
+
+Lightweight public endpoint (no auth needed, no credit cost). 
+
+**Input:** `{ model: string, referenceCount: number }`
+
+**Logic:**
+```sql
+SELECT AVG(duration_ms) AS avg_ms, COUNT(*) AS n
+FROM generations
+WHERE success = true
+  AND duration_ms IS NOT NULL
+  AND model = $1
+  AND reference_count = $2
+  AND created_at > now() - interval '30 days'
+```
+
+- If `n >= 5` → return `{ etaSeconds: round(avg_ms/1000), confident: true }`
+- Otherwise → fall back to bucket without `reference_count` filter; if still <5, return a hardcoded default per model:
+  - `gpt-image-1`: 35s, `gpt-image-2`: 12s
+  - +5s per reference image
+
+## 4. Frontend (`src/pages/Shop.tsx`)
+
+- When the user changes **model**, **reference image count**, debounced — call `get-generation-eta` and cache the result in component state (`etaSeconds`).
+- Also call it once on mount with the default model.
+- The moment the user clicks Generate (right after `setGenerating(true)`), fire a sonner toast:
+  ```
+  toast(`Your wish usually takes about ~${etaSeconds}s to generate`, { duration: 6000 })
+  ```
+- Format: `<10s` → "a few seconds"; `<60s` → "~Ns"; `>=60s` → "~Nm Xs".
+
+## Technical notes
+
+- ETA query runs against `generations` with service role inside the edge function — RLS not a concern.
+- A 30-day rolling window keeps the average responsive to recent infra changes.
+- Reference-count bucket grouping (0, 1, 2, 3, 4+) keeps statistics meaningful with low data volume.
+- No change needed to the credits/auth flow.
+
+## Files touched
+- New migration: add `duration_ms`, `reference_count` columns + index
+- `supabase/functions/generate-design/index.ts` — time the call, persist timing
+- `supabase/functions/get-generation-eta/index.ts` — new function
+- `src/pages/Shop.tsx` — fetch ETA, show toast on submit

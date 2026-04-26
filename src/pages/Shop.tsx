@@ -58,6 +58,7 @@ const Shop = () => {
   const [referenceImages, setReferenceImages] = useState<string[]>([]);
   const MAX_REFS = 4;
   const [designHistory, setDesignHistory] = useState<string[]>([]);
+  const [etaSeconds, setEtaSeconds] = useState<number | null>(null);
 
   const refUploadRef = useRef<HTMLInputElement>(null);
   const refCameraRef = useRef<HTMLInputElement>(null);
@@ -122,6 +123,36 @@ const Shop = () => {
     }
   };
 
+  // Fetch a personalised wait-time estimate based on current reference image count.
+  // Re-runs whenever the user adds/removes a reference image.
+  useEffect(() => {
+    let cancelled = false;
+    const t = setTimeout(async () => {
+      try {
+        const { data } = await supabase.functions.invoke("get-generation-eta", {
+          body: { referenceCount: referenceImages.length },
+        });
+        if (!cancelled && typeof data?.etaSeconds === "number") {
+          setEtaSeconds(data.etaSeconds);
+        }
+      } catch {
+        /* silent — toast will fall back to a generic message */
+      }
+    }, 250);
+    return () => {
+      cancelled = true;
+      clearTimeout(t);
+    };
+  }, [referenceImages.length]);
+
+  const formatEta = (s: number): string => {
+    if (s < 10) return "a few seconds";
+    if (s < 60) return `~${s} seconds`;
+    const m = Math.floor(s / 60);
+    const r = s % 60;
+    return r === 0 ? `~${m} minute${m === 1 ? "" : "s"}` : `~${m}m ${r}s`;
+  };
+
   const { addItem } = useCart();
 
   const defaultZoneFor = (id: ProductId): "front" | "back" =>
@@ -163,6 +194,8 @@ const Shop = () => {
       return;
     }
     setGenerating(true);
+    const etaText = etaSeconds != null ? formatEta(etaSeconds) : "less than a minute";
+    toast(`Your wish usually takes about ${etaText} to generate`, { duration: 6000 });
     try {
       const { data, error } = await supabase.functions.invoke("generate-design", {
         body: { prompt: text, style, referenceImages: referenceImages.length > 0 ? referenceImages : undefined },
