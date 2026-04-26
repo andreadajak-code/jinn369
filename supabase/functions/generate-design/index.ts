@@ -145,7 +145,7 @@ Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
   try {
-    const { prompt, style, referenceImage, model: requestedModel } = await req.json();
+    const { prompt, style, referenceImage, referenceImages, model: requestedModel } = await req.json();
 
     if (!prompt || typeof prompt !== "string" || prompt.trim().length === 0) {
       return jsonResponse({ error: "Prompt is required" }, 400);
