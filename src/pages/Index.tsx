@@ -31,7 +31,7 @@ const Index = () => {
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.8, delay: 0.4 }}
-            className="mt-6"
+            className="mt-6 relative z-20"
           >
             <Link to="/shop" className="btn-primary inline-flex items-center justify-center gap-2">
               <Wand2 className="w-4 h-4" /> Start Creating
