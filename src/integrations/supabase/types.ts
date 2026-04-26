@@ -288,6 +288,8 @@ export type Database = {
           id: string
           image_url: string | null
           model: string
+          original_image_url: string | null
+          original_storage_path: string | null
           prompt: string | null
           reference_count: number
           storage_path: string | null
@@ -304,6 +306,8 @@ export type Database = {
           id?: string
           image_url?: string | null
           model: string
+          original_image_url?: string | null
+          original_storage_path?: string | null
           prompt?: string | null
           reference_count?: number
           storage_path?: string | null
@@ -320,6 +324,8 @@ export type Database = {
           id?: string
           image_url?: string | null
           model?: string
+          original_image_url?: string | null
+          original_storage_path?: string | null
           prompt?: string | null
           reference_count?: number
           storage_path?: string | null
@@ -636,12 +642,16 @@ export type Database = {
         Returns: {
           created_at: string
           credits_cost: number
+          duration_ms: number
           error: string
           guest_hash: string
           id: string
           image_url: string
           model: string
+          original_image_url: string
+          original_storage_path: string
           prompt: string
+          reference_count: number
           storage_path: string
           style: string
           success: boolean
