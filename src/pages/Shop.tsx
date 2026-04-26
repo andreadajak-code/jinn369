@@ -708,7 +708,7 @@ const Shop = () => {
                         disabled={generating}
                       />
 
-                      <div className="flex items-center gap-2 mt-2">
+                      <div className="flex flex-wrap items-center gap-2 mt-2">
                         {/* Add image */}
                         <Popover open={imagePopoverOpen} onOpenChange={setImagePopoverOpen}>
                           <PopoverTrigger asChild>
