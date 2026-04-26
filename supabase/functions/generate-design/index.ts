@@ -127,10 +127,14 @@ async function removeBackgroundWithFal(
       "Content-Type": "application/json",
     },
     body: JSON.stringify(remover.body(dataUrl)),
+    signal: AbortSignal.timeout(20_000),
+  }).catch((e) => {
+    console.error(`bg-remover[${removerId}] submit threw:`, e?.message);
+    return null;
   });
 
-  if (!submitRes.ok) {
-    console.error(`bg-remover[${removerId}] submit failed:`, submitRes.status, await submitRes.text());
+  if (!submitRes || !submitRes.ok) {
+    if (submitRes) console.error(`bg-remover[${removerId}] submit failed:`, submitRes.status, await submitRes.text());
     return null;
   }
 
@@ -140,10 +144,14 @@ async function removeBackgroundWithFal(
   if (!statusUrl || !responseUrl) return null;
 
   const start = Date.now();
-  while (Date.now() - start < 45_000) {
+  // Hard cap at 30s — leaves headroom under the 150s platform timeout
+  while (Date.now() - start < 30_000) {
     await new Promise((resolve) => setTimeout(resolve, 1200));
-    const statusRes = await fetch(statusUrl, { headers: { "Authorization": `Key ${FAL_KEY}` } });
-    if (!statusRes.ok) continue;
+    const statusRes = await fetch(statusUrl, {
+      headers: { "Authorization": `Key ${FAL_KEY}` },
+      signal: AbortSignal.timeout(8_000),
+    }).catch(() => null);
+    if (!statusRes || !statusRes.ok) continue;
     const statusData = await statusRes.json();
     if (statusData?.status === "COMPLETED") break;
     if (statusData?.status === "FAILED" || statusData?.status === "ERROR") {
@@ -152,8 +160,11 @@ async function removeBackgroundWithFal(
     }
   }
 
-  const resultRes = await fetch(responseUrl, { headers: { "Authorization": `Key ${FAL_KEY}` } });
-  if (!resultRes.ok) return null;
+  const resultRes = await fetch(responseUrl, {
+    headers: { "Authorization": `Key ${FAL_KEY}` },
+    signal: AbortSignal.timeout(10_000),
+  }).catch(() => null);
+  if (!resultRes || !resultRes.ok) return null;
   const result = await resultRes.json();
   // Different models put the resulting image at slightly different paths.
   const outUrl: string | undefined =
