@@ -32,6 +32,15 @@ const STYLES = [
 
 type StyleId = typeof STYLES[number]["id"];
 
+const MODELS = [
+  { id: "gpt-image-2", label: "GPT Image 2", cost: 1, hint: "Default · fast" },
+  { id: "nano-banana", label: "Nano Banana", cost: 1, hint: "Fastest · cheap" },
+  { id: "gpt-image-1", label: "GPT Image 1", cost: 5, hint: "Native transparency" },
+  { id: "nano-banana-pro", label: "Nano Banana Pro", cost: 8, hint: "Highest quality" },
+] as const;
+
+type ModelId = typeof MODELS[number]["id"];
+
 const PRODUCT_KEYS: ProductId[] = ["hoodie", "tshirt", "cap", "bottle"];
 
 const Shop = () => {
@@ -52,6 +61,7 @@ const Shop = () => {
 
   const [prompt, setPrompt] = useState("");
   const [style, setStyle] = useState<StyleId>("inkpunk");
+  const [model, setModel] = useState<ModelId>("gpt-image-2");
   const [generating, setGenerating] = useState(false);
   const [composited, setComposited] = useState<string | null>(null);
   const [mysticalFrame, setMysticalFrame] = useState<string | null>(null);
@@ -123,14 +133,13 @@ const Shop = () => {
     }
   };
 
-  // Fetch a personalised wait-time estimate based on current reference image count.
-  // Re-runs whenever the user adds/removes a reference image.
+  // Fetch a personalised wait-time estimate based on current model + reference image count.
   useEffect(() => {
     let cancelled = false;
     const t = setTimeout(async () => {
       try {
         const { data } = await supabase.functions.invoke("get-generation-eta", {
-          body: { referenceCount: referenceImages.length },
+          body: { model, referenceCount: referenceImages.length },
         });
         if (!cancelled && typeof data?.etaSeconds === "number") {
           setEtaSeconds(data.etaSeconds);
@@ -143,7 +152,7 @@ const Shop = () => {
       cancelled = true;
       clearTimeout(t);
     };
-  }, [referenceImages.length]);
+  }, [referenceImages.length, model]);
 
   const formatEta = (s: number): string => {
     if (s < 10) return "a few seconds";
@@ -198,10 +207,14 @@ const Shop = () => {
     toast(`Your wish usually takes about ${etaText} to generate`, { duration: 6000 });
     try {
       const { data, error } = await supabase.functions.invoke("generate-design", {
-        body: { prompt: text, style, referenceImages: referenceImages.length > 0 ? referenceImages : undefined },
+        body: {
+          prompt: text,
+          style,
+          model,
+          referenceImages: referenceImages.length > 0 ? referenceImages : undefined,
+        },
         headers: { "x-fingerprint": getFingerprint() },
       });
-      // Edge function returns 402 on out-of-credits / guest-limit; supabase-js puts the Response in `error.context`
       let payload: any = data;
       if (!payload && (error as any)?.context instanceof Response) {
         try { payload = await (error as any).context.clone().json(); } catch { /* ignore */ }
@@ -224,8 +237,12 @@ const Shop = () => {
       if (!data?.imageUrl) throw new Error("No image returned");
 
       const finalUrl: string = data.imageUrl;
+      const originalUrl: string | null = data.originalImageUrl ?? null;
       setDesign(finalUrl);
       setDesignHistory((h) => (h.includes(finalUrl) ? h : [...h, finalUrl]));
+      if (originalUrl) {
+        setOriginalsMap((prev) => ({ ...prev, [finalUrl]: originalUrl }));
+      }
       toast.success(user ? `Design summoned ✨ (${data.balance} credits left)` : "Design summoned ✨");
     } catch (e: any) {
       const msg = e?.message || "Failed to generate";
@@ -579,6 +596,37 @@ const Shop = () => {
                               }`}
                             >
                               {s.label}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    <div className="flex flex-col sm:flex-row sm:items-center gap-1.5 mt-2 px-1 min-w-0">
+                      <span className="text-[10px] uppercase tracking-wider text-muted-foreground sm:mr-1 shrink-0">Model:</span>
+                      <div
+                        className="flex flex-nowrap gap-1.5 overflow-x-auto scrollbar-none -mx-1 px-1 snap-x snap-mandatory"
+                        style={{ scrollbarWidth: "none", WebkitOverflowScrolling: "touch" }}
+                      >
+                        {MODELS.map((m) => {
+                          const active = model === m.id;
+                          return (
+                            <button
+                              key={m.id}
+                              type="button"
+                              onClick={() => setModel(m.id)}
+                              disabled={generating}
+                              title={m.hint}
+                              className={`shrink-0 snap-start whitespace-nowrap text-[10px] px-2.5 py-1 rounded-full border transition-colors disabled:opacity-50 uppercase tracking-wider flex items-center gap-1.5 ${
+                                active
+                                  ? "border-accent/80 bg-accent/15 text-foreground"
+                                  : "border-border/40 text-muted-foreground hover:text-foreground hover:border-accent/60"
+                              }`}
+                            >
+                              <span>{m.label}</span>
+                              <span className={`text-[9px] px-1.5 py-0.5 rounded-full ${active ? "bg-accent/30 text-accent-foreground" : "bg-muted/40 text-muted-foreground"}`}>
+                                {m.cost}cr
+                              </span>
                             </button>
                           );
                         })}
