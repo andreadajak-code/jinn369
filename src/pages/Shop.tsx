@@ -903,6 +903,8 @@ const Shop = () => {
 
 const BackButtonPortal = ({ show, onClick }: { show: boolean; onClick: () => void }) => {
   const [target, setTarget] = useState<HTMLElement | null>(null);
+  const { user } = useAuth();
+  const { balance } = useCredits();
   useEffect(() => {
     setTarget(document.getElementById("header-left-slot"));
   }, []);
@@ -910,16 +912,30 @@ const BackButtonPortal = ({ show, onClick }: { show: boolean; onClick: () => voi
   return createPortal(
     <AnimatePresence>
       {show && (
-        <motion.button
+        <motion.div
           initial={{ opacity: 0, x: -10 }}
           animate={{ opacity: 1, x: 0 }}
           exit={{ opacity: 0, x: -10 }}
-          onClick={onClick}
-          className="h-12 w-12 rounded-full bg-background/30 backdrop-blur-md border border-white/20 text-foreground hover:bg-accent hover:text-accent-foreground hover:border-accent transition-all flex items-center justify-center"
-          aria-label="Back to all products"
+          className="flex items-center gap-2"
         >
-          <ChevronLeft className="w-5 h-5" />
-        </motion.button>
+          <button
+            onClick={onClick}
+            className="h-12 w-12 rounded-full bg-background/30 backdrop-blur-md border border-white/20 text-foreground hover:bg-accent hover:text-accent-foreground hover:border-accent transition-all flex items-center justify-center"
+            aria-label="Back to all products"
+          >
+            <ChevronLeft className="w-5 h-5" />
+          </button>
+          {user && balance !== null && (
+            <Link
+              to="/pricing"
+              className="sm:hidden inline-flex items-center gap-1.5 px-3 h-8 rounded-full bg-gradient-to-r from-jinn-ember/20 to-jinn-ember-glow/20 border border-jinn-ember/40 text-jinn-ember-glow hover:scale-105 transition-transform"
+              title="Your credits — tap to buy more"
+            >
+              <Sparkles className="w-3.5 h-3.5" />
+              <span className="text-xs font-display font-bold tabular-nums">{balance.toLocaleString()}</span>
+            </Link>
+          )}
+        </motion.div>
       )}
     </AnimatePresence>,
     target
