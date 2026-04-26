@@ -43,16 +43,19 @@ type ModelId = typeof MODELS[number]["id"];
 
 // Background removers (only used for models that don't natively produce transparency,
 // i.e. everything except gpt-image-1). Lets us A/B different fal.ai cutout models.
-const BG_REMOVERS = [
-  { id: "birefnet-heavy", label: "BiRefNet Heavy", hint: "Default · most accurate general" },
-  { id: "birefnet-matting", label: "BiRefNet Matting", hint: "Hair / fur on photos" },
+// Background removers (only used for models that don't natively produce transparency,
+// i.e. everything except gpt-image-1). Lets us A/B different fal.ai cutout models
+// — exposed in the DesignCanvas so you can re-run on the same generated image.
+export const BG_REMOVERS = [
+  { id: "birefnet-matting", label: "BiRefNet Matting", hint: "Default · hair / fur on photos" },
+  { id: "birefnet-heavy", label: "BiRefNet Heavy", hint: "Most accurate general" },
   { id: "birefnet-portrait", label: "BiRefNet Portrait", hint: "People / faces" },
   { id: "bria-rmbg-2", label: "Bria RMBG 2.0", hint: "Pro e-commerce cutouts" },
   { id: "pixelcut", label: "Pixelcut", hint: "Fast · clean edges" },
   { id: "ben-v2", label: "BEN v2", hint: "Fast · high quality" },
 ] as const;
 
-type BgRemoverId = typeof BG_REMOVERS[number]["id"];
+export type BgRemoverId = typeof BG_REMOVERS[number]["id"];
 
 const PRODUCT_KEYS: ProductId[] = ["hoodie", "tshirt", "cap", "bottle"];
 
@@ -75,7 +78,7 @@ const Shop = () => {
   const [prompt, setPrompt] = useState("");
   const [style, setStyle] = useState<StyleId>("inkpunk");
   const [model, setModel] = useState<ModelId>("gpt-image-2");
-  const [bgRemover, setBgRemover] = useState<BgRemoverId>("birefnet-heavy");
+  const [bgRemover, setBgRemover] = useState<BgRemoverId>("birefnet-matting");
   const [generating, setGenerating] = useState(false);
   const [composited, setComposited] = useState<string | null>(null);
   const [mysticalFrame, setMysticalFrame] = useState<string | null>(null);
@@ -296,6 +299,39 @@ const Shop = () => {
     }
   };
 
+  // Re-run a different background remover on the *currently displayed* design,
+  // using its stored "original" (pre-removal) image. Lets users A/B cutout models
+  // without re-generating a new image.
+  const [reprocessingBg, setReprocessingBg] = useState(false);
+  const rerunBackgroundRemoval = async (newRemoverId: BgRemoverId) => {
+    setBgRemover(newRemoverId);
+    if (!design) return;
+    const sourceUrl = originalsMap[design] ?? design;
+    if (!sourceUrl) {
+      toast.error("No original image available to re-process");
+      return;
+    }
+    setReprocessingBg(true);
+    try {
+      const { data, error } = await supabase.functions.invoke("remove-background", {
+        body: { imageUrl: sourceUrl, bgRemover: newRemoverId },
+      });
+      if (error) throw error;
+      if (!data?.imageUrl) throw new Error(data?.error || "No image returned");
+      const newUrl: string = data.imageUrl;
+      setOriginalsMap((prev) => ({ ...prev, [newUrl]: sourceUrl }));
+      setDesign(newUrl);
+      setDesignHistory((h) => (h.includes(newUrl) ? h : [...h, newUrl]));
+      toast.success(`Background removed with ${BG_REMOVERS.find((r) => r.id === newRemoverId)?.label}`);
+    } catch (e: any) {
+      toast.error("Background removal failed", {
+        description: e?.message || "Try a different remover.",
+      });
+    } finally {
+      setReprocessingBg(false);
+    }
+  };
+
   const handleAddToCart = () => {
     addItem({
       id: `${product.id}-${color}-${size}-${design ? design.slice(-12) : "blank"}`,
@@ -432,7 +468,7 @@ const Shop = () => {
               exit={{ opacity: 0, y: 30 }}
               className="relative z-40 -mt-[calc(20vh+100px)] sm:-mt-[calc(25vh+100px)] flex flex-col items-center pb-12 md:pb-16"
             >
-              <div className="w-full max-w-3xl px-4 flex flex-col items-center gap-3">
+              <div className="w-full max-w-3xl lg:max-w-5xl xl:max-w-6xl px-4 flex flex-col items-center gap-3">
 
                   {/* Color picker with Front/Back toggle (left) and Expand (right) */}
                   <div className="flex items-center gap-2">
@@ -501,6 +537,11 @@ const Shop = () => {
                         activeHistory={design}
                         onSelectHistory={(url) => setDesign(url)}
                         downloadName={`${product.id}-design.png`}
+                        bgRemovers={BG_REMOVERS}
+                        bgRemover={bgRemover}
+                        onChangeBgRemover={rerunBackgroundRemoval}
+                        bgRemoverDisabled={model === "gpt-image-1"}
+                        bgRemoverBusy={reprocessingBg}
                       />
                     </div>
                   )}
@@ -627,52 +668,8 @@ const Shop = () => {
                           </PopoverContent>
                         </Popover>
 
-                        {/* Background remover picker — only relevant for models that don't natively
-                            produce transparency (i.e. everything except gpt-image-1). */}
-                        {model !== "gpt-image-1" && (
-                          <Popover>
-                            <PopoverTrigger asChild>
-                              <button
-                                type="button"
-                                disabled={generating}
-                                title="Background remover"
-                                aria-label="Background remover"
-                                className="h-9 px-3 rounded-full bg-background/60 hover:bg-accent/10 backdrop-blur-md text-foreground transition-all border border-accent/20 flex items-center gap-1.5 text-[11px] uppercase tracking-wider disabled:opacity-50 shrink-0"
-                              >
-                                <Shrink className="w-3.5 h-3.5 text-accent" />
-                                <span className="truncate max-w-[120px]">
-                                  {BG_REMOVERS.find((r) => r.id === bgRemover)?.label}
-                                </span>
-                                <ChevronDown className="w-3.5 h-3.5 opacity-70" />
-                              </button>
-                            </PopoverTrigger>
-                            <PopoverContent align="start" className="w-72 p-1.5 bg-background/95 backdrop-blur border-accent/20">
-                              <div className="px-2 pt-1.5 pb-1 text-[10px] uppercase tracking-wider text-muted-foreground">
-                                Background remover
-                              </div>
-                              <div className="flex flex-col gap-0.5">
-                                {BG_REMOVERS.map((r) => {
-                                  const active = bgRemover === r.id;
-                                  return (
-                                    <button
-                                      key={r.id}
-                                      type="button"
-                                      onClick={() => setBgRemover(r.id)}
-                                      className={`flex items-center justify-between gap-2 px-3 py-2 rounded-md text-sm transition-colors text-left ${
-                                        active ? "bg-accent/15 text-foreground" : "hover:bg-accent/10 text-foreground/90"
-                                      }`}
-                                    >
-                                      <div className="flex flex-col min-w-0">
-                                        <span className="text-sm leading-tight">{r.label}</span>
-                                        <span className="text-[10px] uppercase tracking-wider text-muted-foreground">{r.hint}</span>
-                                      </div>
-                                    </button>
-                                  );
-                                })}
-                              </div>
-                            </PopoverContent>
-                          </Popover>
-                        )}
+                        {/* BG remover picker has moved into the DesignCanvas toolbar
+                            so it can be re-applied to the current image without re-generating. */}
 
                         <div className="flex-1" />
 

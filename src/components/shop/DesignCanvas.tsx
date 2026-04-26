@@ -1,5 +1,6 @@
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from "react";
-import { Download, RotateCcw, X, Upload, Magnet, Eye } from "lucide-react";
+import { Download, RotateCcw, X, Upload, Magnet, Eye, Scissors, ChevronDown, Loader2 } from "lucide-react";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
 
 export type DesignTransform = { x: number; y: number; scale: number; rotation: number };
@@ -9,6 +10,8 @@ export const IDENTITY_TRANSFORM: DesignTransform = { x: 0, y: 0, scale: 1, rotat
 export interface DesignCanvasHandle {
   getDataURL: () => string | null;
 }
+
+interface BgRemoverOption { id: string; label: string; hint?: string }
 
 interface DesignCanvasProps {
   image: string | null;
@@ -24,6 +27,12 @@ interface DesignCanvasProps {
   onSelectHistory?: (url: string) => void;
   downloadName?: string;
   className?: string;
+  /** Background remover picker — re-runs cutout on the current image. */
+  bgRemovers?: ReadonlyArray<BgRemoverOption>;
+  bgRemover?: string;
+  onChangeBgRemover?: (id: any) => void;
+  bgRemoverDisabled?: boolean;
+  bgRemoverBusy?: boolean;
 }
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
@@ -57,6 +66,11 @@ const DesignCanvas = forwardRef<DesignCanvasHandle, DesignCanvasProps>(function 
     onSelectHistory,
     downloadName = "design.png",
     className,
+    bgRemovers,
+    bgRemover,
+    onChangeBgRemover,
+    bgRemoverDisabled = false,
+    bgRemoverBusy = false,
   },
   ref,
 ) {
@@ -468,7 +482,7 @@ const DesignCanvas = forwardRef<DesignCanvasHandle, DesignCanvasProps>(function 
         onPointerUp={onPointerUp}
         onPointerCancel={onPointerUp}
         onWheel={onWheel}
-        className="relative w-full max-w-[260px] sm:max-w-[300px] mx-auto rounded-xl overflow-hidden border-2 border-dashed border-accent/40 shadow-2xl select-none touch-none backdrop-blur-sm"
+        className="relative w-full max-w-none md:max-w-[520px] lg:max-w-[640px] xl:max-w-[720px] mx-auto rounded-xl overflow-hidden border-2 border-dashed border-accent/40 shadow-2xl select-none touch-none backdrop-blur-sm"
         style={{ aspectRatio: String(aspect), background: "transparent" }}
       >
         <div className="absolute top-1.5 left-2 text-[9px] uppercase tracking-[0.25em] text-accent/70 font-display pointer-events-none z-10">
@@ -637,7 +651,7 @@ const DesignCanvas = forwardRef<DesignCanvasHandle, DesignCanvasProps>(function 
 
       {/* History carousel */}
       {history.length > 1 && (
-        <div className="w-full max-w-[300px] mx-auto overflow-x-auto scrollbar-none">
+        <div className="w-full max-w-full mx-auto overflow-x-auto scrollbar-none">
           <div className="flex gap-2 py-1 px-1 justify-center min-w-min">
             {history.map((url, i) => {
               const active = url === activeHistory;
@@ -662,7 +676,7 @@ const DesignCanvas = forwardRef<DesignCanvasHandle, DesignCanvasProps>(function 
       )}
 
       {/* Toolbar */}
-      <div className="flex items-center gap-1.5">
+      <div className="flex items-center gap-1.5 flex-wrap justify-center">
         <button
           onClick={() => uploadInputRef.current?.click()}
           className="h-9 px-3 rounded-full bg-background/40 hover:bg-accent hover:text-accent-foreground backdrop-blur-md text-foreground transition-all border border-accent/30 flex items-center gap-1.5 text-[10px] uppercase tracking-wider font-display"
@@ -671,6 +685,61 @@ const DesignCanvas = forwardRef<DesignCanvasHandle, DesignCanvasProps>(function 
           <Upload className="w-3.5 h-3.5" />
           Upload image
         </button>
+
+        {/* Background remover picker — re-runs cutout on the current image */}
+        {bgRemovers && bgRemovers.length > 0 && !bgRemoverDisabled && (
+          <Popover>
+            <PopoverTrigger asChild>
+              <button
+                type="button"
+                disabled={bgRemoverBusy}
+                title="Background remover — re-run on this image"
+                aria-label="Background remover"
+                className="h-9 px-3 rounded-full bg-background/40 hover:bg-accent/10 backdrop-blur-md text-foreground transition-all border border-accent/30 flex items-center gap-1.5 text-[10px] uppercase tracking-wider font-display disabled:opacity-50"
+              >
+                {bgRemoverBusy ? (
+                  <Loader2 className="w-3.5 h-3.5 animate-spin text-accent" />
+                ) : (
+                  <Scissors className="w-3.5 h-3.5 text-accent" />
+                )}
+                <span className="truncate max-w-[110px]">
+                  {bgRemovers.find((r) => r.id === bgRemover)?.label ?? "BG remover"}
+                </span>
+                <ChevronDown className="w-3 h-3 opacity-70" />
+              </button>
+            </PopoverTrigger>
+            <PopoverContent align="center" className="w-72 p-1.5 bg-background/95 backdrop-blur border-accent/20">
+              <div className="px-2 pt-1.5 pb-1 text-[10px] uppercase tracking-wider text-muted-foreground">
+                Re-run background remover
+              </div>
+              <div className="flex flex-col gap-0.5">
+                {bgRemovers.map((r) => {
+                  const active = bgRemover === r.id;
+                  return (
+                    <button
+                      key={r.id}
+                      type="button"
+                      onClick={() => onChangeBgRemover?.(r.id)}
+                      disabled={bgRemoverBusy}
+                      className={cn(
+                        "flex items-center justify-between gap-2 px-3 py-2 rounded-md text-sm transition-colors text-left disabled:opacity-50",
+                        active ? "bg-accent/15 text-foreground" : "hover:bg-accent/10 text-foreground/90",
+                      )}
+                    >
+                      <div className="flex flex-col min-w-0">
+                        <span className="text-sm leading-tight">{r.label}</span>
+                        {r.hint && (
+                          <span className="text-[10px] uppercase tracking-wider text-muted-foreground">{r.hint}</span>
+                        )}
+                      </div>
+                      {active && <span className="text-[9px] text-accent uppercase">Active</span>}
+                    </button>
+                  );
+                })}
+              </div>
+            </PopoverContent>
+          </Popover>
+        )}
 
         <button
           onClick={download}
