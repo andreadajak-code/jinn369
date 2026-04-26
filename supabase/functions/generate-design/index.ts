@@ -364,7 +364,7 @@ Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
   try {
-    const { prompt, style, referenceImage, referenceImages, model: requestedModel, bgRemover: requestedBgRemover } = await req.json();
+    const { prompt, style, referenceImage, referenceImages, model: requestedModel, bgRemover: requestedBgRemover, customStylePrompt } = await req.json();
     const bgRemover: BgRemoverId =
       (typeof requestedBgRemover === "string" && requestedBgRemover in BG_REMOVERS)
         ? (requestedBgRemover as BgRemoverId)
