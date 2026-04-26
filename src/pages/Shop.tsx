@@ -78,7 +78,7 @@ const Shop = () => {
   const [prompt, setPrompt] = useState("");
   const [style, setStyle] = useState<StyleId>("inkpunk");
   const [model, setModel] = useState<ModelId>("gpt-image-2");
-  const [bgRemover, setBgRemover] = useState<BgRemoverId>("birefnet-matting");
+  const [bgRemover, setBgRemover] = useState<BgRemoverId>("pixelcut");
   const [generating, setGenerating] = useState(false);
   const [composited, setComposited] = useState<string | null>(null);
   const [mysticalFrame, setMysticalFrame] = useState<string | null>(null);
