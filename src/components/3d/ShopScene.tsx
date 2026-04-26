@@ -958,8 +958,61 @@ const ProductModel = ({
         const { isActive, isCustomizing, frontUrl, backUrl, label, activeZone, mode } = stateRef.current;
 
         if (stateRef.current.isMysticalDesign) {
-            frontTexture.needsUpdate = true;
-            backTexture.needsUpdate = true;
+            // Intro: ease the texture from invisible/contracted to fully visible.
+            if (mysticalIntroRef.current < 1) {
+                mysticalIntroRef.current = Math.min(1, mysticalIntroRef.current + clampedDelta / 0.7);
+            }
+            // Continuous spin (radians/sec). Slow + hypnotic, like a spell sigil.
+            mysticalRotRef.current += clampedDelta * 0.6;
+
+            const introT = mysticalIntroRef.current;
+            // easeOutBack-ish for a subtle scale-in pop
+            const eased = 1 - Math.pow(1 - introT, 3);
+            const pulse = 1 + Math.sin(performance.now() / 400) * 0.04;
+            const scaleFactor = (0.6 + 0.4 * eased) * pulse;
+
+            const applyMystical = (tex: THREE.Texture, baseRepeatX: number, baseRepeatY: number) => {
+                tex.center.set(0.5, 0.5);
+                tex.rotation = mysticalRotRef.current;
+                // Apply scale by dividing repeat (smaller repeat = larger image).
+                tex.repeat.set(baseRepeatX / scaleFactor, baseRepeatY / scaleFactor);
+                tex.needsUpdate = true;
+            };
+
+            // Capture base repeat once per material so spin/pulse is relative.
+            if (!frontTexture.userData.mysticalBaseRepeat) {
+                frontTexture.userData.mysticalBaseRepeat = { x: frontTexture.repeat.x, y: frontTexture.repeat.y };
+            }
+            if (!backTexture.userData.mysticalBaseRepeat) {
+                backTexture.userData.mysticalBaseRepeat = { x: backTexture.repeat.x, y: backTexture.repeat.y };
+            }
+            const fb = frontTexture.userData.mysticalBaseRepeat;
+            const bb = backTexture.userData.mysticalBaseRepeat;
+            applyMystical(frontTexture, fb.x, fb.y);
+            applyMystical(backTexture, bb.x, bb.y);
+
+            // Fade material opacity for the intro.
+            frontMaterialsRef.current.forEach(mat => { mat.opacity = eased; });
+            backMaterialsRef.current.forEach(mat => { mat.opacity = eased; });
+
+            wasMysticalRef.current = true;
+        } else if (wasMysticalRef.current) {
+            // Reset: leaving mystical state — restore texture transforms and opacity.
+            mysticalIntroRef.current = 0;
+            mysticalRotRef.current = 0;
+            const resetTex = (tex: THREE.Texture) => {
+                tex.rotation = 0;
+                if (tex.userData.mysticalBaseRepeat) {
+                    tex.repeat.set(tex.userData.mysticalBaseRepeat.x, tex.userData.mysticalBaseRepeat.y);
+                    delete tex.userData.mysticalBaseRepeat;
+                }
+                tex.needsUpdate = true;
+            };
+            resetTex(frontTexture);
+            resetTex(backTexture);
+            frontMaterialsRef.current.forEach(mat => { mat.opacity = 1; });
+            backMaterialsRef.current.forEach(mat => { mat.opacity = 1; });
+            wasMysticalRef.current = false;
         }
 
         const shouldHide = isCustomizing && !isActive;
