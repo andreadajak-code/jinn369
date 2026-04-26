@@ -463,7 +463,7 @@ Deno.serve(async (req) => {
         const requestId = openaiRes.headers.get("x-request-id");
         console.error("OpenAI error:", providerStatus, "x-request-id:", requestId, providerErrText);
         providerErrText = `[x-request-id: ${requestId ?? "none"}] ${providerErrText}`;
-      } else {
+      } else if (openaiRes) {
         const result = await openaiRes.json();
         const item = result?.data?.[0];
         const b64: string | undefined = item?.b64_json;
