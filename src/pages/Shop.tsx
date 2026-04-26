@@ -589,30 +589,32 @@ const Shop = () => {
                       preview behavior instead of disappearing. Only fully hidden before the
                       first generation has produced anything. */}
                   {(design || designHistory.length > 0) && (
-                    <div className="w-full bg-background/40 backdrop-blur-xl border border-accent/20 rounded-2xl shadow-2xl p-3 relative">
-                      <DesignCanvas
-                        image={design}
-                        originalImage={design ? originalsMap[design] ?? null : null}
-                        aspect={1}
-                        onComposite={setComposited}
-                        onClearDesign={() => setDesign(null)}
-                        onUploadDesign={(url) => {
-                          setDesign(url);
-                          setDesignHistory((h) => (h.includes(url) ? h : [...h, url]));
-                          toast.success("Design uploaded");
-                        }}
-                        history={designHistory}
-                        activeHistory={design}
-                        onSelectHistory={(url) => setDesign(url)}
-                        downloadName={`${product.id}-design.png`}
-                        bgRemovers={BG_REMOVERS}
-                        bgRemover={bgRemover}
-                        onChangeBgRemover={rerunBackgroundRemoval}
-                        bgRemoverDisabled={model === "gpt-image-1"}
-                        bgRemoverBusy={reprocessingBg}
-                      />
+                    <div className="w-full bg-background/40 backdrop-blur-xl border border-accent/20 rounded-2xl shadow-2xl p-3 relative overflow-hidden">
+                      <div className={generating ? "blur-md transition-[filter] duration-300" : "transition-[filter] duration-300"}>
+                        <DesignCanvas
+                          image={design}
+                          originalImage={design ? originalsMap[design] ?? null : null}
+                          aspect={1}
+                          onComposite={setComposited}
+                          onClearDesign={() => setDesign(null)}
+                          onUploadDesign={(url) => {
+                            setDesign(url);
+                            setDesignHistory((h) => (h.includes(url) ? h : [...h, url]));
+                            toast.success("Design uploaded");
+                          }}
+                          history={designHistory}
+                          activeHistory={design}
+                          onSelectHistory={(url) => setDesign(url)}
+                          downloadName={`${product.id}-design.png`}
+                          bgRemovers={BG_REMOVERS}
+                          bgRemover={bgRemover}
+                          onChangeBgRemover={rerunBackgroundRemoval}
+                          bgRemoverDisabled={model === "gpt-image-1"}
+                          bgRemoverBusy={reprocessingBg}
+                        />
+                      </div>
                       {generating && (
-                        <div className="absolute inset-3 rounded-xl bg-background/70 backdrop-blur-md flex flex-col items-center justify-center gap-3 z-40 pointer-events-none animate-fade-in">
+                        <div className="absolute inset-0 rounded-2xl bg-background/40 flex flex-col items-center justify-center gap-3 z-40 pointer-events-none animate-fade-in">
                           <Loader2 className="w-8 h-8 text-jinn-ember animate-spin" />
                           <div className="text-[10px] uppercase tracking-[0.3em] text-foreground/80 font-display">
                             Conjuring…
