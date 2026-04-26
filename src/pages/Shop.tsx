@@ -602,7 +602,36 @@ const Shop = () => {
                       </div>
                     </div>
 
-                  </div>
+                    <div className="flex flex-col sm:flex-row sm:items-center gap-1.5 mt-2 px-1 min-w-0">
+                      <span className="text-[10px] uppercase tracking-wider text-muted-foreground sm:mr-1 shrink-0">Model:</span>
+                      <div
+                        className="flex flex-nowrap gap-1.5 overflow-x-auto scrollbar-none -mx-1 px-1 snap-x snap-mandatory"
+                        style={{ scrollbarWidth: "none", WebkitOverflowScrolling: "touch" }}
+                      >
+                        {MODELS.map((m) => {
+                          const active = model === m.id;
+                          return (
+                            <button
+                              key={m.id}
+                              type="button"
+                              onClick={() => setModel(m.id)}
+                              disabled={generating}
+                              title={m.hint}
+                              className={`shrink-0 snap-start whitespace-nowrap text-[10px] px-2.5 py-1 rounded-full border transition-colors disabled:opacity-50 uppercase tracking-wider flex items-center gap-1.5 ${
+                                active
+                                  ? "border-accent/80 bg-accent/15 text-foreground"
+                                  : "border-border/40 text-muted-foreground hover:text-foreground hover:border-accent/60"
+                              }`}
+                            >
+                              <span>{m.label}</span>
+                              <span className={`text-[9px] px-1.5 py-0.5 rounded-full ${active ? "bg-accent/30 text-accent-foreground" : "bg-muted/40 text-muted-foreground"}`}>
+                                {m.cost}cr
+                              </span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
 
                   {/* Size + Quantity + Add to Cart + Description — flow below the prompt card so canvas pushes them down */}
                   <div className="w-full max-w-2xl mx-auto space-y-4 mt-2">
