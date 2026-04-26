@@ -1,5 +1,6 @@
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from "react";
-import { Download, RotateCcw, X, Upload, Magnet, Eye } from "lucide-react";
+import { Download, RotateCcw, X, Upload, Magnet, Eye, Scissors, ChevronDown, Loader2 } from "lucide-react";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
 
 export type DesignTransform = { x: number; y: number; scale: number; rotation: number };
@@ -9,6 +10,8 @@ export const IDENTITY_TRANSFORM: DesignTransform = { x: 0, y: 0, scale: 1, rotat
 export interface DesignCanvasHandle {
   getDataURL: () => string | null;
 }
+
+interface BgRemoverOption { id: string; label: string; hint?: string }
 
 interface DesignCanvasProps {
   image: string | null;
@@ -24,6 +27,12 @@ interface DesignCanvasProps {
   onSelectHistory?: (url: string) => void;
   downloadName?: string;
   className?: string;
+  /** Background remover picker — re-runs cutout on the current image. */
+  bgRemovers?: ReadonlyArray<BgRemoverOption>;
+  bgRemover?: string;
+  onChangeBgRemover?: (id: any) => void;
+  bgRemoverDisabled?: boolean;
+  bgRemoverBusy?: boolean;
 }
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
