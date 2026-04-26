@@ -119,9 +119,10 @@ const HeroModel = ({
       const isPrint = name.includes('print');
 
       if (isPrint) {
-        // Front print mesh — make ready to receive design texture
+        // Print mesh — front and back both receive the design for hoodie & tshirt
         const isBack = name.includes('back');
-        if (isBack) {
+        const showBack = isBack && (product.id === 'hoodie' || product.id === 'tshirt');
+        if (isBack && !showBack) {
           m.visible = false;
           return;
         }
