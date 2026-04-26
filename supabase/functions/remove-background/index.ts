@@ -37,7 +37,10 @@ Deno.serve(async (req) => {
       },
       body: JSON.stringify({
         image_url: imageUrl,
-        model: "Matting",
+        // "General Use (Heavy)" is the most accurate general-purpose BiRefNet model and
+        // handles graphic/illustrative content far better than "Matting", which is tuned
+        // for hair/fur on photographs and over-removes solid shapes from artwork.
+        model: "General Use (Heavy)",
         operating_resolution: "2048x2048",
         output_format: "png",
         output_mask: false,
