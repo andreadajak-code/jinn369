@@ -127,10 +127,14 @@ async function removeBackgroundWithFal(
       "Content-Type": "application/json",
     },
     body: JSON.stringify(remover.body(dataUrl)),
+    signal: AbortSignal.timeout(20_000),
+  }).catch((e) => {
+    console.error(`bg-remover[${removerId}] submit threw:`, e?.message);
+    return null;
   });
 
-  if (!submitRes.ok) {
-    console.error(`bg-remover[${removerId}] submit failed:`, submitRes.status, await submitRes.text());
+  if (!submitRes || !submitRes.ok) {
+    if (submitRes) console.error(`bg-remover[${removerId}] submit failed:`, submitRes.status, await submitRes.text());
     return null;
   }
 
@@ -140,10 +144,14 @@ async function removeBackgroundWithFal(
   if (!statusUrl || !responseUrl) return null;
 
   const start = Date.now();
-  while (Date.now() - start < 45_000) {
+  // Hard cap at 30s — leaves headroom under the 150s platform timeout
+  while (Date.now() - start < 30_000) {
     await new Promise((resolve) => setTimeout(resolve, 1200));
-    const statusRes = await fetch(statusUrl, { headers: { "Authorization": `Key ${FAL_KEY}` } });
-    if (!statusRes.ok) continue;
+    const statusRes = await fetch(statusUrl, {
+      headers: { "Authorization": `Key ${FAL_KEY}` },
+      signal: AbortSignal.timeout(8_000),
+    }).catch(() => null);
+    if (!statusRes || !statusRes.ok) continue;
     const statusData = await statusRes.json();
     if (statusData?.status === "COMPLETED") break;
     if (statusData?.status === "FAILED" || statusData?.status === "ERROR") {
@@ -152,8 +160,11 @@ async function removeBackgroundWithFal(
     }
   }
 
-  const resultRes = await fetch(responseUrl, { headers: { "Authorization": `Key ${FAL_KEY}` } });
-  if (!resultRes.ok) return null;
+  const resultRes = await fetch(responseUrl, {
+    headers: { "Authorization": `Key ${FAL_KEY}` },
+    signal: AbortSignal.timeout(10_000),
+  }).catch(() => null);
+  if (!resultRes || !resultRes.ok) return null;
   const result = await resultRes.json();
   // Different models put the resulting image at slightly different paths.
   const outUrl: string | undefined =
@@ -242,10 +253,12 @@ async function callNanoBanana(opts: {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
-  });
+    // Nano Banana Pro can be slow — cap at 110s so bg-removal still has budget
+    signal: AbortSignal.timeout(110_000),
+  }).catch((e) => ({ ok: false, status: 504, text: async () => `Upstream timeout: ${e?.message ?? e}` } as any));
   if (!res.ok) {
-    const text = await res.text();
-    return { ok: false, status: res.status, text };
+    const text = typeof res.text === "function" ? await res.text() : "";
+    return { ok: false, status: res.status ?? 504, text };
   }
   const data = await res.json();
   const candidateParts: any[] = data?.candidates?.[0]?.content?.parts ?? [];
@@ -404,45 +417,53 @@ Deno.serve(async (req) => {
         return jsonResponse({ error: "OPENAI_API_KEY is not configured" }, 500);
       }
 
-      let openaiRes: Response;
-      if (refDataUrls.length > 0) {
-        const form = new FormData();
-        form.append("model", model);
-        form.append("prompt", renderPrompt);
-        form.append("size", "1024x1024");
-        if (transparentSupported) form.append("background", "transparent");
-        form.append("n", "1");
-        refDataUrls.forEach((url, i) => {
-          const { blob, filename } = dataUrlToBlob(url);
-          const named = new File([blob], `reference-${i}.${filename.split(".").pop()}`, { type: blob.type });
-          form.append("image[]", named);
-        });
-        openaiRes = await fetch(OPENAI_EDIT_URL, {
-          method: "POST",
-          headers: { "Authorization": `Bearer ${OPENAI_API_KEY}` },
-          body: form,
-        });
-      } else {
-        openaiRes = await fetch(OPENAI_GENERATE_URL, {
-          method: "POST",
-          headers: { "Authorization": `Bearer ${OPENAI_API_KEY}`, "Content-Type": "application/json" },
-          body: JSON.stringify({
-            model,
-            prompt: renderPrompt,
-            size: "1024x1024",
-            n: 1,
-            ...(transparentSupported ? { background: "transparent" } : {}),
-          }),
-        });
+      let openaiRes: Response | null = null;
+      try {
+        if (refDataUrls.length > 0) {
+          const form = new FormData();
+          form.append("model", model);
+          form.append("prompt", renderPrompt);
+          form.append("size", "1024x1024");
+          if (transparentSupported) form.append("background", "transparent");
+          form.append("n", "1");
+          refDataUrls.forEach((url, i) => {
+            const { blob, filename } = dataUrlToBlob(url);
+            const named = new File([blob], `reference-${i}.${filename.split(".").pop()}`, { type: blob.type });
+            form.append("image[]", named);
+          });
+          openaiRes = await fetch(OPENAI_EDIT_URL, {
+            method: "POST",
+            headers: { "Authorization": `Bearer ${OPENAI_API_KEY}` },
+            body: form,
+            signal: AbortSignal.timeout(110_000),
+          });
+        } else {
+          openaiRes = await fetch(OPENAI_GENERATE_URL, {
+            method: "POST",
+            headers: { "Authorization": `Bearer ${OPENAI_API_KEY}`, "Content-Type": "application/json" },
+            body: JSON.stringify({
+              model,
+              prompt: renderPrompt,
+              size: "1024x1024",
+              n: 1,
+              ...(transparentSupported ? { background: "transparent" } : {}),
+            }),
+            signal: AbortSignal.timeout(110_000),
+          });
+        }
+      } catch (e: any) {
+        providerStatus = 504;
+        providerErrText = `OpenAI request timed out or failed: ${e?.message ?? e}`;
+        console.error(providerErrText);
       }
 
-      if (!openaiRes.ok) {
+      if (openaiRes && !openaiRes.ok) {
         providerStatus = openaiRes.status;
         providerErrText = await openaiRes.text();
         const requestId = openaiRes.headers.get("x-request-id");
         console.error("OpenAI error:", providerStatus, "x-request-id:", requestId, providerErrText);
         providerErrText = `[x-request-id: ${requestId ?? "none"}] ${providerErrText}`;
-      } else {
+      } else if (openaiRes) {
         const result = await openaiRes.json();
         const item = result?.data?.[0];
         const b64: string | undefined = item?.b64_json;
