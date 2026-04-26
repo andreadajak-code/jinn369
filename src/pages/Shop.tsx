@@ -133,14 +133,13 @@ const Shop = () => {
     }
   };
 
-  // Fetch a personalised wait-time estimate based on current reference image count.
-  // Re-runs whenever the user adds/removes a reference image.
+  // Fetch a personalised wait-time estimate based on current model + reference image count.
   useEffect(() => {
     let cancelled = false;
     const t = setTimeout(async () => {
       try {
         const { data } = await supabase.functions.invoke("get-generation-eta", {
-          body: { referenceCount: referenceImages.length },
+          body: { model, referenceCount: referenceImages.length },
         });
         if (!cancelled && typeof data?.etaSeconds === "number") {
           setEtaSeconds(data.etaSeconds);
@@ -153,7 +152,7 @@ const Shop = () => {
       cancelled = true;
       clearTimeout(t);
     };
-  }, [referenceImages.length]);
+  }, [referenceImages.length, model]);
 
   const formatEta = (s: number): string => {
     if (s < 10) return "a few seconds";
