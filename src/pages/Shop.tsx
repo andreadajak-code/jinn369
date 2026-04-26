@@ -91,19 +91,34 @@ const Shop = () => {
       reader.readAsDataURL(file);
     });
 
-  const handleReferenceFile = async (file: File | undefined) => {
-    if (!file) return;
-    try {
-      const dataUrl = await downscaleImage(file);
-      setReferenceImage(dataUrl);
-      toast.success("Reference image attached");
-    } catch (e) {
-      console.error("reference image error:", e);
-      toast.error(
-        file.type === "image/heic" || file.name?.toLowerCase().endsWith(".heic")
-          ? "HEIC photos aren't supported. Switch your camera to JPEG or pick a different image."
-          : "Couldn't read that image. Try a different photo.",
-      );
+  const handleReferenceFiles = async (files: FileList | null | undefined) => {
+    if (!files || files.length === 0) return;
+    const remaining = MAX_REFS - referenceImages.length;
+    if (remaining <= 0) {
+      toast.error(`You can attach up to ${MAX_REFS} reference images.`);
+      return;
+    }
+    const list = Array.from(files).slice(0, remaining);
+    const added: string[] = [];
+    for (const file of list) {
+      try {
+        const dataUrl = await downscaleImage(file);
+        added.push(dataUrl);
+      } catch (e) {
+        console.error("reference image error:", e);
+        toast.error(
+          file.type === "image/heic" || file.name?.toLowerCase().endsWith(".heic")
+            ? "HEIC photos aren't supported. Switch your camera to JPEG or pick a different image."
+            : `Couldn't read ${file.name || "that image"}.`,
+        );
+      }
+    }
+    if (added.length > 0) {
+      setReferenceImages((prev) => [...prev, ...added].slice(0, MAX_REFS));
+      toast.success(added.length === 1 ? "Reference image attached" : `${added.length} reference images attached`);
+    }
+    if (files.length > remaining) {
+      toast.message(`Only ${remaining} more allowed (max ${MAX_REFS}).`);
     }
   };
 
