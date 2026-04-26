@@ -304,7 +304,7 @@ const HeroModel = ({
     });
 
     // Print mesh fades with body
-    printMatsRef.current.forEach((mat) => {
+    printMatsRef.current.forEach(({ mat }) => {
       if (mat.map) mat.opacity = opacity;
     });
   });
