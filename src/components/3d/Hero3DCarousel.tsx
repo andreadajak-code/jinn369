@@ -18,8 +18,8 @@ interface ProductDef {
 }
 
 const PRODUCTS: ProductDef[] = [
-  { id: 'tshirt', url: '/models/tshirt_webshop.glb', scale: 5.6, yOffset: -1.2 },
-  { id: 'hoodie', url: '/models/hoodie-webshop.glb', scale: 4.28, yOffset: -1.6 },
+  { id: 'tshirt', url: '/models/tshirt_webshop.glb', scale: 5.6, yOffset: -0.8 },
+  { id: 'hoodie', url: '/models/hoodie-webshop.glb', scale: 4.28, yOffset: -0.8 },
   { id: 'cap', url: '/models/cap_webshop.glb', scale: 1.33, yOffset: 0.4 },
   { id: 'bottle', url: '/models/bottle-webshop.glb', scale: 12.6, yOffset: -0.4 },
 ];
