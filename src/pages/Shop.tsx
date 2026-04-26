@@ -225,6 +225,7 @@ const Shop = () => {
           prompt: text,
           style,
           model,
+          bgRemover,
           referenceImages: referenceImages.length > 0 ? referenceImages : undefined,
         },
         headers: { "x-fingerprint": getFingerprint() },
