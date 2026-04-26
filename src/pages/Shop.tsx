@@ -627,6 +627,53 @@ const Shop = () => {
                           </PopoverContent>
                         </Popover>
 
+                        {/* Background remover picker — only relevant for models that don't natively
+                            produce transparency (i.e. everything except gpt-image-1). */}
+                        {model !== "gpt-image-1" && (
+                          <Popover>
+                            <PopoverTrigger asChild>
+                              <button
+                                type="button"
+                                disabled={generating}
+                                title="Background remover"
+                                aria-label="Background remover"
+                                className="h-9 px-3 rounded-full bg-background/60 hover:bg-accent/10 backdrop-blur-md text-foreground transition-all border border-accent/20 flex items-center gap-1.5 text-[11px] uppercase tracking-wider disabled:opacity-50 shrink-0"
+                              >
+                                <Shrink className="w-3.5 h-3.5 text-accent" />
+                                <span className="truncate max-w-[120px]">
+                                  {BG_REMOVERS.find((r) => r.id === bgRemover)?.label}
+                                </span>
+                                <ChevronDown className="w-3.5 h-3.5 opacity-70" />
+                              </button>
+                            </PopoverTrigger>
+                            <PopoverContent align="start" className="w-72 p-1.5 bg-background/95 backdrop-blur border-accent/20">
+                              <div className="px-2 pt-1.5 pb-1 text-[10px] uppercase tracking-wider text-muted-foreground">
+                                Background remover
+                              </div>
+                              <div className="flex flex-col gap-0.5">
+                                {BG_REMOVERS.map((r) => {
+                                  const active = bgRemover === r.id;
+                                  return (
+                                    <button
+                                      key={r.id}
+                                      type="button"
+                                      onClick={() => setBgRemover(r.id)}
+                                      className={`flex items-center justify-between gap-2 px-3 py-2 rounded-md text-sm transition-colors text-left ${
+                                        active ? "bg-accent/15 text-foreground" : "hover:bg-accent/10 text-foreground/90"
+                                      }`}
+                                    >
+                                      <div className="flex flex-col min-w-0">
+                                        <span className="text-sm leading-tight">{r.label}</span>
+                                        <span className="text-[10px] uppercase tracking-wider text-muted-foreground">{r.hint}</span>
+                                      </div>
+                                    </button>
+                                  );
+                                })}
+                              </div>
+                            </PopoverContent>
+                          </Popover>
+                        )}
+
                         <div className="flex-1" />
 
                         {/* Generate / send */}
