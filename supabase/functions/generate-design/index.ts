@@ -425,11 +425,15 @@ Deno.serve(async (req) => {
     }
 
     const styleKey = typeof style === "string" && STYLE_TEMPLATES[style] ? style : "inkpunk";
-    const fullPrompt = STYLE_TEMPLATES[styleKey].replace("{user_prompt}", prompt.trim());
+    // Per-model background-rule swap: gpt-image-1 natively supports alpha so we
+    // ask for true transparency; every other model produces opaque output, so we
+    // explicitly request a flat pure-white background that the FAL background
+    // remover will strip after generation. This avoids contradictory instructions.
     const transparentSupported = supportsTransparentBackground(model);
-    const renderPrompt = transparentSupported
-      ? fullPrompt
-      : `${fullPrompt}\n\nMODEL-SPECIFIC FALLBACK: alpha transparency is unavailable for this model — render the subject isolated on a flat pure white background (#ffffff), with no shadows, texture, gradients, scenery, border, frame, or checkerboard pattern. The white background will be removed after generation.`;
+    const backgroundRule = transparentSupported ? TRANSPARENT_RULE : WHITE_BG_RULE;
+    const renderPrompt = STYLE_TEMPLATES[styleKey]
+      .replace("{user_prompt}", prompt.trim())
+      .replace("{background_rule}", backgroundRule);
 
     let imageBytes: Uint8Array | null = null;
     let providerStatus = 200;
