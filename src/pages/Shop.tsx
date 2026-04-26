@@ -153,18 +153,36 @@ const Shop = () => {
   // Fetch a personalised wait-time estimate based on current model + reference image count.
   useEffect(() => {
     let cancelled = false;
-    const t = setTimeout(async () => {
+    const FALLBACK_ETA: Record<string, number> = {
+      "gpt-image-1": 35,
+      "gpt-image-2": 12,
+      "nano-banana": 8,
+      "nano-banana-pro": 25,
+    };
+    const fetchEta = async (attempt = 0): Promise<void> => {
       try {
-        const { data } = await supabase.functions.invoke("get-generation-eta", {
+        const { data, error } = await supabase.functions.invoke("get-generation-eta", {
           body: { model, referenceCount: referenceImages.length },
         });
-        if (!cancelled && typeof data?.etaSeconds === "number") {
+        if (cancelled) return;
+        if (error || data?.fallback) {
+          // Transient runtime error — retry once, then fall back silently
+          if (attempt === 0) {
+            setTimeout(() => fetchEta(1), 1500);
+            return;
+          }
+          setEtaSeconds((FALLBACK_ETA[model] ?? 30) + referenceImages.length * 5);
+          return;
+        }
+        if (typeof data?.etaSeconds === "number") {
           setEtaSeconds(data.etaSeconds);
         }
       } catch {
-        /* silent — toast will fall back to a generic message */
+        if (cancelled) return;
+        setEtaSeconds((FALLBACK_ETA[model] ?? 30) + referenceImages.length * 5);
       }
-    }, 250);
+    };
+    const t = setTimeout(() => fetchEta(0), 250);
     return () => {
       cancelled = true;
       clearTimeout(t);
