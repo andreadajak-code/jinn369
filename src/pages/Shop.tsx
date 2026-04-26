@@ -753,10 +753,10 @@ const Shop = () => {
                               disabled={generating}
                               title="Choose model"
                               aria-label="Choose model"
-                              className="h-9 px-3 rounded-full bg-background/60 hover:bg-accent/10 backdrop-blur-md text-foreground transition-all border border-accent/20 flex items-center gap-1.5 text-[11px] uppercase tracking-wider disabled:opacity-50 shrink-0"
+                              className="h-9 px-2 sm:px-3 rounded-full bg-background/60 hover:bg-accent/10 backdrop-blur-md text-foreground transition-all border border-accent/20 flex items-center gap-1.5 text-[11px] uppercase tracking-wider disabled:opacity-50 shrink-0"
                             >
                               <Sparkles className="w-3.5 h-3.5 text-accent" />
-                              <span className="truncate max-w-[120px]">
+                              <span className="hidden sm:inline truncate max-w-[120px]">
                                 {MODELS.find((m) => m.id === model)?.label}
                               </span>
                               <span className="text-[9px] px-1.5 py-0.5 rounded-full bg-accent/20 text-foreground">
