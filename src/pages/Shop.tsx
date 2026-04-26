@@ -773,7 +773,7 @@ const Shop = () => {
                                   <button
                                     key={m.id}
                                     type="button"
-                                    onClick={() => setModel(m.id)}
+                                    onClick={() => { setModel(m.id); setModelPopoverOpen(false); }}
                                     className={`flex items-center justify-between gap-2 px-3 py-2 rounded-md text-sm transition-colors text-left ${
                                       active ? "bg-accent/15 text-foreground" : "hover:bg-accent/10 text-foreground/90"
                                     }`}
@@ -820,7 +820,7 @@ const Shop = () => {
                                   <button
                                     key={s.id}
                                     type="button"
-                                    onClick={() => setStyle(s.id)}
+                                    onClick={() => { setStyle(s.id); setStylePopoverOpen(false); }}
                                     className={`flex items-center justify-between gap-2 px-3 py-2 rounded-md text-sm transition-colors text-left ${
                                       active ? "bg-accent/15 text-foreground" : "hover:bg-accent/10 text-foreground/90"
                                     }`}
