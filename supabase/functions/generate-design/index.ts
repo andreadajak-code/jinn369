@@ -8,6 +8,8 @@ const corsHeaders = {
 
 const TRANSPARENT_RULE = `CRITICAL BACKGROUND RULE: The image MUST have a fully transparent background (alpha channel). Do NOT render any background, scenery, frame, paper texture, gradient, solid color fill, or checkerboard/checkered transparency-indicator pattern. Only the subject itself should be visible — every pixel outside the subject must be transparent. The subject must have clean, well-defined edges with crisp separation from the transparent background.`;
 
+const WHITE_BG_RULE = `CRITICAL BACKGROUND RULE: Render the subject fully isolated on a pure flat white background (#FFFFFF). The background must be solid, even, pure white — no off-white, no cream, no gray, no paper texture, no gradient, no vignette, no scenery, no frame, no border, no shadow on the background, no checkerboard transparency-indicator pattern. The subject itself must have crisp, well-defined edges with strong contrast against the white so it can be cleanly separated by an automated background-removal pass after generation. Do NOT mention or imply transparency.`;
+
 // ---------------------------------------------------------------------------
 // Master Prompt Architecture (POD-ready)
 //
