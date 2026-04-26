@@ -202,8 +202,10 @@ const Shop = () => {
   };
 
   const isCustomizing = viewMode === "customizing";
-  const mysticalUrl = useMysticalDesign(generating);
-  const projectedDesign = mysticalUrl || composited || design || undefined;
+  // While generating, project the live animated mystical sigil through the same
+  // canvas-composite path as a real design — so it appears fixed inside the
+  // print area on the 3D model. The visible DesignCanvas is hidden meanwhile.
+  const projectedDesign = (generating && mysticalFrame) || composited || design || undefined;
 
   return (
     <div className="min-h-screen overflow-x-hidden relative">
