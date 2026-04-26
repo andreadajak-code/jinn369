@@ -521,25 +521,6 @@ const Shop = () => {
             </button>
           )}
 
-          {/* "Make your wish…" prompt — shown over the 3D model before any generation
-              has happened. Animates out as soon as generation begins. */}
-          <AnimatePresence>
-            {isCustomizing && !design && designHistory.length === 0 && !generating && (
-              <motion.div
-                key="make-your-wish"
-                initial={{ opacity: 0, y: 12, scale: 0.96 }}
-                animate={{ opacity: 1, y: 0, scale: 1 }}
-                exit={{ opacity: 0, y: -12, scale: 0.96 }}
-                transition={{ duration: 0.6, ease: "easeOut" }}
-                className="absolute inset-0 z-20 flex items-center justify-center pointer-events-none px-6"
-              >
-                <div className="font-display text-3xl sm:text-5xl md:text-6xl font-bold uppercase tracking-[0.2em] text-gradient-ember drop-shadow-[0_0_30px_hsl(var(--jinn-ember)/0.5)] text-center">
-                  Make your wish…
-                </div>
-              </motion.div>
-            )}
-          </AnimatePresence>
-
           {/* 3D Scene */}
           <div className="absolute inset-0 z-10">
             <ShopScene
@@ -549,7 +530,9 @@ const Shop = () => {
               selectedColor={color}
               selectedDesign={projectedDesign}
               designs={projectedDesign ? { front: projectedDesign, back: projectedDesign } : undefined}
-              designSourceKey={generating ? "__mystical__" : design ?? null}
+              designSourceKey={
+                generating ? "__mystical__" : design ?? (showWishOnModel ? "__wish__" : null)
+              }
               activeZone={activeZone}
               isFullscreen={isFullscreen}
               mode={viewMode}
