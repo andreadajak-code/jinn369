@@ -488,16 +488,22 @@ const Hero3DCarousel = () => {
 
   return (
     <div className="w-full h-full relative">
-      <Canvas
-        camera={{ position: [0, 0, 10], fov: 35 }}
-        dpr={[1, 1.5]}
-        gl={{ alpha: true }}
-        style={{ background: 'transparent' }}
+      {/* Canvas overflows container vertically so the model isn't cropped, while wrapper stays put */}
+      <div
+        className="absolute left-0 right-0 pointer-events-none"
+        style={{ top: '-25vh', bottom: '-10vh' }}
       >
-        <Suspense fallback={null}>
-          <HeroCarouselScene designs={designs} onCycleChange={setActiveItem} />
-        </Suspense>
-      </Canvas>
+        <Canvas
+          camera={{ position: [0, 0, 10], fov: 35 }}
+          dpr={[1, 1.5]}
+          gl={{ alpha: true }}
+          style={{ background: 'transparent', pointerEvents: 'auto' }}
+        >
+          <Suspense fallback={null}>
+            <HeroCarouselScene designs={designs} onCycleChange={setActiveItem} />
+          </Suspense>
+        </Canvas>
+      </div>
 
       {/* Floating info overlay */}
       <div className="absolute left-1/2 -translate-x-1/2 bottom-3 sm:bottom-6 z-10 w-full flex justify-center px-4">
