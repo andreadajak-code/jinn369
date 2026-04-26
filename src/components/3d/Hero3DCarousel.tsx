@@ -25,7 +25,8 @@ const PRODUCTS: ProductDef[] = [
 ];
 
 // Carousel order: 2 per product
-const CAROUSEL_PRODUCTS: ProductId[] = ['tshirt', 'tshirt', 'hoodie', 'hoodie', 'cap', 'cap', 'bottle', 'bottle'];
+// Mixed order — never two of the same product back-to-back, 2 each across 8 slots
+const CAROUSEL_PRODUCTS: ProductId[] = ['tshirt', 'hoodie', 'cap', 'bottle', 'hoodie', 'tshirt', 'bottle', 'cap'];
 
 const CYCLE_INTERVAL = 5000;
 const GLITCH_OUT_MS = 350;
@@ -45,10 +46,29 @@ interface ShowcaseItem {
   reference_count: number;
 }
 
-// Apply per-product UV transforms to match the shop's print mesh setup
-const applyFrontUVs = (tex: THREE.Texture, productId: ProductId) => {
+// Apply per-product UV transforms — front and back use different settings (mirrors ShopScene)
+const applyPrintUVs = (tex: THREE.Texture, productId: ProductId, isBack: boolean) => {
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.center.set(0.5, 0.5);
+
+  if (isBack) {
+    tex.flipY = false;
+    tex.wrapS = THREE.ClampToEdgeWrapping;
+    tex.wrapT = THREE.ClampToEdgeWrapping;
+    if (productId === 'hoodie') {
+      tex.repeat.set(-7.26, 7.26);
+      tex.offset.set(-0.28, 1.90);
+    } else if (productId === 'tshirt') {
+      tex.repeat.set(5.31, 5.31);
+      tex.offset.set(-0.25, 0.15);
+    } else {
+      tex.repeat.set(-1, 1);
+      tex.offset.set(0, 0);
+    }
+    tex.needsUpdate = true;
+    return;
+  }
+
   if (productId === 'hoodie') {
     tex.flipY = false;
     tex.wrapS = THREE.RepeatWrapping;
@@ -71,15 +91,8 @@ const applyFrontUVs = (tex: THREE.Texture, productId: ProductId) => {
     tex.flipY = false;
     tex.wrapS = THREE.ClampToEdgeWrapping;
     tex.wrapT = THREE.ClampToEdgeWrapping;
-    tex.center.set(0.5, 0.5);
     tex.repeat.set(6.25, 6.25);
     tex.offset.set(-0.3, 0.18);
-  } else {
-    tex.flipY = true;
-    tex.wrapS = THREE.RepeatWrapping;
-    tex.wrapT = THREE.RepeatWrapping;
-    tex.repeat.set(-1, 1);
-    tex.offset.set(0, 0);
   }
   tex.needsUpdate = true;
 };
@@ -102,7 +115,7 @@ const HeroModel = ({
   const { scene } = useGLTF(product.url);
   const groupRef = useRef<THREE.Group>(null);
   const bodyMatsRef = useRef<THREE.MeshStandardMaterial[]>([]);
-  const printMatsRef = useRef<THREE.MeshStandardMaterial[]>([]);
+  const printMatsRef = useRef<{ mat: THREE.MeshStandardMaterial; isBack: boolean }[]>([]);
   const glitchUniformsRef = useRef<{ uGlitch: { value: number }; uTime: { value: number }; uOpacity: { value: number } }[]>([]);
   const timeRef = useRef(0);
 
@@ -132,7 +145,7 @@ const HeroModel = ({
           const std = (mat as THREE.MeshStandardMaterial).clone();
           std.color.set('#ffffff');
           std.transparent = true;
-          std.opacity = 0; // hidden until a design loads
+          std.opacity = 0;
           std.toneMapped = false;
           std.roughness = 1;
           std.metalness = 0;
@@ -142,7 +155,7 @@ const HeroModel = ({
           std.polygonOffsetUnits = -1;
           std.map = null;
           std.needsUpdate = true;
-          printMatsRef.current.push(std);
+          printMatsRef.current.push({ mat: std, isBack });
           return std;
         };
         if (Array.isArray(m.material)) m.material = m.material.map(processPrint);
@@ -242,10 +255,10 @@ const HeroModel = ({
     });
   }, [color]);
 
-  // Load design texture on print mesh
+  // Load design texture on print mesh — separate front and back textures with their own UVs
   useEffect(() => {
     if (!designUrl) {
-      printMatsRef.current.forEach(mat => {
+      printMatsRef.current.forEach(({ mat }) => {
         mat.map = null;
         mat.opacity = 0;
         mat.needsUpdate = true;
@@ -255,10 +268,12 @@ const HeroModel = ({
     const loader = new THREE.TextureLoader();
     loader.setCrossOrigin('anonymous');
     let cancelled = false;
-    loader.load(designUrl, (tex) => {
+    loader.load(designUrl, (baseTex) => {
       if (cancelled) return;
-      applyFrontUVs(tex, product.id);
-      printMatsRef.current.forEach(mat => {
+      printMatsRef.current.forEach(({ mat, isBack }) => {
+        const tex = baseTex.clone();
+        tex.image = baseTex.image;
+        applyPrintUVs(tex, product.id, isBack);
         mat.map = tex;
         mat.opacity = 1;
         mat.needsUpdate = true;
@@ -289,7 +304,7 @@ const HeroModel = ({
     });
 
     // Print mesh fades with body
-    printMatsRef.current.forEach((mat) => {
+    printMatsRef.current.forEach(({ mat }) => {
       if (mat.map) mat.opacity = opacity;
     });
   });
