@@ -282,10 +282,23 @@ const HeroModel = ({
     return () => { cancelled = true; };
   }, [designUrl, product.id]);
 
+  // Base Y rotation so the print-area faces the camera
+  const baseYRotation = useMemo(() => {
+    // hoodie & tshirt: print is on the BACK mesh visible to camera; rotate 180°
+    if (product.id === 'hoodie' || product.id === 'tshirt') return Math.PI;
+    return 0;
+  }, [product.id]);
+
   useFrame((_, delta) => {
     timeRef.current += delta;
-    if (isPrimary) rotationRef.current += delta * 0.4;
-    if (groupRef.current) groupRef.current.rotation.y = rotationRef.current;
+
+    // Smoothly ease group rotation toward base + mouse tilt (driven via rotationRef from scene)
+    if (groupRef.current) {
+      const targetY = baseYRotation + rotationRef.current;
+      const targetX = (rotationRef as any).xTilt ?? 0;
+      groupRef.current.rotation.y += (targetY - groupRef.current.rotation.y) * Math.min(1, delta * 6);
+      groupRef.current.rotation.x += (targetX - groupRef.current.rotation.x) * Math.min(1, delta * 6);
+    }
 
     const opacity = 1 - transitionProgress;
     const isFading = opacity < 0.99;
