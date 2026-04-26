@@ -47,11 +47,11 @@ type ModelId = typeof MODELS[number]["id"];
 // i.e. everything except gpt-image-1). Lets us A/B different fal.ai cutout models
 // — exposed in the DesignCanvas so you can re-run on the same generated image.
 export const BG_REMOVERS = [
-  { id: "birefnet-matting", label: "BiRefNet Matting", hint: "Default · hair / fur on photos" },
+  { id: "pixelcut", label: "Pixelcut", hint: "Default · fast · clean edges" },
+  { id: "birefnet-matting", label: "BiRefNet Matting", hint: "Hair / fur on photos" },
   { id: "birefnet-heavy", label: "BiRefNet Heavy", hint: "Most accurate general" },
   { id: "birefnet-portrait", label: "BiRefNet Portrait", hint: "People / faces" },
   { id: "bria-rmbg-2", label: "Bria RMBG 2.0", hint: "Pro e-commerce cutouts" },
-  { id: "pixelcut", label: "Pixelcut", hint: "Fast · clean edges" },
   { id: "ben-v2", label: "BEN v2", hint: "Fast · high quality" },
 ] as const;
 
