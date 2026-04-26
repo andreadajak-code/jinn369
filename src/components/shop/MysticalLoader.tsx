@@ -76,11 +76,10 @@ function buildMysticalSvg(): string {
     </g>
   </defs>
 
-  <!-- Master group: one-shot scale+fade IN, then stays at full scale while inner animations loop -->
-  <g id="all" opacity="0" transform="scale(0.4)">
-    <animate attributeName="opacity" from="0" to="1" dur="0.7s" begin="0s" fill="freeze"/>
-    <animateTransform attributeName="transform" type="scale"
-      values="0.4; 1.08; 1" keyTimes="0; 0.7; 1" dur="0.8s" begin="0s" fill="freeze"/>
+  <!-- Master group: rendered fully visible from t=0 because this SVG is rasterized
+       to a static texture for the 3D scene (SMIL doesn't tick once decoded). The
+       intro/loop animation is provided by the DOM overlay (MysticalOverlay). -->
+  <g id="all" opacity="1" transform="scale(1)">
 
     <circle r="220" fill="url(#haze)">
       <animate attributeName="r" values="180;230;210;230;180" dur="4s" repeatCount="indefinite"/>
