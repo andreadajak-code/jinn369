@@ -522,7 +522,7 @@ const Hero3DCarousel = () => {
           camera={{ position: [0, 0, 10], fov: 35 }}
           dpr={[1, 1.5]}
           gl={{ alpha: true }}
-          style={{ background: 'transparent', pointerEvents: 'auto' }}
+          style={{ background: 'transparent', pointerEvents: 'none' }}
         >
           <Suspense fallback={null}>
             <HeroCarouselScene designs={designs} onCycleChange={setActiveItem} />
