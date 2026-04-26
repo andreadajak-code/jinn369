@@ -958,12 +958,13 @@ const ProductModel = ({
         const { isActive, isCustomizing, frontUrl, backUrl, label, activeZone, mode } = stateRef.current;
 
         if (stateRef.current.isMysticalDesign) {
+            const md = Math.min(delta, 0.1);
             // Intro: ease the texture from invisible/contracted to fully visible.
             if (mysticalIntroRef.current < 1) {
-                mysticalIntroRef.current = Math.min(1, mysticalIntroRef.current + clampedDelta / 0.7);
+                mysticalIntroRef.current = Math.min(1, mysticalIntroRef.current + md / 0.7);
             }
             // Continuous spin (radians/sec). Slow + hypnotic, like a spell sigil.
-            mysticalRotRef.current += clampedDelta * 0.6;
+            mysticalRotRef.current += md * 0.6;
 
             const introT = mysticalIntroRef.current;
             // easeOutBack-ish for a subtle scale-in pop
