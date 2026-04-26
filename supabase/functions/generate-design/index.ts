@@ -19,7 +19,67 @@ const STYLE_TEMPLATES: Record<string, string> = {
 
 const OPENAI_GENERATE_URL = "https://api.openai.com/v1/images/generations";
 const OPENAI_EDIT_URL = "https://api.openai.com/v1/images/edits";
-const FAL_SUBMIT_URL = "https://queue.fal.run/fal-ai/birefnet/v2";
+// Background-remover registry. All endpoints follow the same fal.ai queue pattern
+// (POST → status_url/response_url → fetch resulting image URL). Each entry just
+// supplies the submit URL and the request body builder.
+type BgRemoverId =
+  | "birefnet-heavy"
+  | "birefnet-matting"
+  | "birefnet-portrait"
+  | "bria-rmbg-2"
+  | "pixelcut"
+  | "ben-v2";
+
+const BG_REMOVERS: Record<BgRemoverId, { url: string; body: (dataUrl: string) => Record<string, unknown> }> = {
+  "birefnet-heavy": {
+    url: "https://queue.fal.run/fal-ai/birefnet/v2",
+    body: (dataUrl) => ({
+      image_url: dataUrl,
+      model: "General Use (Heavy)",
+      operating_resolution: "2048x2048",
+      output_format: "png",
+      output_mask: false,
+      refine_foreground: true,
+    }),
+  },
+  "birefnet-matting": {
+    url: "https://queue.fal.run/fal-ai/birefnet/v2",
+    body: (dataUrl) => ({
+      image_url: dataUrl,
+      model: "Matting",
+      operating_resolution: "2048x2048",
+      output_format: "png",
+      output_mask: false,
+      refine_foreground: true,
+    }),
+  },
+  "birefnet-portrait": {
+    url: "https://queue.fal.run/fal-ai/birefnet/v2",
+    body: (dataUrl) => ({
+      image_url: dataUrl,
+      model: "Portrait",
+      operating_resolution: "2048x2048",
+      output_format: "png",
+      output_mask: false,
+      refine_foreground: true,
+    }),
+  },
+  "bria-rmbg-2": {
+    url: "https://queue.fal.run/fal-ai/bria/background/remove",
+    body: (dataUrl) => ({ image_url: dataUrl }),
+  },
+  "pixelcut": {
+    url: "https://queue.fal.run/pixelcut/background-removal",
+    body: (dataUrl) => ({ image_url: dataUrl, output_format: "rgba" }),
+  },
+  "ben-v2": {
+    url: "https://queue.fal.run/fal-ai/ben/v2/image",
+    body: (dataUrl) => ({ image_url: dataUrl }),
+  },
+};
+
+const DEFAULT_BG_REMOVER: BgRemoverId = "birefnet-heavy";
+
 const GEMINI_API_BASE = "https://generativelanguage.googleapis.com/v1beta/models";
 
 // Map our internal model IDs → native Gemini model identifiers.
@@ -50,33 +110,27 @@ function bytesToBase64(bytes: Uint8Array): string {
   return btoa(binary);
 }
 
-async function removeBackgroundWithFal(imageBytes: Uint8Array): Promise<Uint8Array | null> {
+async function removeBackgroundWithFal(
+  imageBytes: Uint8Array,
+  removerId: BgRemoverId = DEFAULT_BG_REMOVER,
+): Promise<Uint8Array | null> {
   const FAL_KEY = Deno.env.get("FAL_KEY");
   if (!FAL_KEY) return null;
 
-  const submitRes = await fetch(FAL_SUBMIT_URL, {
+  const remover = BG_REMOVERS[removerId] ?? BG_REMOVERS[DEFAULT_BG_REMOVER];
+  const dataUrl = `data:image/png;base64,${bytesToBase64(imageBytes)}`;
+
+  const submitRes = await fetch(remover.url, {
     method: "POST",
     headers: {
       "Authorization": `Key ${FAL_KEY}`,
       "Content-Type": "application/json",
     },
-    body: JSON.stringify({
-      image_url: `data:image/png;base64,${bytesToBase64(imageBytes)}`,
-      // "General Use (Heavy)" is BiRefNet's most accurate general-purpose model — far better
-      // than "Matting" for graphic/illustrative artwork on a flat background. "Matting" is
-      // tuned for hair/fur on photographic subjects and tends to make solid graphic regions
-      // semi-transparent or carve out detail it mistakes for background.
-      model: "General Use (Heavy)",
-      operating_resolution: "2048x2048",
-      output_format: "png",
-      output_mask: false,
-      // refine_foreground cleans up colour bleed from the (white) background on the kept pixels
-      refine_foreground: true,
-    }),
+    body: JSON.stringify(remover.body(dataUrl)),
   });
 
   if (!submitRes.ok) {
-    console.error("background removal submit failed:", submitRes.status, await submitRes.text());
+    console.error(`bg-remover[${removerId}] submit failed:`, submitRes.status, await submitRes.text());
     return null;
   }
 
@@ -93,7 +147,7 @@ async function removeBackgroundWithFal(imageBytes: Uint8Array): Promise<Uint8Arr
     const statusData = await statusRes.json();
     if (statusData?.status === "COMPLETED") break;
     if (statusData?.status === "FAILED" || statusData?.status === "ERROR") {
-      console.error("background removal job failed:", statusData);
+      console.error(`bg-remover[${removerId}] job failed:`, statusData);
       return null;
     }
   }
@@ -101,8 +155,13 @@ async function removeBackgroundWithFal(imageBytes: Uint8Array): Promise<Uint8Arr
   const resultRes = await fetch(responseUrl, { headers: { "Authorization": `Key ${FAL_KEY}` } });
   if (!resultRes.ok) return null;
   const result = await resultRes.json();
-  const outUrl: string | undefined = result?.image?.url;
-  if (!outUrl) return null;
+  // Different models put the resulting image at slightly different paths.
+  const outUrl: string | undefined =
+    result?.image?.url ?? result?.images?.[0]?.url ?? result?.output?.url;
+  if (!outUrl) {
+    console.error(`bg-remover[${removerId}] no image in result:`, JSON.stringify(result).slice(0, 500));
+    return null;
+  }
 
   const pngRes = await fetch(outUrl);
   if (!pngRes.ok) return null;
@@ -210,7 +269,11 @@ Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
   try {
-    const { prompt, style, referenceImage, referenceImages, model: requestedModel } = await req.json();
+    const { prompt, style, referenceImage, referenceImages, model: requestedModel, bgRemover: requestedBgRemover } = await req.json();
+    const bgRemover: BgRemoverId =
+      (typeof requestedBgRemover === "string" && requestedBgRemover in BG_REMOVERS)
+        ? (requestedBgRemover as BgRemoverId)
+        : DEFAULT_BG_REMOVER;
 
     if (!prompt || typeof prompt !== "string" || prompt.trim().length === 0) {
       return jsonResponse({ error: "Prompt is required" }, 400);
@@ -485,7 +548,7 @@ Deno.serve(async (req) => {
     const originalBytes = transparentSupported ? null : imageBytes;
 
     if (!transparentSupported) {
-      const processed = await removeBackgroundWithFal(imageBytes);
+      const processed = await removeBackgroundWithFal(imageBytes, bgRemover);
       if (processed) {
         imageBytes = processed;
       } else {

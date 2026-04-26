@@ -41,6 +41,19 @@ const MODELS = [
 
 type ModelId = typeof MODELS[number]["id"];
 
+// Background removers (only used for models that don't natively produce transparency,
+// i.e. everything except gpt-image-1). Lets us A/B different fal.ai cutout models.
+const BG_REMOVERS = [
+  { id: "birefnet-heavy", label: "BiRefNet Heavy", hint: "Default · most accurate general" },
+  { id: "birefnet-matting", label: "BiRefNet Matting", hint: "Hair / fur on photos" },
+  { id: "birefnet-portrait", label: "BiRefNet Portrait", hint: "People / faces" },
+  { id: "bria-rmbg-2", label: "Bria RMBG 2.0", hint: "Pro e-commerce cutouts" },
+  { id: "pixelcut", label: "Pixelcut", hint: "Fast · clean edges" },
+  { id: "ben-v2", label: "BEN v2", hint: "Fast · high quality" },
+] as const;
+
+type BgRemoverId = typeof BG_REMOVERS[number]["id"];
+
 const PRODUCT_KEYS: ProductId[] = ["hoodie", "tshirt", "cap", "bottle"];
 
 const Shop = () => {
@@ -62,6 +75,7 @@ const Shop = () => {
   const [prompt, setPrompt] = useState("");
   const [style, setStyle] = useState<StyleId>("inkpunk");
   const [model, setModel] = useState<ModelId>("gpt-image-2");
+  const [bgRemover, setBgRemover] = useState<BgRemoverId>("birefnet-heavy");
   const [generating, setGenerating] = useState(false);
   const [composited, setComposited] = useState<string | null>(null);
   const [mysticalFrame, setMysticalFrame] = useState<string | null>(null);
@@ -211,6 +225,7 @@ const Shop = () => {
           prompt: text,
           style,
           model,
+          bgRemover,
           referenceImages: referenceImages.length > 0 ? referenceImages : undefined,
         },
         headers: { "x-fingerprint": getFingerprint() },
@@ -611,6 +626,53 @@ const Shop = () => {
                             </div>
                           </PopoverContent>
                         </Popover>
+
+                        {/* Background remover picker — only relevant for models that don't natively
+                            produce transparency (i.e. everything except gpt-image-1). */}
+                        {model !== "gpt-image-1" && (
+                          <Popover>
+                            <PopoverTrigger asChild>
+                              <button
+                                type="button"
+                                disabled={generating}
+                                title="Background remover"
+                                aria-label="Background remover"
+                                className="h-9 px-3 rounded-full bg-background/60 hover:bg-accent/10 backdrop-blur-md text-foreground transition-all border border-accent/20 flex items-center gap-1.5 text-[11px] uppercase tracking-wider disabled:opacity-50 shrink-0"
+                              >
+                                <Shrink className="w-3.5 h-3.5 text-accent" />
+                                <span className="truncate max-w-[120px]">
+                                  {BG_REMOVERS.find((r) => r.id === bgRemover)?.label}
+                                </span>
+                                <ChevronDown className="w-3.5 h-3.5 opacity-70" />
+                              </button>
+                            </PopoverTrigger>
+                            <PopoverContent align="start" className="w-72 p-1.5 bg-background/95 backdrop-blur border-accent/20">
+                              <div className="px-2 pt-1.5 pb-1 text-[10px] uppercase tracking-wider text-muted-foreground">
+                                Background remover
+                              </div>
+                              <div className="flex flex-col gap-0.5">
+                                {BG_REMOVERS.map((r) => {
+                                  const active = bgRemover === r.id;
+                                  return (
+                                    <button
+                                      key={r.id}
+                                      type="button"
+                                      onClick={() => setBgRemover(r.id)}
+                                      className={`flex items-center justify-between gap-2 px-3 py-2 rounded-md text-sm transition-colors text-left ${
+                                        active ? "bg-accent/15 text-foreground" : "hover:bg-accent/10 text-foreground/90"
+                                      }`}
+                                    >
+                                      <div className="flex flex-col min-w-0">
+                                        <span className="text-sm leading-tight">{r.label}</span>
+                                        <span className="text-[10px] uppercase tracking-wider text-muted-foreground">{r.hint}</span>
+                                      </div>
+                                    </button>
+                                  );
+                                })}
+                              </div>
+                            </PopoverContent>
+                          </Popover>
+                        )}
 
                         <div className="flex-1" />
 
