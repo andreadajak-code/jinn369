@@ -27,7 +27,10 @@ function drawSigil(ctx: CanvasRenderingContext2D, size: number, t: number, intro
   const eased = 1 - Math.pow(1 - intro, 3);
   ctx.save();
   ctx.translate(cx, cy);
-  ctx.scale(0.6 + 0.4 * eased, 0.6 + 0.4 * eased);
+  // Overall sigil scale (0.75 = 25% smaller than before)
+  const baseScale = 0.75;
+  const introScale = (0.6 + 0.4 * eased) * baseScale;
+  ctx.scale(introScale, introScale);
   ctx.globalAlpha = eased;
 
   // Soft haze
