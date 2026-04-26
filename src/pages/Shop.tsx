@@ -746,7 +746,7 @@ const Shop = () => {
                         </Popover>
 
                         {/* Model picker dropdown */}
-                        <Popover>
+                        <Popover open={modelPopoverOpen} onOpenChange={setModelPopoverOpen}>
                           <PopoverTrigger asChild>
                             <button
                               type="button"
@@ -796,7 +796,7 @@ const Shop = () => {
                             so it can be re-applied to the current image without re-generating. */}
 
                         {/* Style picker dropdown — same visual language as the model picker */}
-                        <Popover>
+                        <Popover open={stylePopoverOpen} onOpenChange={setStylePopoverOpen}>
                           <PopoverTrigger asChild>
                             <button
                               type="button"
