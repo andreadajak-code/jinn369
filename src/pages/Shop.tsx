@@ -836,9 +836,8 @@ const Shop = () => {
                         <div className="flex-1" />
 
                         {/* Enhance prompt — uses Gemini Flash to rewrite the user's text */}
+                        <div className="flex items-center gap-2 ml-auto">
                         <button
-                          type="button"
-                          onClick={enhancePrompt}
                           disabled={generating || enhancing || !prompt.trim()}
                           aria-label="Enhance prompt"
                           title="Enhance prompt with AI"
