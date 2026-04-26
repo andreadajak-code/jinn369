@@ -623,8 +623,9 @@ const Shop = () => {
                   )}
 
                   {/* AI prompt bar */}
-                  <div className="relative w-full bg-background/40 backdrop-blur-xl border border-accent/20 rounded-2xl shadow-2xl p-3">
+                  <div className="relative w-full bg-background/40 backdrop-blur-xl border border-accent/20 rounded-2xl shadow-2xl p-3 overflow-hidden">
                     <MysticalOverlay active={generating} />
+                    <div className={generating ? "blur-md transition-[filter] duration-300 pointer-events-none select-none" : "transition-[filter] duration-300"}>
                     {(referenceImages.length > 0 || design) && (
                       <div className="flex items-center gap-2 mb-2 px-1 flex-wrap">
                         {referenceImages.map((src, i) => (
