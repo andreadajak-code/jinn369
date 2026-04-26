@@ -957,80 +957,10 @@ const ProductModel = ({
 
         const { isActive, isCustomizing, frontUrl, backUrl, label, activeZone, mode } = stateRef.current;
 
-        if (stateRef.current.isMysticalDesign) {
-            const md = Math.min(delta, 0.1);
-            // Intro: ease the texture from invisible/contracted to fully visible.
-            if (mysticalIntroRef.current < 1) {
-                mysticalIntroRef.current = Math.min(1, mysticalIntroRef.current + md / 0.7);
-            }
-            // Continuous spin (radians/sec). Slow + hypnotic, like a spell sigil.
-            mysticalRotRef.current += md * 0.6;
+        // Mystical loader is now drawn directly into the projected design canvas
+        // (see MysticalCanvas), so no per-frame texture transforms are needed —
+        // it inherits the print-area UV mapping like a normal design.
 
-            const introT = mysticalIntroRef.current;
-            // easeOutBack-ish for a subtle scale-in pop
-            const eased = 1 - Math.pow(1 - introT, 3);
-            const pulse = 1 + Math.sin(performance.now() / 400) * 0.04;
-            const scaleFactor = (0.6 + 0.4 * eased) * pulse;
-
-            const applyMystical = (tex: THREE.Texture, baseRepeatX: number, baseRepeatY: number, baseOffsetX: number, baseOffsetY: number) => {
-                // Rotate around the actual UV center of the print decal so the
-                // animation stays pinned inside the print area instead of sweeping
-                // across the model surface.
-                const cx = baseOffsetX + baseRepeatX * 0.5;
-                const cy = baseOffsetY + baseRepeatY * 0.5;
-                tex.center.set(cx, cy);
-                tex.rotation = mysticalRotRef.current;
-                // Pulse via repeat around the same center — keeps decal locked in place.
-                tex.repeat.set(baseRepeatX / scaleFactor, baseRepeatY / scaleFactor);
-                // Compensate offset so the decal center stays at (cx, cy) after scaling.
-                tex.offset.set(cx - (baseRepeatX / scaleFactor) * 0.5, cy - (baseRepeatY / scaleFactor) * 0.5);
-                tex.needsUpdate = true;
-            };
-
-            // Capture base repeat + offset once per material so spin/pulse is relative.
-            if (!frontTexture.userData.mysticalBase) {
-                frontTexture.userData.mysticalBase = {
-                    rx: frontTexture.repeat.x, ry: frontTexture.repeat.y,
-                    ox: frontTexture.offset.x, oy: frontTexture.offset.y,
-                };
-            }
-            if (!backTexture.userData.mysticalBase) {
-                backTexture.userData.mysticalBase = {
-                    rx: backTexture.repeat.x, ry: backTexture.repeat.y,
-                    ox: backTexture.offset.x, oy: backTexture.offset.y,
-                };
-            }
-            const fb = frontTexture.userData.mysticalBase;
-            const bb = backTexture.userData.mysticalBase;
-            applyMystical(frontTexture, fb.rx, fb.ry, fb.ox, fb.oy);
-            applyMystical(backTexture, bb.rx, bb.ry, bb.ox, bb.oy);
-
-            // Fade material opacity for the intro.
-            frontMaterialsRef.current.forEach(mat => { mat.opacity = eased; });
-            backMaterialsRef.current.forEach(mat => { mat.opacity = eased; });
-
-            wasMysticalRef.current = true;
-        } else if (wasMysticalRef.current) {
-            // Reset: leaving mystical state — restore texture transforms and opacity.
-            mysticalIntroRef.current = 0;
-            mysticalRotRef.current = 0;
-            const resetTex = (tex: THREE.Texture) => {
-                tex.rotation = 0;
-                tex.center.set(0, 0);
-                if (tex.userData.mysticalBase) {
-                    const b = tex.userData.mysticalBase;
-                    tex.repeat.set(b.rx, b.ry);
-                    tex.offset.set(b.ox, b.oy);
-                    delete tex.userData.mysticalBase;
-                }
-                tex.needsUpdate = true;
-            };
-            resetTex(frontTexture);
-            resetTex(backTexture);
-            frontMaterialsRef.current.forEach(mat => { mat.opacity = 1; });
-            backMaterialsRef.current.forEach(mat => { mat.opacity = 1; });
-            wasMysticalRef.current = false;
-        }
 
         const shouldHide = isCustomizing && !isActive;
         const effectiveFrontUrl = shouldHide ? null : frontUrl;
