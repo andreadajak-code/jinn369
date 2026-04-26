@@ -28,6 +28,12 @@ const STYLES = [
   { id: "psychedelic", label: "Psychedelic" },
   { id: "cartoon", label: "Cartoon" },
   { id: "popart", label: "Pop Art" },
+  { id: "quietluxury", label: "Quiet Luxury" },
+  { id: "darkfeminine", label: "Dark Feminine" },
+  { id: "modernnatural", label: "Modern Natural" },
+  { id: "retrofuturist", label: "Retro-Futurist" },
+  { id: "twilightrave", label: "Twilight Rave" },
+  { id: "aidreamscape", label: "AI Dreamscape" },
 ] as const;
 
 type StyleId = typeof STYLES[number]["id"];
