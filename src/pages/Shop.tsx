@@ -384,10 +384,53 @@ const Shop = () => {
   };
 
   const isCustomizing = viewMode === "customizing";
-  // While generating, project the live animated mystical sigil through the same
-  // canvas-composite path as a real design — so it appears fixed inside the
-  // print area on the 3D model. The visible DesignCanvas is hidden meanwhile.
-  const projectedDesign = (generating && mysticalFrame) || composited || design || undefined;
+
+  // "Make your wish…" texture projected onto the model before any design exists.
+  // Built once as a transparent PNG data URL so it flows through the same projection
+  // path as a real design (no UV drift) and the 3D scene treats it as a static design.
+  const wishTexture = useMemo(() => {
+    const size = 1024;
+    const c = document.createElement("canvas");
+    c.width = size;
+    c.height = size;
+    const ctx = c.getContext("2d");
+    if (!ctx) return null;
+    ctx.clearRect(0, 0, size, size);
+
+    // Soft ember glow behind the text
+    const glow = ctx.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size * 0.45);
+    glow.addColorStop(0, "rgba(255, 179, 71, 0.35)");
+    glow.addColorStop(1, "rgba(255, 85, 0, 0)");
+    ctx.fillStyle = glow;
+    ctx.beginPath();
+    ctx.arc(size / 2, size / 2, size * 0.45, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.font = `900 ${Math.floor(size * 0.11)}px "Cinzel", "Cormorant Garamond", "Georgia", serif`;
+    ctx.fillStyle = "#fff6c8";
+    ctx.shadowColor = "rgba(255, 138, 26, 0.95)";
+    ctx.shadowBlur = size * 0.04;
+    const lines = ["MAKE", "YOUR", "WISH…"];
+    const lineH = size * 0.13;
+    const startY = size / 2 - lineH;
+    lines.forEach((line, i) => {
+      ctx.fillText(line, size / 2, startY + i * lineH, size * 0.9);
+    });
+    return c.toDataURL("image/png");
+  }, []);
+
+  const hasAnyDesign = !!design || designHistory.length > 0;
+  const showWishOnModel = isCustomizing && !hasAnyDesign && !generating;
+
+  // While generating → animated sigil; before any design → "Make your wish…" projected
+  // on the model; otherwise → the user's current design.
+  const projectedDesign =
+    (generating && mysticalFrame) ||
+    composited ||
+    design ||
+    (showWishOnModel ? wishTexture ?? undefined : undefined);
 
   return (
     <div className="min-h-screen overflow-x-hidden relative">
