@@ -115,7 +115,7 @@ const HeroModel = ({
   const { scene } = useGLTF(product.url);
   const groupRef = useRef<THREE.Group>(null);
   const bodyMatsRef = useRef<THREE.MeshStandardMaterial[]>([]);
-  const printMatsRef = useRef<THREE.MeshStandardMaterial[]>([]);
+  const printMatsRef = useRef<{ mat: THREE.MeshStandardMaterial; isBack: boolean }[]>([]);
   const glitchUniformsRef = useRef<{ uGlitch: { value: number }; uTime: { value: number }; uOpacity: { value: number } }[]>([]);
   const timeRef = useRef(0);
 
