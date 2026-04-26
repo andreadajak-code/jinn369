@@ -55,7 +55,8 @@ const Shop = () => {
   const [generating, setGenerating] = useState(false);
   const [composited, setComposited] = useState<string | null>(null);
   const [mysticalFrame, setMysticalFrame] = useState<string | null>(null);
-  const [referenceImage, setReferenceImage] = useState<string | null>(null);
+  const [referenceImages, setReferenceImages] = useState<string[]>([]);
+  const MAX_REFS = 4;
   const [designHistory, setDesignHistory] = useState<string[]>([]);
 
   const refUploadRef = useRef<HTMLInputElement>(null);
