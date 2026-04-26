@@ -759,9 +759,6 @@ const Shop = () => {
                               <span className="hidden sm:inline truncate max-w-[120px]">
                                 {MODELS.find((m) => m.id === model)?.label}
                               </span>
-                              <span className="text-[9px] px-1.5 py-0.5 rounded-full bg-accent/20 text-foreground">
-                                {MODELS.find((m) => m.id === model)?.cost}cr
-                              </span>
                               <ChevronDown className="w-3.5 h-3.5 opacity-70" />
                             </button>
                           </PopoverTrigger>
