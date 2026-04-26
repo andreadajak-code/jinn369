@@ -249,15 +249,18 @@ Deno.serve(async (req) => {
       : `${fullPrompt}\n\nMODEL-SPECIFIC FALLBACK: if alpha transparency is unavailable for this model, render the subject isolated on a flat pure white background (#ffffff), with no shadows, texture, gradients, scenery, border, frame, or checkerboard pattern. The white background will be removed after generation.`;
 
     let openaiRes: Response;
-    if (refDataUrl) {
+    if (refDataUrls.length > 0) {
       const form = new FormData();
       form.append("model", model);
       form.append("prompt", openAiPrompt);
       form.append("size", "1024x1024");
       if (transparentSupported) form.append("background", "transparent");
       form.append("n", "1");
-      const { blob, filename } = dataUrlToBlob(refDataUrl);
-      form.append("image[]", blob, filename);
+      refDataUrls.forEach((url, i) => {
+        const { blob, filename } = dataUrlToBlob(url);
+        const named = new File([blob], `reference-${i}.${filename.split(".").pop()}`, { type: blob.type });
+        form.append("image[]", named);
+      });
       openaiRes = await fetch(OPENAI_EDIT_URL, {
         method: "POST",
         headers: { "Authorization": `Bearer ${OPENAI_API_KEY}` },
