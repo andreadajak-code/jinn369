@@ -66,6 +66,11 @@ const DesignCanvas = forwardRef<DesignCanvasHandle, DesignCanvasProps>(function 
     onSelectHistory,
     downloadName = "design.png",
     className,
+    bgRemovers,
+    bgRemover,
+    onChangeBgRemover,
+    bgRemoverDisabled = false,
+    bgRemoverBusy = false,
   },
   ref,
 ) {
