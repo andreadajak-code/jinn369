@@ -245,9 +245,38 @@ const Shop = () => {
     [product, color],
   );
 
+  const enhancePrompt = async () => {
+    if (!prompt.trim()) {
+      toast.error("Type something to enhance first");
+      return;
+    }
+    setEnhancing(true);
+    try {
+      const { data, error } = await supabase.functions.invoke("enhance-prompt", {
+        body: { prompt },
+      });
+      if (error) throw error;
+      if (data?.error) throw new Error(data.error);
+      if (typeof data?.enhanced === "string" && data.enhanced.trim()) {
+        setPrompt(data.enhanced.trim());
+        toast.success("Prompt enhanced ✨");
+      } else {
+        throw new Error("No enhanced text returned");
+      }
+    } catch (e: any) {
+      toast.error("Couldn't enhance prompt", { description: e?.message ?? "Try again." });
+    } finally {
+      setEnhancing(false);
+    }
+  };
+
   const generate = async (text: string) => {
     if (!text.trim()) {
       toast.error("Describe what you want to summon");
+      return;
+    }
+    if (style === "custom" && !customStylePrompt.trim()) {
+      toast.error("Describe your custom style, or pick a preset");
       return;
     }
     setGenerating(true);
@@ -258,6 +287,7 @@ const Shop = () => {
         body: {
           prompt: text,
           style,
+          customStylePrompt: style === "custom" ? customStylePrompt : undefined,
           model,
           bgRemover,
           referenceImages: referenceImages.length > 0 ? referenceImages : undefined,
