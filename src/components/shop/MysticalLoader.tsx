@@ -11,116 +11,156 @@ import { useMemo } from "react";
  * Palette: jinn-ember (orange) instead of the old blue.
  */
 function buildMysticalSvg(): string {
-  const W = 1024;
-  const H = 1024;
-  const cx = W / 2;
-  const cy = H / 2;
-
-  // 8 glowing orbital nodes around the central polygon (Strange-style sigil)
-  const nodeRadius = 300;
-  const nodes = Array.from({ length: 8 }, (_, i) => {
-    const a = (i / 8) * Math.PI * 2 - Math.PI / 2;
-    const x = cx + Math.cos(a) * nodeRadius;
-    const y = cy + Math.sin(a) * nodeRadius;
-    const dur = 1.8 + (i % 3) * 0.4;
-    const begin = (i * 0.18).toFixed(2);
-    return `
-      <g transform="translate(${x.toFixed(1)} ${y.toFixed(1)})">
-        <circle r="42" fill="none" stroke="#ffb472" stroke-opacity="0.55" stroke-width="2" />
-        <circle r="32" fill="none" stroke="#ffd9a8" stroke-opacity="0.4" stroke-width="1" stroke-dasharray="3 5" />
-        <circle r="22" fill="url(#nodeCore)">
-          <animate attributeName="opacity" values="0.55;1;0.55" dur="${dur}s" begin="${begin}s" repeatCount="indefinite" />
-        </circle>
-        <circle r="6" fill="#ffffff" opacity="0.95" />
-      </g>`;
-  }).join("");
-
-  // Central heptagon (7-sided star polygon)
-  const innerR = 110;
-  const heptPts = Array.from({ length: 7 }, (_, i) => {
-    const a = (i / 7) * Math.PI * 2 - Math.PI / 2;
-    return `${(cx + Math.cos(a) * innerR).toFixed(1)},${(cy + Math.sin(a) * innerR).toFixed(1)}`;
-  }).join(" ");
-  // 7-pointed star (skip every 2)
-  const starPts = Array.from({ length: 7 }, (_, i) => {
-    const idx = (i * 3) % 7;
-    const a = (idx / 7) * Math.PI * 2 - Math.PI / 2;
-    return `${(cx + Math.cos(a) * innerR).toFixed(1)},${(cy + Math.sin(a) * innerR).toFixed(1)}`;
-  }).join(" ");
-
+  // Doctor-Strange-style spell sigil. Plays a one-shot intro (scale + fade in),
+  // then loops the rotating runes / pulsing core indefinitely until the texture
+  // is unmounted (which acts as the "out" — the loader simply disappears when
+  // generation completes).
   const svg = `<?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-310 -310 620 620" width="1024" height="1024">
   <defs>
-    <radialGradient id="core" cx="50%" cy="50%" r="50%">
-      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.9" />
-      <stop offset="40%" stop-color="#ffd9a8" stop-opacity="0.6" />
-      <stop offset="100%" stop-color="#f59533" stop-opacity="0" />
+    <radialGradient id="emberCore" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#fff6c8" stop-opacity="1"/>
+      <stop offset="40%" stop-color="#ffb347" stop-opacity="0.9"/>
+      <stop offset="100%" stop-color="#ff5500" stop-opacity="0"/>
     </radialGradient>
-    <radialGradient id="halo" cx="50%" cy="50%" r="50%">
-      <stop offset="0%" stop-color="#ff8a3d" stop-opacity="0.45" />
-      <stop offset="100%" stop-color="#ff8a3d" stop-opacity="0" />
+    <radialGradient id="haze" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#ff8a1a" stop-opacity="0.35"/>
+      <stop offset="100%" stop-color="#ff5500" stop-opacity="0"/>
     </radialGradient>
-    <radialGradient id="nodeCore" cx="50%" cy="50%" r="50%">
-      <stop offset="0%" stop-color="#ffffff" stop-opacity="1" />
-      <stop offset="50%" stop-color="#ffd9a8" stop-opacity="0.85" />
-      <stop offset="100%" stop-color="#f59533" stop-opacity="0" />
-    </radialGradient>
+    <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="2.2" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <filter id="softGlow" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="6"/>
+    </filter>
+
+    <g id="runeCircle">
+      <circle r="22" fill="none" stroke="#ffb347" stroke-width="1.2" opacity="0.95"/>
+      <circle r="16" fill="none" stroke="#ffd27a" stroke-width="0.6" opacity="0.8"/>
+      <polygon points="0,-18 15.6,9 -15.6,9" fill="none" stroke="#ffe6a8" stroke-width="0.7" opacity="0.85"/>
+      <polygon points="0,18 -15.6,-9 15.6,-9" fill="none" stroke="#ffe6a8" stroke-width="0.7" opacity="0.85"/>
+      <circle r="3" fill="#fff2c8"/>
+    </g>
+
+    <g id="core">
+      <circle r="46" fill="none" stroke="#ffce6e" stroke-width="0.8" opacity="0.85"/>
+      <circle r="34" fill="none" stroke="#ffce6e" stroke-width="0.6" opacity="0.7"/>
+      <polygon points="0,-46 39.8,23 -39.8,23" fill="none" stroke="#ffd98a" stroke-width="0.8"/>
+      <polygon points="0,46 -39.8,-23 39.8,-23" fill="none" stroke="#ffd98a" stroke-width="0.8"/>
+      <polygon points="0,-34 29.4,17 -29.4,17" fill="none" stroke="#ffe6a8" stroke-width="0.6"/>
+      <polygon points="0,34 -29.4,-17 29.4,-17" fill="none" stroke="#ffe6a8" stroke-width="0.6"/>
+      <line x1="-46" y1="0" x2="46" y2="0" stroke="#ffd98a" stroke-width="0.5"/>
+      <line x1="0" y1="-46" x2="0" y2="46" stroke="#ffd98a" stroke-width="0.5"/>
+    </g>
+
+    <g id="squareFrame">
+      <rect x="-180" y="-180" width="360" height="360" fill="none" stroke="#ff8a1a" stroke-width="1.4" opacity="0.9"/>
+      <rect x="-172" y="-172" width="344" height="344" fill="none" stroke="#ffb347" stroke-width="0.5" opacity="0.6"/>
+      <g stroke="#ffd27a" stroke-width="0.6" opacity="0.8">
+        <line x1="-180" y1="-160" x2="-160" y2="-180"/>
+        <line x1="180" y1="-160" x2="160" y2="-180"/>
+        <line x1="-180" y1="160" x2="-160" y2="180"/>
+        <line x1="180" y1="160" x2="160" y2="180"/>
+      </g>
+    </g>
+
+    <g id="outerRing">
+      <circle r="200" fill="none" stroke="#ff7a1a" stroke-width="1" opacity="0.85" stroke-dasharray="6 8"/>
+      <circle r="190" fill="none" stroke="#ffb347" stroke-width="0.6" opacity="0.7"/>
+      <circle r="178" fill="none" stroke="#ffd27a" stroke-width="0.4" opacity="0.5" stroke-dasharray="2 4"/>
+    </g>
+
+    <g id="spark">
+      <circle r="1.4" fill="#ffe6a8"/>
+    </g>
   </defs>
 
-  <rect width="${W}" height="${H}" fill="transparent" />
+  <!-- Master group: one-shot scale+fade IN, then stays at full scale while inner animations loop -->
+  <g id="all" opacity="0" transform="scale(0.4)">
+    <animate attributeName="opacity" from="0" to="1" dur="0.7s" begin="0s" fill="freeze"/>
+    <animateTransform attributeName="transform" type="scale"
+      values="0.4; 1.08; 1" keyTimes="0; 0.7; 1" dur="0.8s" begin="0s" fill="freeze"/>
 
-  <!-- Outer halo, gentle pulse -->
-  <circle cx="${cx}" cy="${cy}" r="420" fill="url(#halo)">
-    <animate attributeName="opacity" values="0.5;0.85;0.5" dur="3.4s" repeatCount="indefinite" />
-  </circle>
+    <circle r="220" fill="url(#haze)">
+      <animate attributeName="r" values="180;230;210;230;180" dur="4s" repeatCount="indefinite"/>
+      <animate attributeName="opacity" values="0.7;1;0.85;1;0.7" dur="4s" repeatCount="indefinite"/>
+    </circle>
 
-  <!-- Two concentric squares offset by 45° (the Strange sigil signature), counter-rotating -->
-  <g>
-    <animateTransform attributeName="transform" type="rotate"
-      from="0 ${cx} ${cy}" to="360 ${cx} ${cy}" dur="28s" repeatCount="indefinite" />
-    <rect x="${cx - 320}" y="${cy - 320}" width="640" height="640"
-      fill="none" stroke="#ffb472" stroke-opacity="0.85" stroke-width="3" />
-    <rect x="${cx - 280}" y="${cy - 280}" width="560" height="560"
-      fill="none" stroke="#ffd9a8" stroke-opacity="0.35" stroke-width="1" stroke-dasharray="4 8" />
-  </g>
-  <g>
-    <animateTransform attributeName="transform" type="rotate"
-      from="45 ${cx} ${cy}" to="-315 ${cx} ${cy}" dur="34s" repeatCount="indefinite" />
-    <rect x="${cx - 320}" y="${cy - 320}" width="640" height="640"
-      fill="none" stroke="#ff8a3d" stroke-opacity="0.75" stroke-width="3" />
-  </g>
+    <g filter="url(#glow)">
+      <use href="#squareFrame">
+        <animateTransform attributeName="transform" type="rotate" from="45" to="-315" dur="20s" repeatCount="indefinite"/>
+      </use>
+      <use href="#squareFrame" opacity="0.5">
+        <animateTransform attributeName="transform" type="rotate" from="0" to="360" dur="28s" repeatCount="indefinite"/>
+      </use>
+    </g>
 
-  <!-- Outer ring connecting the nodes -->
-  <circle cx="${cx}" cy="${cy}" r="${nodeRadius}" fill="none"
-    stroke="#ffb472" stroke-opacity="0.35" stroke-width="1" stroke-dasharray="2 10" />
+    <g filter="url(#glow)">
+      <use href="#outerRing">
+        <animateTransform attributeName="transform" type="rotate" from="0" to="360" dur="22s" repeatCount="indefinite"/>
+      </use>
+    </g>
 
-  <!-- Orbital glowing nodes (counter-rotating slowly) -->
-  <g>
-    <animateTransform attributeName="transform" type="rotate"
-      from="0 ${cx} ${cy}" to="-360 ${cx} ${cy}" dur="40s" repeatCount="indefinite" />
-    ${nodes}
-  </g>
+    <g filter="url(#glow)">
+      <g>
+        <animateTransform attributeName="transform" type="rotate" from="0" to="360" dur="18s" repeatCount="indefinite"/>
+        <use href="#runeCircle" x="0" y="-150"/>
+        <use href="#runeCircle" x="106" y="-106"/>
+        <use href="#runeCircle" x="150" y="0"/>
+        <use href="#runeCircle" x="106" y="106"/>
+        <use href="#runeCircle" x="0" y="150"/>
+        <use href="#runeCircle" x="-106" y="106"/>
+        <use href="#runeCircle" x="-150" y="0"/>
+        <use href="#runeCircle" x="-106" y="-106"/>
+      </g>
+    </g>
 
-  <!-- Inner mystical ring -->
-  <g>
-    <animateTransform attributeName="transform" type="rotate"
-      from="360 ${cx} ${cy}" to="0 ${cx} ${cy}" dur="18s" repeatCount="indefinite" />
-    <circle cx="${cx}" cy="${cy}" r="170" fill="none" stroke="#ffd9a8" stroke-opacity="0.55" stroke-width="2" stroke-dasharray="14 8" />
-    <circle cx="${cx}" cy="${cy}" r="140" fill="none" stroke="#ffb472" stroke-opacity="0.4" stroke-width="1" />
-  </g>
+    <g filter="url(#glow)">
+      <use href="#core">
+        <animateTransform attributeName="transform" type="rotate" from="360" to="0" dur="12s" repeatCount="indefinite"/>
+      </use>
+      <use href="#core" opacity="0.55">
+        <animateTransform attributeName="transform" type="rotate" from="0" to="360" dur="16s" repeatCount="indefinite"/>
+      </use>
+    </g>
 
-  <!-- Central glowing core -->
-  <circle cx="${cx}" cy="${cy}" r="130" fill="url(#core)">
-    <animate attributeName="r" values="115;145;115" dur="2.8s" repeatCount="indefinite" />
-    <animate attributeName="opacity" values="0.8;1;0.8" dur="2.8s" repeatCount="indefinite" />
-  </circle>
+    <circle r="28" fill="url(#emberCore)" filter="url(#softGlow)">
+      <animate attributeName="r" values="22;34;26;32;22" dur="2.4s" repeatCount="indefinite"/>
+      <animate attributeName="opacity" values="0.85;1;0.9;1;0.85" dur="2.4s" repeatCount="indefinite"/>
+    </circle>
+    <circle r="6" fill="#fff6c8">
+      <animate attributeName="r" values="4;7;5;7;4" dur="1.6s" repeatCount="indefinite"/>
+    </circle>
 
-  <!-- Central heptagon + 7-pointed star (slowly rotating) -->
-  <g>
-    <animateTransform attributeName="transform" type="rotate"
-      from="0 ${cx} ${cy}" to="360 ${cx} ${cy}" dur="24s" repeatCount="indefinite" />
-    <polygon points="${heptPts}" fill="none" stroke="#ffd9a8" stroke-opacity="0.85" stroke-width="2" />
-    <polygon points="${starPts}" fill="none" stroke="#ff8a3d" stroke-opacity="0.95" stroke-width="2" />
+    <g filter="url(#glow)">
+      <g>
+        <use href="#spark">
+          <animateTransform attributeName="transform" type="translate" values="0,0; 180,-60; 220,-80" dur="2.8s" repeatCount="indefinite"/>
+          <animate attributeName="opacity" values="0;1;0" dur="2.8s" repeatCount="indefinite"/>
+        </use>
+        <use href="#spark">
+          <animateTransform attributeName="transform" type="translate" values="0,0; -150,90; -210,140" dur="3.2s" begin="0.4s" repeatCount="indefinite"/>
+          <animate attributeName="opacity" values="0;1;0" dur="3.2s" begin="0.4s" repeatCount="indefinite"/>
+        </use>
+        <use href="#spark">
+          <animateTransform attributeName="transform" type="translate" values="0,0; 60,-200; 90,-240" dur="3s" begin="0.9s" repeatCount="indefinite"/>
+          <animate attributeName="opacity" values="0;1;0" dur="3s" begin="0.9s" repeatCount="indefinite"/>
+        </use>
+        <use href="#spark">
+          <animateTransform attributeName="transform" type="translate" values="0,0; -80,180; -110,230" dur="2.6s" begin="1.3s" repeatCount="indefinite"/>
+          <animate attributeName="opacity" values="0;1;0" dur="2.6s" begin="1.3s" repeatCount="indefinite"/>
+        </use>
+        <use href="#spark">
+          <animateTransform attributeName="transform" type="translate" values="0,0; 200,40; 250,55" dur="3.4s" begin="1.7s" repeatCount="indefinite"/>
+          <animate attributeName="opacity" values="0;1;0" dur="3.4s" begin="1.7s" repeatCount="indefinite"/>
+        </use>
+        <use href="#spark">
+          <animateTransform attributeName="transform" type="translate" values="0,0; -200,-50; -250,-70" dur="3.1s" begin="2.1s" repeatCount="indefinite"/>
+          <animate attributeName="opacity" values="0;1;0" dur="3.1s" begin="2.1s" repeatCount="indefinite"/>
+        </use>
+      </g>
+    </g>
   </g>
 </svg>`;
 
