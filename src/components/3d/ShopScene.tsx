@@ -198,12 +198,9 @@ const ProductModel = ({
     const isGlitchingFront = useRef(false);
     const isGlitchingBack = useRef(false);
 
-    // Mystical loader animation state — drives spinning sigil + intro/outro
-    // directly on the 3D garment texture (the SVG itself is static once
-    // rasterized, so JS animates the texture transform instead).
-    const mysticalIntroRef = useRef(0); // 0 → 1 over ~0.7s when activating
-    const mysticalRotRef = useRef(0);   // continuously increments while active
-    const wasMysticalRef = useRef(false);
+    // Mystical loader is now rendered into the projected design canvas itself
+    // (see MysticalCanvas), so no per-frame texture transforms are needed here.
+
 
     const clonedScene = useMemo(() => scene.clone(), [scene, enableDesignCycle, enableColorCycle, label, swipeDirection, swipeAxis, initialColor]);
 
