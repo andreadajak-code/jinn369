@@ -297,6 +297,11 @@ const Shop = () => {
       setDesignHistory((h) => (h.includes(finalUrl) ? h : [...h, finalUrl]));
       if (originalUrl) {
         setOriginalsMap((prev) => ({ ...prev, [finalUrl]: originalUrl }));
+        // Seed the BG-variant cache so switching back to the current remover is instant
+        setBgVariantsMap((prev) => ({
+          ...prev,
+          [originalUrl]: { ...(prev[originalUrl] ?? {}), [bgRemover]: finalUrl },
+        }));
       }
       toast.success(user ? `Design summoned ✨ (${data.balance} credits left)` : "Design summoned ✨");
     } catch (e: any) {
@@ -317,9 +322,14 @@ const Shop = () => {
     }
   };
 
+  // Cache of background-removal results per original image:
+  // { [originalUrl]: { [removerId]: processedUrl } }
+  // Lets users switch BG removers without re-generating or polluting history.
+  const [bgVariantsMap, setBgVariantsMap] = useState<Record<string, Partial<Record<BgRemoverId, string>>>>({});
+
   // Re-run a different background remover on the *currently displayed* design,
-  // using its stored "original" (pre-removal) image. Lets users A/B cutout models
-  // without re-generating a new image.
+  // using its stored "original" (pre-removal) image. Swaps the displayed image
+  // in-place — does NOT add a new entry to the generation history.
   const [reprocessingBg, setReprocessingBg] = useState(false);
   const rerunBackgroundRemoval = async (newRemoverId: BgRemoverId) => {
     setBgRemover(newRemoverId);
@@ -327,6 +337,12 @@ const Shop = () => {
     const sourceUrl = originalsMap[design] ?? design;
     if (!sourceUrl) {
       toast.error("No original image available to re-process");
+      return;
+    }
+    // If we've already processed this original with this remover, just swap.
+    const cached = bgVariantsMap[sourceUrl]?.[newRemoverId];
+    if (cached) {
+      setDesign(cached);
       return;
     }
     setReprocessingBg(true);
@@ -338,8 +354,11 @@ const Shop = () => {
       if (!data?.imageUrl) throw new Error(data?.error || "No image returned");
       const newUrl: string = data.imageUrl;
       setOriginalsMap((prev) => ({ ...prev, [newUrl]: sourceUrl }));
+      setBgVariantsMap((prev) => ({
+        ...prev,
+        [sourceUrl]: { ...(prev[sourceUrl] ?? {}), [newRemoverId]: newUrl },
+      }));
       setDesign(newUrl);
-      setDesignHistory((h) => (h.includes(newUrl) ? h : [...h, newUrl]));
       toast.success(`Background removed with ${BG_REMOVERS.find((r) => r.id === newRemoverId)?.label}`);
     } catch (e: any) {
       toast.error("Background removal failed", {
