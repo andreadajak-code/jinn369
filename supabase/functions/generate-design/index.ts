@@ -467,8 +467,24 @@ Deno.serve(async (req) => {
     // remover will strip after generation. This avoids contradictory instructions.
     const transparentSupported = supportsTransparentBackground(model);
     const backgroundRule = transparentSupported ? TRANSPARENT_RULE : WHITE_BG_RULE;
+
+    // Custom style: always run the user's style prompt through Gemini Flash Lite
+    // first so we send a richer, more concrete style brief to the image model.
+    let styleLayer = "";
+    if (styleKey === "custom") {
+      const rawStyle = typeof customStylePrompt === "string" ? customStylePrompt.trim() : "";
+      if (!rawStyle) {
+        return jsonResponse({ error: "Custom style requires a style prompt" }, 400);
+      }
+      const geminiKey = Deno.env.get("GOOGLE_AI_API_KEY");
+      styleLayer = geminiKey
+        ? await improveStyleBriefWithGemini(rawStyle, geminiKey)
+        : rawStyle;
+    }
+
     const renderPrompt = STYLE_TEMPLATES[styleKey]
       .replace("{user_prompt}", prompt.trim())
+      .replace("{style_layer}", styleLayer)
       .replace("{background_rule}", backgroundRule);
 
     let imageBytes: Uint8Array | null = null;
