@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { motion, AnimatePresence } from "framer-motion";
-import { ChevronLeft, ChevronRight, ChevronDown, ShoppingBag, Plus, Minus, Loader2, Sparkles, X, RefreshCcw, Expand, Shrink, ImagePlus, Upload, Camera, Send } from "lucide-react";
+import { ChevronLeft, ChevronRight, ChevronDown, ShoppingBag, Plus, Minus, Loader2, Sparkles, X, RefreshCcw, Expand, Shrink, ImagePlus, Upload, Camera, Send, Wand2, Palette } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { useRef } from "react";
 import Header from "@/components/layout/Header";
@@ -22,19 +22,23 @@ import { useAuth } from "@/lib/auth";
 import { getFingerprint, useCredits } from "@/lib/credits";
 import { Link } from "react-router-dom";
 
+// Built-in style presets. "Custom" is rendered first in the dropdown so users
+// immediately see they can write their own style brief, but the default
+// selection is "Inkpunk" (our most popular preset).
 const STYLES = [
-  { id: "inkpunk", label: "Inkpunk" },
-  { id: "synthwave", label: "Synthwave" },
-  { id: "retro", label: "Retro / Vintage" },
-  { id: "psychedelic", label: "Psychedelic" },
-  { id: "cartoon", label: "Cartoon" },
-  { id: "popart", label: "Pop Art" },
-  { id: "quietluxury", label: "Quiet Luxury" },
-  { id: "darkfeminine", label: "Dark Feminine" },
-  { id: "modernnatural", label: "Modern Natural" },
-  { id: "retrofuturist", label: "Retro-Futurist" },
-  { id: "twilightrave", label: "Twilight Rave" },
-  { id: "aidreamscape", label: "AI Dreamscape" },
+  { id: "custom", label: "Custom", hint: "Write your own style brief" },
+  { id: "inkpunk", label: "Inkpunk", hint: "Bold ink + neon accents" },
+  { id: "synthwave", label: "Synthwave", hint: "80s neon retro-futurism" },
+  { id: "retro", label: "Retro / Vintage", hint: "Halftone screen-print" },
+  { id: "psychedelic", label: "Psychedelic", hint: "Trippy 60s poster" },
+  { id: "cartoon", label: "Cartoon", hint: "Bold outlines, flat fills" },
+  { id: "popart", label: "Pop Art", hint: "Halftone, primary colors" },
+  { id: "quietluxury", label: "Quiet Luxury", hint: "Minimal editorial" },
+  { id: "darkfeminine", label: "Dark Feminine", hint: "Gothic glamour" },
+  { id: "modernnatural", label: "Modern Natural", hint: "Eco-botanical" },
+  { id: "retrofuturist", label: "Retro-Futurist", hint: "Y2K streetwear" },
+  { id: "twilightrave", label: "Twilight Rave", hint: "Neon forest party" },
+  { id: "aidreamscape", label: "AI Dreamscape", hint: "Iridescent surrealism" },
 ] as const;
 
 type StyleId = typeof STYLES[number]["id"];
@@ -84,6 +88,8 @@ const Shop = () => {
 
   const [prompt, setPrompt] = useState("");
   const [style, setStyle] = useState<StyleId>("inkpunk");
+  const [customStylePrompt, setCustomStylePrompt] = useState("");
+  const [enhancing, setEnhancing] = useState(false);
   const [model, setModel] = useState<ModelId>("gpt-image-2");
   const [bgRemover, setBgRemover] = useState<BgRemoverId>("pixelcut");
   const [generating, setGenerating] = useState(false);
@@ -239,9 +245,38 @@ const Shop = () => {
     [product, color],
   );
 
+  const enhancePrompt = async () => {
+    if (!prompt.trim()) {
+      toast.error("Type something to enhance first");
+      return;
+    }
+    setEnhancing(true);
+    try {
+      const { data, error } = await supabase.functions.invoke("enhance-prompt", {
+        body: { prompt },
+      });
+      if (error) throw error;
+      if (data?.error) throw new Error(data.error);
+      if (typeof data?.enhanced === "string" && data.enhanced.trim()) {
+        setPrompt(data.enhanced.trim());
+        toast.success("Prompt enhanced ✨");
+      } else {
+        throw new Error("No enhanced text returned");
+      }
+    } catch (e: any) {
+      toast.error("Couldn't enhance prompt", { description: e?.message ?? "Try again." });
+    } finally {
+      setEnhancing(false);
+    }
+  };
+
   const generate = async (text: string) => {
     if (!text.trim()) {
       toast.error("Describe what you want to summon");
+      return;
+    }
+    if (style === "custom" && !customStylePrompt.trim()) {
+      toast.error("Describe your custom style, or pick a preset");
       return;
     }
     setGenerating(true);
@@ -252,6 +287,7 @@ const Shop = () => {
         body: {
           prompt: text,
           style,
+          customStylePrompt: style === "custom" ? customStylePrompt : undefined,
           model,
           bgRemover,
           referenceImages: referenceImages.length > 0 ? referenceImages : undefined,
@@ -747,7 +783,64 @@ const Shop = () => {
                         {/* BG remover picker has moved into the DesignCanvas toolbar
                             so it can be re-applied to the current image without re-generating. */}
 
+                        {/* Style picker dropdown — same visual language as the model picker */}
+                        <Popover>
+                          <PopoverTrigger asChild>
+                            <button
+                              type="button"
+                              disabled={generating}
+                              title="Choose style"
+                              aria-label="Choose style"
+                              className="h-9 px-3 rounded-full bg-background/60 hover:bg-accent/10 backdrop-blur-md text-foreground transition-all border border-accent/20 flex items-center gap-1.5 text-[11px] uppercase tracking-wider disabled:opacity-50 shrink-0"
+                            >
+                              <Palette className="w-3.5 h-3.5 text-accent" />
+                              <span className="truncate max-w-[120px]">
+                                {STYLES.find((s) => s.id === style)?.label}
+                              </span>
+                              <ChevronDown className="w-3.5 h-3.5 opacity-70" />
+                            </button>
+                          </PopoverTrigger>
+                          <PopoverContent align="start" className="w-64 p-1.5 bg-background/95 backdrop-blur border-accent/20 max-h-[60vh] overflow-y-auto">
+                            <div className="flex flex-col gap-0.5">
+                              {STYLES.map((s) => {
+                                const active = style === s.id;
+                                return (
+                                  <button
+                                    key={s.id}
+                                    type="button"
+                                    onClick={() => setStyle(s.id)}
+                                    className={`flex items-center justify-between gap-2 px-3 py-2 rounded-md text-sm transition-colors text-left ${
+                                      active ? "bg-accent/15 text-foreground" : "hover:bg-accent/10 text-foreground/90"
+                                    }`}
+                                  >
+                                    <div className="flex flex-col min-w-0">
+                                      <span className="text-sm leading-tight">{s.label}</span>
+                                      <span className="text-[10px] uppercase tracking-wider text-muted-foreground">{s.hint}</span>
+                                    </div>
+                                  </button>
+                                );
+                              })}
+                            </div>
+                          </PopoverContent>
+                        </Popover>
+
                         <div className="flex-1" />
+
+                        {/* Enhance prompt — uses Gemini Flash to rewrite the user's text */}
+                        <button
+                          type="button"
+                          onClick={enhancePrompt}
+                          disabled={generating || enhancing || !prompt.trim()}
+                          aria-label="Enhance prompt"
+                          title="Enhance prompt with AI"
+                          className="w-9 h-9 aspect-square rounded-full bg-background/60 hover:bg-accent/15 backdrop-blur-md text-foreground transition-all border border-accent/20 flex items-center justify-center shrink-0 disabled:opacity-40 disabled:cursor-not-allowed"
+                        >
+                          {enhancing ? (
+                            <Loader2 className="w-4 h-4 animate-spin" />
+                          ) : (
+                            <Wand2 className="w-4 h-4" />
+                          )}
+                        </button>
 
                         {/* Generate / send */}
                         <button
@@ -789,32 +882,27 @@ const Shop = () => {
                       }}
                     />
 
-                    <div className="flex flex-col sm:flex-row sm:items-center gap-1.5 mt-2 px-1 min-w-0">
-                      <span className="text-[10px] uppercase tracking-wider text-muted-foreground sm:mr-1 shrink-0">Style:</span>
-                      <div
-                        className="flex flex-nowrap gap-1.5 overflow-x-auto scrollbar-none -mx-1 px-1 snap-x snap-mandatory"
-                        style={{ scrollbarWidth: "none", WebkitOverflowScrolling: "touch" }}
-                      >
-                        {STYLES.map((s) => {
-                          const active = style === s.id;
-                          return (
-                            <button
-                              key={s.id}
-                              type="button"
-                              onClick={() => setStyle(s.id)}
-                              disabled={generating}
-                              className={`shrink-0 snap-start whitespace-nowrap text-[10px] px-2.5 py-1 rounded-full border transition-colors disabled:opacity-50 uppercase tracking-wider ${
-                                active
-                                  ? "border-accent/80 bg-accent/15 text-foreground"
-                                  : "border-border/40 text-muted-foreground hover:text-foreground hover:border-accent/60"
-                              }`}
-                            >
-                              {s.label}
-                            </button>
-                          );
-                        })}
+                    {/* Custom-style brief — only when "Custom" is selected.
+                        Sent to the edge function and improved by Gemini Flash before
+                        being injected into the image-generation prompt. */}
+                    {style === "custom" && (
+                      <div className="mt-2 px-1">
+                        <label className="text-[10px] uppercase tracking-wider text-muted-foreground block mb-1">
+                          Custom style brief
+                        </label>
+                        <Textarea
+                          value={customStylePrompt}
+                          onChange={(e) => setCustomStylePrompt(e.target.value)}
+                          placeholder="e.g. risograph print with grainy two-tone fills, muted teal & coral, hand-drawn outlines"
+                          rows={2}
+                          className="min-h-[56px] max-h-[120px] resize-none bg-background/40 border-border/40 text-sm w-full px-3"
+                          disabled={generating}
+                        />
+                        <p className="text-[10px] text-muted-foreground/70 mt-1">
+                          Auto-improved with AI before generating ✨
+                        </p>
                       </div>
-                    </div>
+                    )}
 
                     </div>
                   </div>

@@ -61,7 +61,43 @@ const STYLE_TEMPLATES: Record<string, string> = {
   twilightrave: `${SYSTEM_INTENT}\n\nSUBJECT: {user_prompt}.\n\nSTYLE LAYER — Twilight Forest Rave: psychedelic nature motifs fused with electric party energy. Surround / merge the subject with high-saturation neon mushrooms, glowing wildlife, mystical fern silhouettes, and bioluminescent sparks. Palette is loud and youthful — electric lime (#B6FF3D), vivid violet (#7A1FFF), neon coral (#FF5C8A), with deep midnight as the contrast anchor. Use vibrant abstract patterns and, where text fits naturally, bubbly cartoon letterforms. Composition is high-energy and visually arresting, designed to pop on AOP streetwear and tween/teen apparel. Mood: festival, glow-in-the-dark, joyfully chaotic.\n\n${TECH_PRINT_RULES}\n\n{background_rule}`,
 
   aidreamscape: `${SYSTEM_INTENT}\n\nSUBJECT: {user_prompt}.\n\nSTYLE LAYER — AI Dreamscape / Surrealism: render the subject as if it were a luminous 3D glass / liquid-metal artifact existing in an otherworldly scene. Fluid forms, iridescent textures, and surreal spatial logic that "blurs the line between reality and imagination". Use vibrant ombre gradients (sunset-to-aurora), glowing bioluminescent flora as supporting motifs, and physically accurate light refraction / subsurface scattering on the subject's surfaces. Palette: iridescent teal, plasma pink, holographic violet, deep cosmic indigo, with crystalline white highlights. Mood: dreamlike, peaceful, visually intense — premium AOP-ready hero design.\n\n${TECH_PRINT_RULES}\n\n{background_rule}`,
+
+  // Custom style — the {style_layer} placeholder is filled at request time
+  // with a Gemini-Flash-improved version of the user-supplied style prompt.
+  custom: `${SYSTEM_INTENT}\n\nSUBJECT: {user_prompt}.\n\nSTYLE LAYER — Custom direction (treat as authoritative aesthetic brief): {style_layer}\n\n${TECH_PRINT_RULES}\n\n{background_rule}`,
 };
+
+// Improve a short custom-style prompt into a richer "creative director" style brief
+// using Gemini Flash Lite (fastest Gemini, native API — NOT the Lovable AI Gateway).
+// Falls back to the raw input if Gemini is unavailable.
+const STYLE_BRIEF_SYSTEM = `You are an art director writing a one-paragraph STYLE LAYER brief for an apparel print-on-demand graphic. Expand the user's short style description into a richer, concrete aesthetic brief covering: technique/medium, line/edge quality, palette (3-6 colors with hints), lighting/shading approach, mood, and any reference vibes. 60-110 words, single paragraph, no headings, no lists. Do NOT describe the subject, background, transparency, file format, resolution, or composition placement — those are set elsewhere. Output ONLY the brief, no preface.`;
+
+async function improveStyleBriefWithGemini(rawStylePrompt: string, apiKey: string): Promise<string> {
+  try {
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-lite:generateContent?key=${apiKey}`;
+    const res = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        systemInstruction: { parts: [{ text: STYLE_BRIEF_SYSTEM }] },
+        contents: [{ role: "user", parts: [{ text: rawStylePrompt.trim() }] }],
+        generationConfig: { temperature: 0.7, maxOutputTokens: 350 },
+      }),
+      signal: AbortSignal.timeout(15_000),
+    });
+    if (!res.ok) {
+      console.error("style-brief gemini error:", res.status, (await res.text()).slice(0, 200));
+      return rawStylePrompt.trim();
+    }
+    const data = await res.json();
+    const text: string | undefined = data?.candidates?.[0]?.content?.parts
+      ?.map((p: any) => p?.text).filter(Boolean).join(" ").trim();
+    return text && text.length > 0 ? text : rawStylePrompt.trim();
+  } catch (e) {
+    console.error("style-brief gemini threw:", (e as Error)?.message);
+    return rawStylePrompt.trim();
+  }
+}
 
 const OPENAI_GENERATE_URL = "https://api.openai.com/v1/images/generations";
 const OPENAI_EDIT_URL = "https://api.openai.com/v1/images/edits";
@@ -328,7 +364,7 @@ Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
   try {
-    const { prompt, style, referenceImage, referenceImages, model: requestedModel, bgRemover: requestedBgRemover } = await req.json();
+    const { prompt, style, referenceImage, referenceImages, model: requestedModel, bgRemover: requestedBgRemover, customStylePrompt } = await req.json();
     const bgRemover: BgRemoverId =
       (typeof requestedBgRemover === "string" && requestedBgRemover in BG_REMOVERS)
         ? (requestedBgRemover as BgRemoverId)
@@ -431,8 +467,24 @@ Deno.serve(async (req) => {
     // remover will strip after generation. This avoids contradictory instructions.
     const transparentSupported = supportsTransparentBackground(model);
     const backgroundRule = transparentSupported ? TRANSPARENT_RULE : WHITE_BG_RULE;
+
+    // Custom style: always run the user's style prompt through Gemini Flash Lite
+    // first so we send a richer, more concrete style brief to the image model.
+    let styleLayer = "";
+    if (styleKey === "custom") {
+      const rawStyle = typeof customStylePrompt === "string" ? customStylePrompt.trim() : "";
+      if (!rawStyle) {
+        return jsonResponse({ error: "Custom style requires a style prompt" }, 400);
+      }
+      const geminiKey = Deno.env.get("GOOGLE_AI_API_KEY");
+      styleLayer = geminiKey
+        ? await improveStyleBriefWithGemini(rawStyle, geminiKey)
+        : rawStyle;
+    }
+
     const renderPrompt = STYLE_TEMPLATES[styleKey]
       .replace("{user_prompt}", prompt.trim())
+      .replace("{style_layer}", styleLayer)
       .replace("{background_rule}", backgroundRule);
 
     let imageBytes: Uint8Array | null = null;
