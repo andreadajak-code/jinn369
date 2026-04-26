@@ -229,6 +229,25 @@ const Shop = () => {
         navigate("/pricing");
         return;
       }
+
+      // Detailed provider error from edge function (Gemini / OpenAI)
+      const providerError = payload?.error && (payload?.message || payload?.suggestion || payload?.provider);
+      if (providerError) {
+        const providerLabel = payload.provider === "gemini" ? "Gemini" : payload.provider === "openai" ? "OpenAI" : "Provider";
+        const modelLabel = payload.model ? ` · ${payload.model}` : "";
+        const statusLabel = payload.status ? ` (HTTP ${payload.status})` : "";
+        const description = [
+          payload.message,
+          payload.suggestion ? `Fix: ${payload.suggestion}` : null,
+          payload.details ? `Details: ${String(payload.details).slice(0, 220)}` : null,
+        ].filter(Boolean).join("\n");
+        toast.error(`${providerLabel}${modelLabel}${statusLabel} — ${payload.error}`, {
+          description,
+          duration: 12000,
+        });
+        return;
+      }
+
       if (error) throw error;
       if (data?.error) {
         toast.error(data.error);
@@ -246,8 +265,17 @@ const Shop = () => {
       toast.success(user ? `Design summoned ✨ (${data.balance} credits left)` : "Design summoned ✨");
     } catch (e: any) {
       const msg = e?.message || "Failed to generate";
-      if (msg.includes("Rate limit")) toast.error("Slow down — try again in a moment.");
-      else toast.error(msg);
+      if (msg.includes("Rate limit")) {
+        toast.error("Rate limit hit", {
+          description: "The AI provider is throttling requests. Wait ~30s or try a different model.",
+          duration: 10000,
+        });
+      } else {
+        toast.error("Generation failed", {
+          description: `${msg}\nFix: Try again, switch model, or simplify the prompt.`,
+          duration: 10000,
+        });
+      }
     } finally {
       setGenerating(false);
     }
