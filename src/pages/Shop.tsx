@@ -297,6 +297,11 @@ const Shop = () => {
       setDesignHistory((h) => (h.includes(finalUrl) ? h : [...h, finalUrl]));
       if (originalUrl) {
         setOriginalsMap((prev) => ({ ...prev, [finalUrl]: originalUrl }));
+        // Seed the BG-variant cache so switching back to the current remover is instant
+        setBgVariantsMap((prev) => ({
+          ...prev,
+          [originalUrl]: { ...(prev[originalUrl] ?? {}), [bgRemover]: finalUrl },
+        }));
       }
       toast.success(user ? `Design summoned ✨ (${data.balance} credits left)` : "Design summoned ✨");
     } catch (e: any) {
