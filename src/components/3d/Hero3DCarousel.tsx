@@ -362,16 +362,55 @@ const HeroCarouselScene = ({
   const sharedRotation = useRef(0) as React.MutableRefObject<number> & { xTilt?: number };
   const pendingNext = useRef<CycleState | null>(null);
 
-  // Mouse tilt — listen on window so it works even if canvas has no pointer-events
+  // Pointer / touch tilt — works for mouse, touch, and pen via Pointer Events.
+  // On touch devices we also gently auto-sway when the user isn't touching, so the model still tilts.
   useEffect(() => {
-    const handle = (e: MouseEvent) => {
-      const nx = (e.clientX / window.innerWidth) * 2 - 1;  // -1..1
-      const ny = (e.clientY / window.innerHeight) * 2 - 1; // -1..1
-      sharedRotation.current = nx * 0.25;     // slight Y tilt
-      (sharedRotation as any).xTilt = ny * 0.15; // slight X tilt
+    let lastInteractionAt = 0;
+    let rafId = 0;
+
+    const setFromClient = (clientX: number, clientY: number) => {
+      const nx = (clientX / window.innerWidth) * 2 - 1;
+      const ny = (clientY / window.innerHeight) * 2 - 1;
+      sharedRotation.current = nx * 0.25;
+      (sharedRotation as any).xTilt = ny * 0.15;
+      lastInteractionAt = performance.now();
     };
-    window.addEventListener('mousemove', handle);
-    return () => window.removeEventListener('mousemove', handle);
+
+    const handlePointer = (e: PointerEvent) => setFromClient(e.clientX, e.clientY);
+    const handleTouch = (e: TouchEvent) => {
+      const t = e.touches[0] ?? e.changedTouches[0];
+      if (t) setFromClient(t.clientX, t.clientY);
+    };
+
+    window.addEventListener('pointermove', handlePointer, { passive: true });
+    window.addEventListener('touchstart', handleTouch, { passive: true });
+    window.addEventListener('touchmove', handleTouch, { passive: true });
+
+    // Idle auto-sway for touch-only devices (no hover capability)
+    const isTouchOnly = typeof window !== 'undefined'
+      && window.matchMedia?.('(hover: none) and (pointer: coarse)').matches;
+
+    if (isTouchOnly) {
+      const start = performance.now();
+      const tick = () => {
+        const now = performance.now();
+        // Only sway if user hasn't interacted in the last 800ms
+        if (now - lastInteractionAt > 800) {
+          const t = (now - start) / 1000;
+          sharedRotation.current = Math.sin(t * 0.8) * 0.18;
+          (sharedRotation as any).xTilt = Math.sin(t * 0.6 + 1.2) * 0.08;
+        }
+        rafId = requestAnimationFrame(tick);
+      };
+      rafId = requestAnimationFrame(tick);
+    }
+
+    return () => {
+      window.removeEventListener('pointermove', handlePointer);
+      window.removeEventListener('touchstart', handleTouch);
+      window.removeEventListener('touchmove', handleTouch);
+      if (rafId) cancelAnimationFrame(rafId);
+    };
   }, []);
 
   // Notify parent on initial mount
