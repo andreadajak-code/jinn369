@@ -62,10 +62,15 @@ async function removeBackgroundWithFal(imageBytes: Uint8Array): Promise<Uint8Arr
     },
     body: JSON.stringify({
       image_url: `data:image/png;base64,${bytesToBase64(imageBytes)}`,
-      model: "Matting",
+      // "General Use (Heavy)" is BiRefNet's most accurate general-purpose model — far better
+      // than "Matting" for graphic/illustrative artwork on a flat background. "Matting" is
+      // tuned for hair/fur on photographic subjects and tends to make solid graphic regions
+      // semi-transparent or carve out detail it mistakes for background.
+      model: "General Use (Heavy)",
       operating_resolution: "2048x2048",
       output_format: "png",
       output_mask: false,
+      // refine_foreground cleans up colour bleed from the (white) background on the kept pixels
       refine_foreground: true,
     }),
   });
