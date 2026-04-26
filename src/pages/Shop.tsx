@@ -92,6 +92,12 @@ const Shop = () => {
   const [enhancing, setEnhancing] = useState(false);
   const [model, setModel] = useState<ModelId>("gpt-image-2");
   const [bgRemover, setBgRemover] = useState<BgRemoverId>("pixelcut");
+  // Controlled open-state for the prompt-card dropdowns so we can close them
+  // explicitly when the user picks/uploads — Radix's auto-close is unreliable
+  // when the trigger button is inside a `pointer-events-none` ancestor.
+  const [imagePopoverOpen, setImagePopoverOpen] = useState(false);
+  const [modelPopoverOpen, setModelPopoverOpen] = useState(false);
+  const [stylePopoverOpen, setStylePopoverOpen] = useState(false);
   const [generating, setGenerating] = useState(false);
   const [composited, setComposited] = useState<string | null>(null);
   const [mysticalFrame, setMysticalFrame] = useState<string | null>(null);
