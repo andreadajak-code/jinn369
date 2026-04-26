@@ -415,22 +415,22 @@ const Shop = () => {
                   {/* AI prompt bar */}
                   <div className="relative w-full bg-background/40 backdrop-blur-xl border border-accent/20 rounded-2xl shadow-2xl p-3">
                     <MysticalOverlay active={generating} />
-                    {(referenceImage || (design && !referenceImage)) && (
-                      <div className="flex items-center gap-2 mb-2 px-1">
-                        {referenceImage && (
-                          <div className="ml-auto flex items-center gap-1.5 bg-background/40 border border-accent/30 rounded-full pl-1 pr-2 py-0.5">
-                            <img src={referenceImage} alt="ref" className="w-5 h-5 rounded-full object-cover" />
-                            <span className="text-[10px] uppercase tracking-wider text-foreground/80">Ref</span>
+                    {(referenceImages.length > 0 || design) && (
+                      <div className="flex items-center gap-2 mb-2 px-1 flex-wrap">
+                        {referenceImages.map((src, i) => (
+                          <div key={i} className="flex items-center gap-1.5 bg-background/40 border border-accent/30 rounded-full pl-1 pr-2 py-0.5">
+                            <img src={src} alt={`ref ${i + 1}`} className="w-5 h-5 rounded-full object-cover" />
+                            <span className="text-[10px] uppercase tracking-wider text-foreground/80">Ref {i + 1}</span>
                             <button
-                              onClick={() => setReferenceImage(null)}
+                              onClick={() => setReferenceImages((prev) => prev.filter((_, idx) => idx !== i))}
                               className="text-muted-foreground hover:text-foreground"
-                              aria-label="Remove reference image"
+                              aria-label={`Remove reference image ${i + 1}`}
                             >
                               <X className="w-3 h-3" />
                             </button>
                           </div>
-                        )}
-                        {design && !referenceImage && (
+                        ))}
+                        {design && referenceImages.length === 0 && (
                           <button
                             onClick={() => setDesign(null)}
                             className="ml-auto text-[10px] uppercase tracking-widest text-muted-foreground hover:text-foreground flex items-center gap-1"
