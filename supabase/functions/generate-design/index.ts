@@ -417,41 +417,47 @@ Deno.serve(async (req) => {
         return jsonResponse({ error: "OPENAI_API_KEY is not configured" }, 500);
       }
 
-      let openaiRes: Response;
-      if (refDataUrls.length > 0) {
-        const form = new FormData();
-        form.append("model", model);
-        form.append("prompt", renderPrompt);
-        form.append("size", "1024x1024");
-        if (transparentSupported) form.append("background", "transparent");
-        form.append("n", "1");
-        refDataUrls.forEach((url, i) => {
-          const { blob, filename } = dataUrlToBlob(url);
-          const named = new File([blob], `reference-${i}.${filename.split(".").pop()}`, { type: blob.type });
-          form.append("image[]", named);
-        });
-        openaiRes = await fetch(OPENAI_EDIT_URL, {
-          method: "POST",
-          headers: { "Authorization": `Bearer ${OPENAI_API_KEY}` },
-          body: form,
-          signal: AbortSignal.timeout(110_000),
-        });
-      } else {
-        openaiRes = await fetch(OPENAI_GENERATE_URL, {
-          method: "POST",
-          headers: { "Authorization": `Bearer ${OPENAI_API_KEY}`, "Content-Type": "application/json" },
-          body: JSON.stringify({
-            model,
-            prompt: renderPrompt,
-            size: "1024x1024",
-            n: 1,
-            ...(transparentSupported ? { background: "transparent" } : {}),
-          }),
-          signal: AbortSignal.timeout(110_000),
-        });
+      let openaiRes: Response | null = null;
+      try {
+        if (refDataUrls.length > 0) {
+          const form = new FormData();
+          form.append("model", model);
+          form.append("prompt", renderPrompt);
+          form.append("size", "1024x1024");
+          if (transparentSupported) form.append("background", "transparent");
+          form.append("n", "1");
+          refDataUrls.forEach((url, i) => {
+            const { blob, filename } = dataUrlToBlob(url);
+            const named = new File([blob], `reference-${i}.${filename.split(".").pop()}`, { type: blob.type });
+            form.append("image[]", named);
+          });
+          openaiRes = await fetch(OPENAI_EDIT_URL, {
+            method: "POST",
+            headers: { "Authorization": `Bearer ${OPENAI_API_KEY}` },
+            body: form,
+            signal: AbortSignal.timeout(110_000),
+          });
+        } else {
+          openaiRes = await fetch(OPENAI_GENERATE_URL, {
+            method: "POST",
+            headers: { "Authorization": `Bearer ${OPENAI_API_KEY}`, "Content-Type": "application/json" },
+            body: JSON.stringify({
+              model,
+              prompt: renderPrompt,
+              size: "1024x1024",
+              n: 1,
+              ...(transparentSupported ? { background: "transparent" } : {}),
+            }),
+            signal: AbortSignal.timeout(110_000),
+          });
+        }
+      } catch (e: any) {
+        providerStatus = 504;
+        providerErrText = `OpenAI request timed out or failed: ${e?.message ?? e}`;
+        console.error(providerErrText);
       }
 
-      if (!openaiRes.ok) {
+      if (openaiRes && !openaiRes.ok) {
         providerStatus = openaiRes.status;
         providerErrText = await openaiRes.text();
         const requestId = openaiRes.headers.get("x-request-id");
