@@ -597,7 +597,7 @@ const Shop = () => {
                   {(design || designHistory.length > 0) && (
                     <div className="w-full bg-background/40 backdrop-blur-xl border border-accent/20 rounded-2xl shadow-2xl p-3 relative">
                       <DesignCanvas
-                        image={design}
+                        image={generating ? (mysticalFrame ?? design) : design}
                         originalImage={design ? originalsMap[design] ?? null : null}
                         aspect={1}
                         onComposite={setComposited}
@@ -617,14 +617,6 @@ const Shop = () => {
                         bgRemoverDisabled={model === "gpt-image-1"}
                         bgRemoverBusy={reprocessingBg}
                       />
-                      {generating && (
-                        <div className="absolute inset-3 rounded-xl bg-background/70 backdrop-blur-md flex flex-col items-center justify-center gap-3 z-40 pointer-events-none animate-fade-in">
-                          <Loader2 className="w-8 h-8 text-jinn-ember animate-spin" />
-                          <div className="text-[10px] uppercase tracking-[0.3em] text-foreground/80 font-display">
-                            Conjuring…
-                          </div>
-                        </div>
-                      )}
                     </div>
                   )}
 
