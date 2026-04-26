@@ -269,7 +269,11 @@ Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
   try {
-    const { prompt, style, referenceImage, referenceImages, model: requestedModel } = await req.json();
+    const { prompt, style, referenceImage, referenceImages, model: requestedModel, bgRemover: requestedBgRemover } = await req.json();
+    const bgRemover: BgRemoverId =
+      (typeof requestedBgRemover === "string" && requestedBgRemover in BG_REMOVERS)
+        ? (requestedBgRemover as BgRemoverId)
+        : DEFAULT_BG_REMOVER;
 
     if (!prompt || typeof prompt !== "string" || prompt.trim().length === 0) {
       return jsonResponse({ error: "Prompt is required" }, 400);
