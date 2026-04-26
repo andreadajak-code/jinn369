@@ -299,6 +299,39 @@ const Shop = () => {
     }
   };
 
+  // Re-run a different background remover on the *currently displayed* design,
+  // using its stored "original" (pre-removal) image. Lets users A/B cutout models
+  // without re-generating a new image.
+  const [reprocessingBg, setReprocessingBg] = useState(false);
+  const rerunBackgroundRemoval = async (newRemoverId: BgRemoverId) => {
+    setBgRemover(newRemoverId);
+    if (!design) return;
+    const sourceUrl = originalsMap[design] ?? design;
+    if (!sourceUrl) {
+      toast.error("No original image available to re-process");
+      return;
+    }
+    setReprocessingBg(true);
+    try {
+      const { data, error } = await supabase.functions.invoke("remove-background", {
+        body: { imageUrl: sourceUrl, bgRemover: newRemoverId },
+      });
+      if (error) throw error;
+      if (!data?.imageUrl) throw new Error(data?.error || "No image returned");
+      const newUrl: string = data.imageUrl;
+      setOriginalsMap((prev) => ({ ...prev, [newUrl]: sourceUrl }));
+      setDesign(newUrl);
+      setDesignHistory((h) => (h.includes(newUrl) ? h : [...h, newUrl]));
+      toast.success(`Background removed with ${BG_REMOVERS.find((r) => r.id === newRemoverId)?.label}`);
+    } catch (e: any) {
+      toast.error("Background removal failed", {
+        description: e?.message || "Try a different remover.",
+      });
+    } finally {
+      setReprocessingBg(false);
+    }
+  };
+
   const handleAddToCart = () => {
     addItem({
       id: `${product.id}-${color}-${size}-${design ? design.slice(-12) : "blank"}`,
