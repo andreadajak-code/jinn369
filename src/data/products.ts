@@ -12,8 +12,8 @@ export interface ProductDef {
 }
 
 const APPAREL_COLORS: ProductColor[] = [
-  { name: "Black", hex: "#231f20" },
   { name: "White", hex: "#ffffff" },
+  { name: "Black", hex: "#231f20" },
   { name: "Mint", hex: "#a7f3d0" },
   { name: "Pink", hex: "#ec4899" },
   { name: "Cyan", hex: "#22d3ee" },
