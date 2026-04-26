@@ -1,28 +1,100 @@
 import React, { Suspense, useMemo, useRef, useState, useEffect, useCallback } from 'react';
 import { Canvas, useFrame } from '@react-three/fiber';
-import { useGLTF, useTexture, Environment } from '@react-three/drei';
+import { useGLTF, Environment } from '@react-three/drei';
 import * as THREE from 'three';
+import { AnimatePresence, motion } from 'framer-motion';
+import { supabase } from '@/integrations/supabase/client';
+import { Sparkles, Image as ImageIcon } from 'lucide-react';
 
 const NO_COLOR_CYCLE = new Set(['cap']);
 
-const PRODUCTS = [
-  { id: 'tshirt' as const, url: '/models/tshirt_webshop.glb', scale: 5.5, yOffset: -1.2 },
-  { id: 'hoodie' as const, url: '/models/hoodie-webshop.glb', scale: 5.0, yOffset: -1.2 },
-  { id: 'cap' as const, url: '/models/cap_webshop.glb', scale: 1.2, yOffset: 0.5 },
-  { id: 'bottle' as const, url: '/models/bottle-webshop.glb', scale: 12.0, yOffset: -0.2 },
+type ProductId = 'tshirt' | 'hoodie' | 'cap' | 'bottle';
+
+interface ProductDef {
+  id: ProductId;
+  url: string;
+  scale: number;
+  yOffset: number;
+}
+
+const PRODUCTS: ProductDef[] = [
+  { id: 'tshirt', url: '/models/tshirt_webshop.glb', scale: 5.5, yOffset: -1.2 },
+  { id: 'hoodie', url: '/models/hoodie-webshop.glb', scale: 5.0, yOffset: -1.2 },
+  { id: 'cap', url: '/models/cap_webshop.glb', scale: 1.2, yOffset: 0.5 },
+  { id: 'bottle', url: '/models/bottle-webshop.glb', scale: 12.0, yOffset: -0.2 },
 ];
 
-const CYCLE_INTERVAL = 4500;
+// Carousel order: 2 per product
+const CAROUSEL_PRODUCTS: ProductId[] = ['tshirt', 'tshirt', 'hoodie', 'hoodie', 'cap', 'cap', 'bottle', 'bottle'];
+
+const CYCLE_INTERVAL = 5000;
 const GLITCH_OUT_MS = 350;
 const GLITCH_IN_MS = 350;
 const GAP_MS = 80;
-const TRANSPARENT_PIXEL = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=";
 
 const APPAREL_COLORS = ['#231f20', '#d1d5db', '#7c3aed', '#ff6a00', '#4c1d95', '#cbd5e1', '#1a1a2e', '#f5f0e6', '#ffffff'];
 
-const HeroModel = ({ product, color, transitionProgress, rotationRef, isPrimary }: {
-  product: typeof PRODUCTS[number];
+interface ShowcaseItem {
+  slot: number;
+  generation_id: string;
+  prompt: string | null;
+  style: string | null;
+  model: string;
+  image_url: string;
+  original_image_url: string | null;
+  reference_count: number;
+}
+
+// Apply per-product UV transforms to match the shop's print mesh setup
+const applyFrontUVs = (tex: THREE.Texture, productId: ProductId) => {
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.center.set(0.5, 0.5);
+  if (productId === 'hoodie') {
+    tex.flipY = false;
+    tex.wrapS = THREE.RepeatWrapping;
+    tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(24.4, 24.4);
+    tex.offset.set(0.21, -0.37);
+  } else if (productId === 'cap') {
+    tex.flipY = false;
+    tex.wrapS = THREE.ClampToEdgeWrapping;
+    tex.wrapT = THREE.ClampToEdgeWrapping;
+    tex.repeat.set(7.28, 7.28);
+    tex.offset.set(0, 0.78);
+  } else if (productId === 'tshirt') {
+    tex.flipY = true;
+    tex.wrapS = THREE.RepeatWrapping;
+    tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(3.4, -3.4);
+    tex.offset.set(-1.05, 3.00);
+  } else if (productId === 'bottle') {
+    tex.flipY = false;
+    tex.wrapS = THREE.ClampToEdgeWrapping;
+    tex.wrapT = THREE.ClampToEdgeWrapping;
+    tex.center.set(0.5, 0.5);
+    tex.repeat.set(6.25, 6.25);
+    tex.offset.set(-0.3, 0.18);
+  } else {
+    tex.flipY = true;
+    tex.wrapS = THREE.RepeatWrapping;
+    tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(-1, 1);
+    tex.offset.set(0, 0);
+  }
+  tex.needsUpdate = true;
+};
+
+const HeroModel = ({
+  product,
+  color,
+  designUrl,
+  transitionProgress,
+  rotationRef,
+  isPrimary,
+}: {
+  product: ProductDef;
   color: string;
+  designUrl: string | null;
   transitionProgress: number;
   rotationRef: React.MutableRefObject<number>;
   isPrimary?: boolean;
@@ -30,12 +102,14 @@ const HeroModel = ({ product, color, transitionProgress, rotationRef, isPrimary 
   const { scene } = useGLTF(product.url);
   const groupRef = useRef<THREE.Group>(null);
   const bodyMatsRef = useRef<THREE.MeshStandardMaterial[]>([]);
+  const printMatsRef = useRef<THREE.MeshStandardMaterial[]>([]);
   const glitchUniformsRef = useRef<{ uGlitch: { value: number }; uTime: { value: number }; uOpacity: { value: number } }[]>([]);
   const timeRef = useRef(0);
 
   const clonedScene = useMemo(() => {
     const clone = scene.clone();
     bodyMatsRef.current = [];
+    printMatsRef.current = [];
     glitchUniformsRef.current = [];
 
     clone.traverse((child) => {
@@ -45,7 +119,33 @@ const HeroModel = ({ product, color, transitionProgress, rotationRef, isPrimary 
       const isPrint = name.includes('print');
 
       if (isPrint) {
-        m.visible = false;
+        // Front print mesh — make ready to receive design texture
+        const isBack = name.includes('back');
+        if (isBack) {
+          m.visible = false;
+          return;
+        }
+        m.visible = true;
+        m.renderOrder = 1;
+        const processPrint = (mat: THREE.Material) => {
+          const std = (mat as THREE.MeshStandardMaterial).clone();
+          std.color.set('#ffffff');
+          std.transparent = true;
+          std.opacity = 0; // hidden until a design loads
+          std.toneMapped = false;
+          std.roughness = 1;
+          std.metalness = 0;
+          std.depthWrite = false;
+          std.polygonOffset = true;
+          std.polygonOffsetFactor = -1;
+          std.polygonOffsetUnits = -1;
+          std.map = null;
+          std.needsUpdate = true;
+          printMatsRef.current.push(std);
+          return std;
+        };
+        if (Array.isArray(m.material)) m.material = m.material.map(processPrint);
+        else if (m.material) m.material = processPrint(m.material);
         return;
       }
 
@@ -131,6 +231,7 @@ const HeroModel = ({ product, color, transitionProgress, rotationRef, isPrimary 
     return clone;
   }, [scene, product.id]);
 
+  // Update body color
   useEffect(() => {
     bodyMatsRef.current.forEach(mat => {
       if (!mat.name.toLowerCase().includes('blackring')) {
@@ -139,6 +240,31 @@ const HeroModel = ({ product, color, transitionProgress, rotationRef, isPrimary 
       }
     });
   }, [color]);
+
+  // Load design texture on print mesh
+  useEffect(() => {
+    if (!designUrl) {
+      printMatsRef.current.forEach(mat => {
+        mat.map = null;
+        mat.opacity = 0;
+        mat.needsUpdate = true;
+      });
+      return;
+    }
+    const loader = new THREE.TextureLoader();
+    loader.setCrossOrigin('anonymous');
+    let cancelled = false;
+    loader.load(designUrl, (tex) => {
+      if (cancelled) return;
+      applyFrontUVs(tex, product.id);
+      printMatsRef.current.forEach(mat => {
+        mat.map = tex;
+        mat.opacity = 1;
+        mat.needsUpdate = true;
+      });
+    });
+    return () => { cancelled = true; };
+  }, [designUrl, product.id]);
 
   useFrame((_, delta) => {
     timeRef.current += delta;
@@ -160,6 +286,11 @@ const HeroModel = ({ product, color, transitionProgress, rotationRef, isPrimary 
         mat.needsUpdate = true;
       }
     });
+
+    // Print mesh fades with body
+    printMatsRef.current.forEach((mat) => {
+      if (mat.map) mat.opacity = opacity;
+    });
   });
 
   return (
@@ -169,32 +300,52 @@ const HeroModel = ({ product, color, transitionProgress, rotationRef, isPrimary 
   );
 };
 
-interface CycleState { productIndex: number; color: string; }
+interface CycleState {
+  productId: ProductId;
+  color: string;
+  design: ShowcaseItem | null;
+  index: number;
+}
 
-const HeroCarouselScene = () => {
-  const pickForProduct = useCallback((idx: number): CycleState => ({
-    productIndex: idx,
-    color: APPAREL_COLORS[Math.floor(Math.random() * APPAREL_COLORS.length)],
-  }), []);
+const HeroCarouselScene = ({
+  designs,
+  onCycleChange,
+}: {
+  designs: ShowcaseItem[];
+  onCycleChange: (item: ShowcaseItem | null) => void;
+}) => {
+  const buildState = useCallback((idx: number): CycleState => {
+    const productId = CAROUSEL_PRODUCTS[idx % CAROUSEL_PRODUCTS.length];
+    const design = designs[idx % Math.max(designs.length, 1)] ?? null;
+    return {
+      productId,
+      design,
+      color: APPAREL_COLORS[Math.floor(Math.random() * APPAREL_COLORS.length)],
+      index: idx,
+    };
+  }, [designs]);
 
-  const [current, setCurrent] = useState<CycleState>(() => pickForProduct(0));
+  const [current, setCurrent] = useState<CycleState>(() => buildState(0));
   const [transition, setTransition] = useState(0);
   const transitionRef = useRef(0);
   const phaseRef = useRef<'idle' | 'glitch-out' | 'gap' | 'glitch-in'>('idle');
-  const nextProductIdx = useRef(1);
+  const nextIdx = useRef(1);
   const sharedRotation = useRef(0);
   const pendingNext = useRef<CycleState | null>(null);
 
+  // Notify parent on initial mount
+  useEffect(() => { onCycleChange(current.design); }, []); // eslint-disable-line
+
   useEffect(() => {
     const interval = setInterval(() => {
-      const idx = nextProductIdx.current;
-      nextProductIdx.current = (idx + 1) % PRODUCTS.length;
-      pendingNext.current = pickForProduct(idx);
+      const idx = nextIdx.current;
+      nextIdx.current = idx + 1;
+      pendingNext.current = buildState(idx);
       phaseRef.current = 'glitch-out';
       transitionRef.current = 0;
     }, CYCLE_INTERVAL);
     return () => clearInterval(interval);
-  }, [pickForProduct]);
+  }, [buildState]);
 
   useFrame((_, delta) => {
     if (phaseRef.current === 'glitch-out') {
@@ -204,7 +355,11 @@ const HeroCarouselScene = () => {
     } else if (phaseRef.current === 'gap') {
       transitionRef.current += delta * 1000;
       if (transitionRef.current >= GAP_MS) {
-        if (pendingNext.current) { setCurrent(pendingNext.current); pendingNext.current = null; }
+        if (pendingNext.current) {
+          setCurrent(pendingNext.current);
+          onCycleChange(pendingNext.current.design);
+          pendingNext.current = null;
+        }
         phaseRef.current = 'glitch-in';
         transitionRef.current = 0;
         setTransition(1);
@@ -216,6 +371,8 @@ const HeroCarouselScene = () => {
     }
   });
 
+  const product = PRODUCTS.find(p => p.id === current.productId)!;
+
   return (
     <>
       <ambientLight intensity={0.9} />
@@ -224,11 +381,12 @@ const HeroCarouselScene = () => {
       <group position={[0, -1.8, 0]}>
         <Suspense fallback={null}>
           <HeroModel
-            product={PRODUCTS[current.productIndex]}
+            product={product}
             color={current.color}
+            designUrl={current.design?.image_url ?? null}
             transitionProgress={transition}
             rotationRef={sharedRotation}
-            isPrimary={true}
+            isPrimary
           />
         </Suspense>
       </group>
@@ -236,20 +394,102 @@ const HeroCarouselScene = () => {
   );
 };
 
-const Hero3DCarousel = () => (
-  <div className="w-full h-full">
-    <Canvas
-      camera={{ position: [0, 0, 10], fov: 35 }}
-      dpr={[1, 1.5]}
-      gl={{ alpha: true }}
-      style={{ background: 'transparent' }}
-    >
-      <Suspense fallback={null}>
-        <HeroCarouselScene />
-      </Suspense>
-    </Canvas>
-  </div>
-);
+const DesignInfoCard = ({ item }: { item: ShowcaseItem | null }) => {
+  if (!item) return null;
+  const hasReference = item.reference_count > 0 && item.original_image_url;
+  return (
+    <AnimatePresence mode="wait">
+      <motion.div
+        key={item.generation_id}
+        initial={{ opacity: 0, y: 16, filter: 'blur(8px)' }}
+        animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
+        exit={{ opacity: 0, y: -10, filter: 'blur(6px)' }}
+        transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
+        className="pointer-events-none flex items-stretch gap-3 max-w-[92vw] sm:max-w-md"
+      >
+        {hasReference && (
+          <motion.div
+            initial={{ opacity: 0, scale: 0.85, rotate: -6 }}
+            animate={{ opacity: 1, scale: 1, rotate: 0 }}
+            transition={{ duration: 0.5, delay: 0.05 }}
+            className="shrink-0"
+          >
+            <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-xl overflow-hidden border border-border/40 bg-card/60 backdrop-blur-md shadow-[0_0_20px_hsl(var(--primary)/0.25)]">
+              <img
+                src={item.original_image_url!}
+                alt="Reference"
+                className="w-full h-full object-cover"
+                loading="lazy"
+              />
+            </div>
+            <div className="flex items-center justify-center gap-1 mt-1 text-[9px] uppercase tracking-wider text-muted-foreground">
+              <ImageIcon className="w-2.5 h-2.5" /> ref
+            </div>
+          </motion.div>
+        )}
+
+        <div className="glass-card rounded-2xl px-4 py-3 backdrop-blur-xl border border-border/40 shadow-[0_8px_32px_hsl(var(--background)/0.6)] flex-1 min-w-0">
+          {item.style && (
+            <motion.div
+              initial={{ opacity: 0, x: -10 }}
+              animate={{ opacity: 1, x: 0 }}
+              transition={{ duration: 0.4, delay: 0.1 }}
+              className="flex items-center gap-1.5 mb-1.5"
+            >
+              <Sparkles className="w-3 h-3 text-primary" />
+              <span className="text-[10px] uppercase tracking-[0.18em] font-display text-primary">
+                {item.style}
+              </span>
+            </motion.div>
+          )}
+          <motion.p
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ duration: 0.5, delay: 0.15 }}
+            className="text-xs sm:text-sm text-foreground/90 line-clamp-2 italic"
+          >
+            "{item.prompt || 'A wish made manifest'}"
+          </motion.p>
+        </div>
+      </motion.div>
+    </AnimatePresence>
+  );
+};
+
+const Hero3DCarousel = () => {
+  const [designs, setDesigns] = useState<ShowcaseItem[]>([]);
+  const [activeItem, setActiveItem] = useState<ShowcaseItem | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      const { data, error } = await supabase.rpc('get_hero_showcase');
+      if (cancelled || error || !data) return;
+      setDesigns(data as ShowcaseItem[]);
+    })();
+    return () => { cancelled = true; };
+  }, []);
+
+  return (
+    <div className="w-full h-full relative">
+      <Canvas
+        camera={{ position: [0, 0, 10], fov: 35 }}
+        dpr={[1, 1.5]}
+        gl={{ alpha: true }}
+        style={{ background: 'transparent' }}
+      >
+        <Suspense fallback={null}>
+          <HeroCarouselScene designs={designs} onCycleChange={setActiveItem} />
+        </Suspense>
+      </Canvas>
+
+      {/* Floating info overlay */}
+      <div className="absolute left-1/2 -translate-x-1/2 bottom-3 sm:bottom-6 z-10 w-full flex justify-center px-4">
+        <DesignInfoCard item={activeItem} />
+      </div>
+    </div>
+  );
+};
 
 PRODUCTS.forEach((p) => useGLTF.preload(p.url));
 
