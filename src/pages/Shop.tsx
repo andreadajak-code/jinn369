@@ -15,7 +15,8 @@ import { useCart } from "@/lib/cart";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import DesignCanvas from "@/components/shop/DesignCanvas";
-import { useMysticalDesign, MysticalOverlay } from "@/components/shop/MysticalLoader";
+import { MysticalOverlay } from "@/components/shop/MysticalLoader";
+import { MysticalCanvas } from "@/components/shop/MysticalCanvas";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/lib/auth";
 import { getFingerprint } from "@/lib/credits";
@@ -53,6 +54,7 @@ const Shop = () => {
   const [style, setStyle] = useState<StyleId>("inkpunk");
   const [generating, setGenerating] = useState(false);
   const [composited, setComposited] = useState<string | null>(null);
+  const [mysticalFrame, setMysticalFrame] = useState<string | null>(null);
   const [referenceImage, setReferenceImage] = useState<string | null>(null);
   const [designHistory, setDesignHistory] = useState<string[]>([]);
 
@@ -200,8 +202,10 @@ const Shop = () => {
   };
 
   const isCustomizing = viewMode === "customizing";
-  const mysticalUrl = useMysticalDesign(generating);
-  const projectedDesign = mysticalUrl || composited || design || undefined;
+  // While generating, project the live animated mystical sigil through the same
+  // canvas-composite path as a real design — so it appears fixed inside the
+  // print area on the 3D model. The visible DesignCanvas is hidden meanwhile.
+  const projectedDesign = (generating && mysticalFrame) || composited || design || undefined;
 
   return (
     <div className="min-h-screen overflow-x-hidden relative">
@@ -301,7 +305,7 @@ const Shop = () => {
               selectedColor={color}
               selectedDesign={projectedDesign}
               designs={projectedDesign ? { front: projectedDesign, back: projectedDesign } : undefined}
-              designSourceKey={mysticalUrl ? "__mystical__" : design ?? null}
+              designSourceKey={generating ? "__mystical__" : design ?? null}
               activeZone={activeZone}
               isFullscreen={isFullscreen}
               mode={viewMode}
@@ -364,8 +368,14 @@ const Shop = () => {
                   </div>
 
 
-                  {/* Touch-driven design canvas — appears once a design exists, sits above the prompt */}
-                  {(design || designHistory.length > 0) && (
+                  {/* Hidden offscreen canvas: drives the animated mystical sigil
+                      while generating. Rendered always so it can mount/unmount via
+                      the `active` prop without re-creating the canvas. */}
+                  <MysticalCanvas active={generating} onFrame={setMysticalFrame} />
+
+                  {/* Touch-driven design canvas — appears once a design exists, sits above the prompt.
+                      Hidden while generating so the mystical loader is the only thing projected. */}
+                  {!generating && (design || designHistory.length > 0) && (
                     <div className="w-full bg-background/40 backdrop-blur-xl border border-accent/20 rounded-2xl shadow-2xl p-3">
                       <DesignCanvas
                         image={design}
