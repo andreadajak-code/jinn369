@@ -41,8 +41,8 @@ export const PRODUCTS: Record<ProductId, ProductDef> = {
     description: "Insulated stainless steel flask. Keep your potions cold for 24 hours.",
     sizes: ["500ml"],
     colors: [
-      { name: "Black", hex: "#231f20" },
       { name: "White", hex: "#ffffff" },
+      { name: "Black", hex: "#231f20" },
     ],
   },
 };
