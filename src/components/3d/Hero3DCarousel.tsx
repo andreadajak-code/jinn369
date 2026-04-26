@@ -282,10 +282,23 @@ const HeroModel = ({
     return () => { cancelled = true; };
   }, [designUrl, product.id]);
 
+  // Base Y rotation so the print-area faces the camera
+  const baseYRotation = useMemo(() => {
+    // hoodie & tshirt: print is on the BACK mesh visible to camera; rotate 180°
+    if (product.id === 'hoodie' || product.id === 'tshirt') return Math.PI;
+    return 0;
+  }, [product.id]);
+
   useFrame((_, delta) => {
     timeRef.current += delta;
-    if (isPrimary) rotationRef.current += delta * 0.4;
-    if (groupRef.current) groupRef.current.rotation.y = rotationRef.current;
+
+    // Smoothly ease group rotation toward base + mouse tilt (driven via rotationRef from scene)
+    if (groupRef.current) {
+      const targetY = baseYRotation + rotationRef.current;
+      const targetX = (rotationRef as any).xTilt ?? 0;
+      groupRef.current.rotation.y += (targetY - groupRef.current.rotation.y) * Math.min(1, delta * 6);
+      groupRef.current.rotation.x += (targetX - groupRef.current.rotation.x) * Math.min(1, delta * 6);
+    }
 
     const opacity = 1 - transitionProgress;
     const isFading = opacity < 0.99;
@@ -346,8 +359,20 @@ const HeroCarouselScene = ({
   const transitionRef = useRef(0);
   const phaseRef = useRef<'idle' | 'glitch-out' | 'gap' | 'glitch-in'>('idle');
   const nextIdx = useRef(1);
-  const sharedRotation = useRef(0);
+  const sharedRotation = useRef(0) as React.MutableRefObject<number> & { xTilt?: number };
   const pendingNext = useRef<CycleState | null>(null);
+
+  // Mouse tilt — listen on window so it works even if canvas has no pointer-events
+  useEffect(() => {
+    const handle = (e: MouseEvent) => {
+      const nx = (e.clientX / window.innerWidth) * 2 - 1;  // -1..1
+      const ny = (e.clientY / window.innerHeight) * 2 - 1; // -1..1
+      sharedRotation.current = nx * 0.25;     // slight Y tilt
+      (sharedRotation as any).xTilt = ny * 0.15; // slight X tilt
+    };
+    window.addEventListener('mousemove', handle);
+    return () => window.removeEventListener('mousemove', handle);
+  }, []);
 
   // Notify parent on initial mount
   useEffect(() => { onCycleChange(current.design); }, []); // eslint-disable-line
@@ -497,7 +522,7 @@ const Hero3DCarousel = () => {
           camera={{ position: [0, 0, 10], fov: 35 }}
           dpr={[1, 1.5]}
           gl={{ alpha: true }}
-          style={{ background: 'transparent', pointerEvents: 'auto' }}
+          style={{ background: 'transparent', pointerEvents: 'none' }}
         >
           <Suspense fallback={null}>
             <HeroCarouselScene designs={designs} onCycleChange={setActiveItem} />
