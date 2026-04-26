@@ -78,7 +78,7 @@ const BG_REMOVERS: Record<BgRemoverId, { url: string; body: (dataUrl: string) =>
   },
 };
 
-const DEFAULT_BG_REMOVER: BgRemoverId = "birefnet-heavy";
+const DEFAULT_BG_REMOVER: BgRemoverId = "birefnet-matting";
 
 const GEMINI_API_BASE = "https://generativelanguage.googleapis.com/v1beta/models";
 
