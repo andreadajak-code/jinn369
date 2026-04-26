@@ -207,10 +207,14 @@ const Shop = () => {
     toast(`Your wish usually takes about ${etaText} to generate`, { duration: 6000 });
     try {
       const { data, error } = await supabase.functions.invoke("generate-design", {
-        body: { prompt: text, style, referenceImages: referenceImages.length > 0 ? referenceImages : undefined },
+        body: {
+          prompt: text,
+          style,
+          model,
+          referenceImages: referenceImages.length > 0 ? referenceImages : undefined,
+        },
         headers: { "x-fingerprint": getFingerprint() },
       });
-      // Edge function returns 402 on out-of-credits / guest-limit; supabase-js puts the Response in `error.context`
       let payload: any = data;
       if (!payload && (error as any)?.context instanceof Response) {
         try { payload = await (error as any).context.clone().json(); } catch { /* ignore */ }
@@ -233,8 +237,12 @@ const Shop = () => {
       if (!data?.imageUrl) throw new Error("No image returned");
 
       const finalUrl: string = data.imageUrl;
+      const originalUrl: string | null = data.originalImageUrl ?? null;
       setDesign(finalUrl);
       setDesignHistory((h) => (h.includes(finalUrl) ? h : [...h, finalUrl]));
+      if (originalUrl) {
+        setOriginalsMap((prev) => ({ ...prev, [finalUrl]: originalUrl }));
+      }
       toast.success(user ? `Design summoned ✨ (${data.balance} credits left)` : "Design summoned ✨");
     } catch (e: any) {
       const msg = e?.message || "Failed to generate";
