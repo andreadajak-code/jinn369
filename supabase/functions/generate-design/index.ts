@@ -145,7 +145,7 @@ Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
   try {
-    const { prompt, style, referenceImage, model: requestedModel } = await req.json();
+    const { prompt, style, referenceImage, referenceImages, model: requestedModel } = await req.json();
 
     if (!prompt || typeof prompt !== "string" || prompt.trim().length === 0) {
       return jsonResponse({ error: "Prompt is required" }, 400);
@@ -216,14 +216,22 @@ Deno.serve(async (req) => {
       }
     }
 
-    // Validate ref image
-    let refDataUrl: string | null = null;
-    if (referenceImage) {
-      if (typeof referenceImage !== "string") return jsonResponse({ error: "Invalid referenceImage" }, 400);
-      const m = referenceImage.match(/^data:(.+?);base64,(.+)$/);
-      if (!m) return jsonResponse({ error: "referenceImage must be a data URL" }, 400);
+    // Validate ref images (accept legacy single referenceImage and new referenceImages[])
+    const refDataUrls: string[] = [];
+    const candidates: unknown[] = Array.isArray(referenceImages)
+      ? referenceImages
+      : referenceImage
+      ? [referenceImage]
+      : [];
+    if (candidates.length > 8) {
+      return jsonResponse({ error: "Too many reference images (max 8)" }, 400);
+    }
+    for (const c of candidates) {
+      if (typeof c !== "string") return jsonResponse({ error: "Invalid referenceImages entry" }, 400);
+      const m = c.match(/^data:(.+?);base64,(.+)$/);
+      if (!m) return jsonResponse({ error: "referenceImages entries must be data URLs" }, 400);
       if (m[2].length * 0.75 > 4 * 1024 * 1024) return jsonResponse({ error: "Reference image too large (max 4MB)" }, 400);
-      refDataUrl = referenceImage;
+      refDataUrls.push(c);
     }
 
     const OPENAI_API_KEY = Deno.env.get("OPENAI_API_KEY");
@@ -241,15 +249,18 @@ Deno.serve(async (req) => {
       : `${fullPrompt}\n\nMODEL-SPECIFIC FALLBACK: if alpha transparency is unavailable for this model, render the subject isolated on a flat pure white background (#ffffff), with no shadows, texture, gradients, scenery, border, frame, or checkerboard pattern. The white background will be removed after generation.`;
 
     let openaiRes: Response;
-    if (refDataUrl) {
+    if (refDataUrls.length > 0) {
       const form = new FormData();
       form.append("model", model);
       form.append("prompt", openAiPrompt);
       form.append("size", "1024x1024");
       if (transparentSupported) form.append("background", "transparent");
       form.append("n", "1");
-      const { blob, filename } = dataUrlToBlob(refDataUrl);
-      form.append("image[]", blob, filename);
+      refDataUrls.forEach((url, i) => {
+        const { blob, filename } = dataUrlToBlob(url);
+        const named = new File([blob], `reference-${i}.${filename.split(".").pop()}`, { type: blob.type });
+        form.append("image[]", named);
+      });
       openaiRes = await fetch(OPENAI_EDIT_URL, {
         method: "POST",
         headers: { "Authorization": `Bearer ${OPENAI_API_KEY}` },
