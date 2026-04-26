@@ -97,6 +97,7 @@ const DesignCanvas = forwardRef<DesignCanvasHandle, DesignCanvasProps>(function 
   const [snapEnabled, setSnapEnabled] = useState(true);
   // Toggle to peek at the pre-background-removal version of the image
   const [showOriginal, setShowOriginal] = useState(false);
+  const [bgRemoverOpen, setBgRemoverOpen] = useState(false);
   const hasOriginal = !!originalImage && originalImage !== image;
   const displayedImage = showOriginal && hasOriginal ? originalImage! : image;
   const snapEnabledRef = useRef(snapEnabled);
@@ -688,7 +689,7 @@ const DesignCanvas = forwardRef<DesignCanvasHandle, DesignCanvasProps>(function 
 
         {/* Background remover picker — re-runs cutout on the current image */}
         {bgRemovers && bgRemovers.length > 0 && !bgRemoverDisabled && (
-          <Popover>
+          <Popover open={bgRemoverOpen} onOpenChange={setBgRemoverOpen}>
             <PopoverTrigger asChild>
               <button
                 type="button"
@@ -719,7 +720,7 @@ const DesignCanvas = forwardRef<DesignCanvasHandle, DesignCanvasProps>(function 
                     <button
                       key={r.id}
                       type="button"
-                      onClick={() => onChangeBgRemover?.(r.id)}
+                      onClick={() => { onChangeBgRemover?.(r.id); setBgRemoverOpen(false); }}
                       disabled={bgRemoverBusy}
                       className={cn(
                         "flex items-center justify-between gap-2 px-3 py-2 rounded-md text-sm transition-colors text-left disabled:opacity-50",
@@ -772,5 +773,7 @@ const DesignCanvas = forwardRef<DesignCanvasHandle, DesignCanvasProps>(function 
     </div>
   );
 });
+
+DesignCanvas.displayName = "DesignCanvas";
 
 export default DesignCanvas;

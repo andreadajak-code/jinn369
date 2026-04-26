@@ -92,6 +92,12 @@ const Shop = () => {
   const [enhancing, setEnhancing] = useState(false);
   const [model, setModel] = useState<ModelId>("gpt-image-2");
   const [bgRemover, setBgRemover] = useState<BgRemoverId>("pixelcut");
+  // Controlled open-state for the prompt-card dropdowns so we can close them
+  // explicitly when the user picks/uploads — Radix's auto-close is unreliable
+  // when the trigger button is inside a `pointer-events-none` ancestor.
+  const [imagePopoverOpen, setImagePopoverOpen] = useState(false);
+  const [modelPopoverOpen, setModelPopoverOpen] = useState(false);
+  const [stylePopoverOpen, setStylePopoverOpen] = useState(false);
   const [generating, setGenerating] = useState(false);
   const [composited, setComposited] = useState<string | null>(null);
   const [mysticalFrame, setMysticalFrame] = useState<string | null>(null);
@@ -704,7 +710,7 @@ const Shop = () => {
 
                       <div className="flex items-center gap-2 mt-2">
                         {/* Add image */}
-                        <Popover>
+                        <Popover open={imagePopoverOpen} onOpenChange={setImagePopoverOpen}>
                           <PopoverTrigger asChild>
                             <button
                               type="button"
@@ -718,13 +724,19 @@ const Shop = () => {
                           <PopoverContent align="start" className="w-44 p-2 bg-background/95 backdrop-blur border-accent/20">
                             <div className="flex flex-col gap-1">
                               <button
-                                onClick={() => refUploadRef.current?.click()}
+                                onClick={() => {
+                                  setImagePopoverOpen(false);
+                                  refUploadRef.current?.click();
+                                }}
                                 className="flex items-center gap-2 px-3 py-2 rounded-md text-sm hover:bg-accent/10 text-foreground transition-colors"
                               >
                                 <Upload className="w-4 h-4" /> Upload image
                               </button>
                               <button
-                                onClick={() => refCameraRef.current?.click()}
+                                onClick={() => {
+                                  setImagePopoverOpen(false);
+                                  refCameraRef.current?.click();
+                                }}
                                 className="flex items-center gap-2 px-3 py-2 rounded-md text-sm hover:bg-accent/10 text-foreground transition-colors"
                               >
                                 <Camera className="w-4 h-4" /> Take picture
@@ -734,7 +746,7 @@ const Shop = () => {
                         </Popover>
 
                         {/* Model picker dropdown */}
-                        <Popover>
+                        <Popover open={modelPopoverOpen} onOpenChange={setModelPopoverOpen}>
                           <PopoverTrigger asChild>
                             <button
                               type="button"
@@ -761,7 +773,7 @@ const Shop = () => {
                                   <button
                                     key={m.id}
                                     type="button"
-                                    onClick={() => setModel(m.id)}
+                                    onClick={() => { setModel(m.id); setModelPopoverOpen(false); }}
                                     className={`flex items-center justify-between gap-2 px-3 py-2 rounded-md text-sm transition-colors text-left ${
                                       active ? "bg-accent/15 text-foreground" : "hover:bg-accent/10 text-foreground/90"
                                     }`}
@@ -784,7 +796,7 @@ const Shop = () => {
                             so it can be re-applied to the current image without re-generating. */}
 
                         {/* Style picker dropdown — same visual language as the model picker */}
-                        <Popover>
+                        <Popover open={stylePopoverOpen} onOpenChange={setStylePopoverOpen}>
                           <PopoverTrigger asChild>
                             <button
                               type="button"
@@ -808,7 +820,7 @@ const Shop = () => {
                                   <button
                                     key={s.id}
                                     type="button"
-                                    onClick={() => setStyle(s.id)}
+                                    onClick={() => { setStyle(s.id); setStylePopoverOpen(false); }}
                                     className={`flex items-center justify-between gap-2 px-3 py-2 rounded-md text-sm transition-colors text-left ${
                                       active ? "bg-accent/15 text-foreground" : "hover:bg-accent/10 text-foreground/90"
                                     }`}
