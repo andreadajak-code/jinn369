@@ -783,7 +783,64 @@ const Shop = () => {
                         {/* BG remover picker has moved into the DesignCanvas toolbar
                             so it can be re-applied to the current image without re-generating. */}
 
+                        {/* Style picker dropdown — same visual language as the model picker */}
+                        <Popover>
+                          <PopoverTrigger asChild>
+                            <button
+                              type="button"
+                              disabled={generating}
+                              title="Choose style"
+                              aria-label="Choose style"
+                              className="h-9 px-3 rounded-full bg-background/60 hover:bg-accent/10 backdrop-blur-md text-foreground transition-all border border-accent/20 flex items-center gap-1.5 text-[11px] uppercase tracking-wider disabled:opacity-50 shrink-0"
+                            >
+                              <Palette className="w-3.5 h-3.5 text-accent" />
+                              <span className="truncate max-w-[120px]">
+                                {STYLES.find((s) => s.id === style)?.label}
+                              </span>
+                              <ChevronDown className="w-3.5 h-3.5 opacity-70" />
+                            </button>
+                          </PopoverTrigger>
+                          <PopoverContent align="start" className="w-64 p-1.5 bg-background/95 backdrop-blur border-accent/20 max-h-[60vh] overflow-y-auto">
+                            <div className="flex flex-col gap-0.5">
+                              {STYLES.map((s) => {
+                                const active = style === s.id;
+                                return (
+                                  <button
+                                    key={s.id}
+                                    type="button"
+                                    onClick={() => setStyle(s.id)}
+                                    className={`flex items-center justify-between gap-2 px-3 py-2 rounded-md text-sm transition-colors text-left ${
+                                      active ? "bg-accent/15 text-foreground" : "hover:bg-accent/10 text-foreground/90"
+                                    }`}
+                                  >
+                                    <div className="flex flex-col min-w-0">
+                                      <span className="text-sm leading-tight">{s.label}</span>
+                                      <span className="text-[10px] uppercase tracking-wider text-muted-foreground">{s.hint}</span>
+                                    </div>
+                                  </button>
+                                );
+                              })}
+                            </div>
+                          </PopoverContent>
+                        </Popover>
+
                         <div className="flex-1" />
+
+                        {/* Enhance prompt — uses Gemini Flash to rewrite the user's text */}
+                        <button
+                          type="button"
+                          onClick={enhancePrompt}
+                          disabled={generating || enhancing || !prompt.trim()}
+                          aria-label="Enhance prompt"
+                          title="Enhance prompt with AI"
+                          className="w-9 h-9 aspect-square rounded-full bg-background/60 hover:bg-accent/15 backdrop-blur-md text-foreground transition-all border border-accent/20 flex items-center justify-center shrink-0 disabled:opacity-40 disabled:cursor-not-allowed"
+                        >
+                          {enhancing ? (
+                            <Loader2 className="w-4 h-4 animate-spin" />
+                          ) : (
+                            <Wand2 className="w-4 h-4" />
+                          )}
+                        </button>
 
                         {/* Generate / send */}
                         <button
