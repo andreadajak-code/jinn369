@@ -88,6 +88,8 @@ const Shop = () => {
 
   const [prompt, setPrompt] = useState("");
   const [style, setStyle] = useState<StyleId>("inkpunk");
+  const [customStylePrompt, setCustomStylePrompt] = useState("");
+  const [enhancing, setEnhancing] = useState(false);
   const [model, setModel] = useState<ModelId>("gpt-image-2");
   const [bgRemover, setBgRemover] = useState<BgRemoverId>("pixelcut");
   const [generating, setGenerating] = useState(false);
