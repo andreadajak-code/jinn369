@@ -368,8 +368,14 @@ const Shop = () => {
                   </div>
 
 
-                  {/* Touch-driven design canvas — appears once a design exists, sits above the prompt */}
-                  {(design || designHistory.length > 0) && (
+                  {/* Hidden offscreen canvas: drives the animated mystical sigil
+                      while generating. Rendered always so it can mount/unmount via
+                      the `active` prop without re-creating the canvas. */}
+                  <MysticalCanvas active={generating} onFrame={setMysticalFrame} />
+
+                  {/* Touch-driven design canvas — appears once a design exists, sits above the prompt.
+                      Hidden while generating so the mystical loader is the only thing projected. */}
+                  {!generating && (design || designHistory.length > 0) && (
                     <div className="w-full bg-background/40 backdrop-blur-xl border border-accent/20 rounded-2xl shadow-2xl p-3">
                       <DesignCanvas
                         image={design}
