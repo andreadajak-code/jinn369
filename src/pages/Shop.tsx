@@ -32,6 +32,15 @@ const STYLES = [
 
 type StyleId = typeof STYLES[number]["id"];
 
+const MODELS = [
+  { id: "gpt-image-2", label: "GPT Image 2", cost: 1, hint: "Default · fast" },
+  { id: "nano-banana", label: "Nano Banana", cost: 1, hint: "Fastest · cheap" },
+  { id: "gpt-image-1", label: "GPT Image 1", cost: 5, hint: "Native transparency" },
+  { id: "nano-banana-pro", label: "Nano Banana Pro", cost: 8, hint: "Highest quality" },
+] as const;
+
+type ModelId = typeof MODELS[number]["id"];
+
 const PRODUCT_KEYS: ProductId[] = ["hoodie", "tshirt", "cap", "bottle"];
 
 const Shop = () => {
