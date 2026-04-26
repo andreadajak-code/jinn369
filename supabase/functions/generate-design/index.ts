@@ -20,11 +20,23 @@ const STYLE_TEMPLATES: Record<string, string> = {
 const OPENAI_GENERATE_URL = "https://api.openai.com/v1/images/generations";
 const OPENAI_EDIT_URL = "https://api.openai.com/v1/images/edits";
 const FAL_SUBMIT_URL = "https://queue.fal.run/fal-ai/birefnet/v2";
+const LOVABLE_AI_URL = "https://ai.gateway.lovable.dev/v1/chat/completions";
+
+// Map our internal model IDs → underlying provider model identifiers.
+// Nano Banana models route through the Lovable AI Gateway.
+const NANO_BANANA_MAP: Record<string, string> = {
+  "nano-banana": "google/gemini-2.5-flash-image",
+  "nano-banana-pro": "google/gemini-3-pro-image-preview",
+};
+
+function isNanoBanana(model: string): boolean {
+  return model in NANO_BANANA_MAP;
+}
 
 function supportsTransparentBackground(model: string): boolean {
-  // OpenAI's Images API currently rejects background=transparent for gpt-image-2
-  // (returns image_generation_user_error). Only gpt-image-1 supports it server-side;
-  // for gpt-image-2 we generate on white and remove the background via FAL.
+  // Only gpt-image-1 supports native transparent backgrounds for now.
+  // Everything else (gpt-image-2, nano-banana*) is generated on white,
+  // then cleaned up by the FAL background remover.
   return model === "gpt-image-1";
 }
 
@@ -141,6 +153,53 @@ function jsonResponse(body: unknown, status = 200) {
   });
 }
 
+// Call Lovable AI Gateway (Nano Banana) to generate or edit an image.
+// Returns raw image bytes (PNG/JPEG) on success, or throws with a Response-like error.
+async function callNanoBanana(opts: {
+  apiKey: string;
+  providerModel: string;
+  prompt: string;
+  refDataUrls: string[];
+}): Promise<{ ok: true; bytes: Uint8Array } | { ok: false; status: number; text: string }> {
+  const userContent: any[] = [{ type: "text", text: opts.prompt }];
+  for (const url of opts.refDataUrls) {
+    userContent.push({ type: "image_url", image_url: { url } });
+  }
+  const body = {
+    model: opts.providerModel,
+    messages: [{ role: "user", content: opts.refDataUrls.length > 0 ? userContent : opts.prompt }],
+    modalities: ["image", "text"],
+  };
+  const res = await fetch(LOVABLE_AI_URL, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${opts.apiKey}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(body),
+  });
+  if (!res.ok) {
+    const text = await res.text();
+    return { ok: false, status: res.status, text };
+  }
+  const data = await res.json();
+  const dataUrl: string | undefined = data?.choices?.[0]?.message?.images?.[0]?.image_url?.url;
+  if (!dataUrl) {
+    return { ok: false, status: 502, text: "Nano Banana returned no image" };
+  }
+  const m = dataUrl.match(/^data:(.+?);base64,(.+)$/);
+  if (!m) {
+    // Could be an external URL — try to fetch
+    const r = await fetch(dataUrl);
+    if (!r.ok) return { ok: false, status: 502, text: "Failed to fetch generated image URL" };
+    return { ok: true, bytes: new Uint8Array(await r.arrayBuffer()) };
+  }
+  const bin = atob(m[2]);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return { ok: true, bytes };
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
@@ -160,8 +219,13 @@ Deno.serve(async (req) => {
     const config: Record<string, any> = {};
     (cfg ?? []).forEach((r: any) => { config[r.key] = r.value; });
     const guestFreeLimit: number = Number(config.guest_free_generations ?? 1);
-    const modelCosts: Record<string, number> = config.model_costs ?? { "gpt-image-1": 5, "gpt-image-2": 1 };
-    const defaultModel: string = config.default_model ?? "gpt-image-1";
+    const modelCosts: Record<string, number> = config.model_costs ?? {
+      "gpt-image-1": 5,
+      "gpt-image-2": 1,
+      "nano-banana": 1,
+      "nano-banana-pro": 8,
+    };
+    const defaultModel: string = config.default_model ?? "gpt-image-2";
     const model = (typeof requestedModel === "string" && modelCosts[requestedModel]) ? requestedModel : defaultModel;
     const cost = modelCosts[model] ?? 5;
 
@@ -176,7 +240,6 @@ Deno.serve(async (req) => {
 
     let guestHash: string | null = null;
     if (!userId) {
-      // Guest path: identify by IP + fingerprint
       const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
       const fp = req.headers.get("x-fingerprint") ?? "no-fp";
       guestHash = await sha256Hex(`${ip}::${fp}`);
@@ -196,7 +259,6 @@ Deno.serve(async (req) => {
         }, 402);
       }
     } else {
-      // Auth path: try to consume credits atomically
       const { data: ok, error: rpcErr } = await adminClient.rpc("consume_credits", {
         _user_id: userId,
         _amount: cost,
@@ -234,109 +296,147 @@ Deno.serve(async (req) => {
       refDataUrls.push(c);
     }
 
-    const OPENAI_API_KEY = Deno.env.get("OPENAI_API_KEY");
-    if (!OPENAI_API_KEY) {
-      // Refund if user
-      if (userId) await adminClient.rpc("grant_credits", { _user_id: userId, _amount: cost, _reason: "refund:no_api_key", _metadata: {} });
-      return jsonResponse({ error: "OPENAI_API_KEY is not configured" }, 500);
-    }
-
     const styleKey = typeof style === "string" && STYLE_TEMPLATES[style] ? style : "inkpunk";
     const fullPrompt = STYLE_TEMPLATES[styleKey].replace("{user_prompt}", prompt.trim());
     const transparentSupported = supportsTransparentBackground(model);
-    const openAiPrompt = transparentSupported
+    const renderPrompt = transparentSupported
       ? fullPrompt
-      : `${fullPrompt}\n\nMODEL-SPECIFIC FALLBACK: if alpha transparency is unavailable for this model, render the subject isolated on a flat pure white background (#ffffff), with no shadows, texture, gradients, scenery, border, frame, or checkerboard pattern. The white background will be removed after generation.`;
+      : `${fullPrompt}\n\nMODEL-SPECIFIC FALLBACK: alpha transparency is unavailable for this model — render the subject isolated on a flat pure white background (#ffffff), with no shadows, texture, gradients, scenery, border, frame, or checkerboard pattern. The white background will be removed after generation.`;
 
-    let openaiRes: Response;
+    let imageBytes: Uint8Array | null = null;
+    let providerStatus = 200;
+    let providerErrText = "";
     const generationStartedAt = performance.now();
-    if (refDataUrls.length > 0) {
-      const form = new FormData();
-      form.append("model", model);
-      form.append("prompt", openAiPrompt);
-      form.append("size", "1024x1024");
-      if (transparentSupported) form.append("background", "transparent");
-      form.append("n", "1");
-      refDataUrls.forEach((url, i) => {
-        const { blob, filename } = dataUrlToBlob(url);
-        const named = new File([blob], `reference-${i}.${filename.split(".").pop()}`, { type: blob.type });
-        form.append("image[]", named);
+
+    if (isNanoBanana(model)) {
+      // ---- Lovable AI Gateway path (Nano Banana) ----
+      const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
+      if (!LOVABLE_API_KEY) {
+        if (userId) await adminClient.rpc("grant_credits", { _user_id: userId, _amount: cost, _reason: "refund:no_api_key", _metadata: {} });
+        return jsonResponse({ error: "LOVABLE_API_KEY is not configured" }, 500);
+      }
+      const result = await callNanoBanana({
+        apiKey: LOVABLE_API_KEY,
+        providerModel: NANO_BANANA_MAP[model],
+        prompt: renderPrompt,
+        refDataUrls,
       });
-      openaiRes = await fetch(OPENAI_EDIT_URL, {
-        method: "POST",
-        headers: { "Authorization": `Bearer ${OPENAI_API_KEY}` },
-        body: form,
-      });
+      if (result.ok) {
+        imageBytes = result.bytes;
+      } else {
+        providerStatus = result.status;
+        providerErrText = result.text;
+      }
     } else {
-      openaiRes = await fetch(OPENAI_GENERATE_URL, {
-        method: "POST",
-        headers: { "Authorization": `Bearer ${OPENAI_API_KEY}`, "Content-Type": "application/json" },
-        body: JSON.stringify({
-          model,
-          prompt: openAiPrompt,
-          size: "1024x1024",
-          n: 1,
-          ...(transparentSupported ? { background: "transparent" } : {}),
-        }),
-      });
+      // ---- OpenAI Images API path (gpt-image-*) ----
+      const OPENAI_API_KEY = Deno.env.get("OPENAI_API_KEY");
+      if (!OPENAI_API_KEY) {
+        if (userId) await adminClient.rpc("grant_credits", { _user_id: userId, _amount: cost, _reason: "refund:no_api_key", _metadata: {} });
+        return jsonResponse({ error: "OPENAI_API_KEY is not configured" }, 500);
+      }
+
+      let openaiRes: Response;
+      if (refDataUrls.length > 0) {
+        const form = new FormData();
+        form.append("model", model);
+        form.append("prompt", renderPrompt);
+        form.append("size", "1024x1024");
+        if (transparentSupported) form.append("background", "transparent");
+        form.append("n", "1");
+        refDataUrls.forEach((url, i) => {
+          const { blob, filename } = dataUrlToBlob(url);
+          const named = new File([blob], `reference-${i}.${filename.split(".").pop()}`, { type: blob.type });
+          form.append("image[]", named);
+        });
+        openaiRes = await fetch(OPENAI_EDIT_URL, {
+          method: "POST",
+          headers: { "Authorization": `Bearer ${OPENAI_API_KEY}` },
+          body: form,
+        });
+      } else {
+        openaiRes = await fetch(OPENAI_GENERATE_URL, {
+          method: "POST",
+          headers: { "Authorization": `Bearer ${OPENAI_API_KEY}`, "Content-Type": "application/json" },
+          body: JSON.stringify({
+            model,
+            prompt: renderPrompt,
+            size: "1024x1024",
+            n: 1,
+            ...(transparentSupported ? { background: "transparent" } : {}),
+          }),
+        });
+      }
+
+      if (!openaiRes.ok) {
+        providerStatus = openaiRes.status;
+        providerErrText = await openaiRes.text();
+        const requestId = openaiRes.headers.get("x-request-id");
+        console.error("OpenAI error:", providerStatus, "x-request-id:", requestId, providerErrText);
+        providerErrText = `[x-request-id: ${requestId ?? "none"}] ${providerErrText}`;
+      } else {
+        const result = await openaiRes.json();
+        const item = result?.data?.[0];
+        const b64: string | undefined = item?.b64_json;
+        const remoteUrl: string | undefined = item?.url;
+        if (b64) {
+          const bin = atob(b64);
+          imageBytes = new Uint8Array(bin.length);
+          for (let i = 0; i < bin.length; i++) imageBytes[i] = bin.charCodeAt(i);
+        } else if (remoteUrl) {
+          const r = await fetch(remoteUrl);
+          if (r.ok) imageBytes = new Uint8Array(await r.arrayBuffer());
+        }
+      }
     }
 
-    if (!openaiRes.ok) {
-      const errText = await openaiRes.text();
-      const requestId = openaiRes.headers.get("x-request-id");
+    // Provider error → refund + log + respond
+    if (!imageBytes) {
       const failureDurationMs = Math.round(performance.now() - generationStartedAt);
-      console.error("OpenAI error:", openaiRes.status, "x-request-id:", requestId, errText);
-
-      // Refund credits on failure
       if (userId) {
         await adminClient.rpc("grant_credits", {
           _user_id: userId, _amount: cost,
-          _reason: "refund:generation_failed", _metadata: { status: openaiRes.status }
+          _reason: "refund:generation_failed", _metadata: { status: providerStatus, model },
         });
       }
       await adminClient.from("generations").insert({
         user_id: userId, guest_hash: guestHash, model, style: styleKey, prompt: prompt.trim(),
         credits_cost: 0, success: false,
-        error: `[x-request-id: ${requestId ?? "none"}] ${errText}`.slice(0, 800),
+        error: providerErrText.slice(0, 800),
         duration_ms: failureDurationMs,
         reference_count: refDataUrls.length,
       });
 
-      if (openaiRes.status === 429) return jsonResponse({ error: "Rate limit exceeded — try again." }, 429);
-      const userCorrectableMsg = detectUserCorrectableOpenAiError(errText, openaiRes.status);
+      if (providerStatus === 429) return jsonResponse({ error: "Rate limit exceeded — try again in a moment." }, 429);
+      if (providerStatus === 402) return jsonResponse({ error: "AI quota exhausted. Please add Lovable AI credits or try a different model." }, 402);
+      const userCorrectableMsg = detectUserCorrectableOpenAiError(providerErrText, providerStatus);
       if (userCorrectableMsg) return jsonResponse({ error: userCorrectableMsg, userError: true }, 200);
       return jsonResponse({ error: "Image generation failed" }, 502);
     }
 
     const successDurationMs = Math.round(performance.now() - generationStartedAt);
-    const result = await openaiRes.json();
-    const item = result?.data?.[0];
-    const b64: string | undefined = item?.b64_json;
-    const remoteUrl: string | undefined = item?.url;
 
-    // Always upload to storage so we have a stable URL we can show in the dashboard
+    // Always upload to storage so we have a stable URL.
+    const folder = userId ?? `guest/${guestHash ?? "anon"}`;
+    const fileId = crypto.randomUUID();
+
+    // Keep the pre-removal version when we know the model emits backgrounds.
+    let originalImageUrl: string | null = null;
+    let originalStoragePath: string | null = null;
+    const originalBytes = transparentSupported ? null : imageBytes;
+
+    if (!transparentSupported) {
+      const processed = await removeBackgroundWithFal(imageBytes);
+      if (processed) {
+        imageBytes = processed;
+      } else {
+        console.error("background removal unavailable; returning unprocessed image for model", model);
+      }
+    }
+
     let storagePath: string | null = null;
     let publicImageUrl: string | null = null;
-    let imageBytes: Uint8Array | null = null;
-
-    if (b64) {
-      const bin = atob(b64);
-      imageBytes = new Uint8Array(bin.length);
-      for (let i = 0; i < bin.length; i++) imageBytes[i] = bin.charCodeAt(i);
-    } else if (remoteUrl) {
-      const r = await fetch(remoteUrl);
-      if (r.ok) imageBytes = new Uint8Array(await r.arrayBuffer());
-    }
-
-    if (imageBytes && !transparentSupported) {
-      const processedBytes = await removeBackgroundWithFal(imageBytes);
-      if (processedBytes) imageBytes = processedBytes;
-      else console.error("background removal unavailable; returning unprocessed image for model", model);
-    }
-
-    if (imageBytes) {
-      const folder = userId ?? `guest/${guestHash ?? "anon"}`;
-      storagePath = `${folder}/${crypto.randomUUID()}.png`;
+    {
+      storagePath = `${folder}/${fileId}.png`;
       const { error: upErr } = await adminClient.storage
         .from("generations")
         .upload(storagePath, imageBytes, { contentType: "image/png", upsert: false });
@@ -349,15 +449,29 @@ Deno.serve(async (req) => {
       }
     }
 
-    // Always return a usable URL to the client (data URL fallback)
-    const imageUrl = publicImageUrl ?? (b64 ? `data:image/png;base64,${b64}` : remoteUrl ?? null);
+    // Upload the original (with-background) version too if we have one and it differs.
+    if (originalBytes) {
+      originalStoragePath = `${folder}/${fileId}-original.png`;
+      const { error: upErr } = await adminClient.storage
+        .from("generations")
+        .upload(originalStoragePath, originalBytes, { contentType: "image/png", upsert: false });
+      if (upErr) {
+        console.error("storage upload error (original):", upErr);
+        originalStoragePath = null;
+      } else {
+        const { data: pub } = adminClient.storage.from("generations").getPublicUrl(originalStoragePath);
+        originalImageUrl = pub.publicUrl;
+      }
+    }
+
+    const imageUrl = publicImageUrl ?? `data:image/png;base64,${bytesToBase64(imageBytes)}`;
 
     if (!imageUrl) {
       if (userId) await adminClient.rpc("grant_credits", { _user_id: userId, _amount: cost, _reason: "refund:no_image", _metadata: {} });
       return jsonResponse({ error: "Image generation: no image returned" }, 502);
     }
 
-    // Track guest usage (read-modify-write)
+    // Track guest usage
     if (guestHash) {
       const { data: existing } = await adminClient
         .from("guest_usage")
@@ -377,18 +491,26 @@ Deno.serve(async (req) => {
       credits_cost: userId ? cost : 0, success: true,
       image_url: publicImageUrl,
       storage_path: storagePath,
+      original_image_url: originalImageUrl,
+      original_storage_path: originalStoragePath,
       duration_ms: successDurationMs,
       reference_count: refDataUrls.length,
     });
 
-    // Read fresh balance for response
     let balance: number | null = null;
     if (userId) {
       const { data: bal } = await adminClient.from("credit_balances").select("balance").eq("user_id", userId).maybeSingle();
       balance = bal?.balance ?? 0;
     }
 
-    return jsonResponse({ imageUrl, balance, cost, model, durationMs: successDurationMs });
+    return jsonResponse({
+      imageUrl,
+      originalImageUrl,
+      balance,
+      cost,
+      model,
+      durationMs: successDurationMs,
+    });
   } catch (e) {
     console.error("generate-design error:", e);
     return jsonResponse({ error: e instanceof Error ? e.message : "Unknown error" }, 500);

@@ -9,6 +9,8 @@ const corsHeaders = {
 const DEFAULTS_S: Record<string, number> = {
   "gpt-image-1": 35,
   "gpt-image-2": 12,
+  "nano-banana": 8,
+  "nano-banana-pro": 25,
 };
 const REF_PENALTY_S = 5;
 const MIN_SAMPLES = 5;
