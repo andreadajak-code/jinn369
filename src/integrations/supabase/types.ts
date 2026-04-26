@@ -359,6 +359,38 @@ export type Database = {
         }
         Relationships: []
       }
+      hero_showcase: {
+        Row: {
+          created_at: string
+          generation_id: string
+          id: string
+          slot: number
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          generation_id: string
+          id?: string
+          slot: number
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          generation_id?: string
+          id?: string
+          slot?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "hero_showcase_generation_id_fkey"
+            columns: ["generation_id"]
+            isOneToOne: false
+            referencedRelation: "generations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       orders: {
         Row: {
           created_at: string
@@ -698,6 +730,20 @@ export type Database = {
           _user_id: string
         }
         Returns: boolean
+      }
+      get_hero_showcase: {
+        Args: never
+        Returns: {
+          created_at: string
+          generation_id: string
+          image_url: string
+          model: string
+          original_image_url: string
+          prompt: string
+          reference_count: number
+          slot: number
+          style: string
+        }[]
       }
       grant_credits: {
         Args: {
