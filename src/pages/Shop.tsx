@@ -123,6 +123,36 @@ const Shop = () => {
     }
   };
 
+  // Fetch a personalised wait-time estimate based on current reference image count.
+  // Re-runs whenever the user adds/removes a reference image.
+  useEffect(() => {
+    let cancelled = false;
+    const t = setTimeout(async () => {
+      try {
+        const { data } = await supabase.functions.invoke("get-generation-eta", {
+          body: { referenceCount: referenceImages.length },
+        });
+        if (!cancelled && typeof data?.etaSeconds === "number") {
+          setEtaSeconds(data.etaSeconds);
+        }
+      } catch {
+        /* silent — toast will fall back to a generic message */
+      }
+    }, 250);
+    return () => {
+      cancelled = true;
+      clearTimeout(t);
+    };
+  }, [referenceImages.length]);
+
+  const formatEta = (s: number): string => {
+    if (s < 10) return "a few seconds";
+    if (s < 60) return `~${s} seconds`;
+    const m = Math.floor(s / 60);
+    const r = s % 60;
+    return r === 0 ? `~${m} minute${m === 1 ? "" : "s"}` : `~${m}m ${r}s`;
+  };
+
   const { addItem } = useCart();
 
   const defaultZoneFor = (id: ProductId): "front" | "back" =>
