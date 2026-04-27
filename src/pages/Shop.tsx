@@ -631,7 +631,7 @@ const Shop = () => {
                   {/* Hidden offscreen canvas: drives the animated mystical sigil
                       while generating. Rendered always so it can mount/unmount via
                       the `active` prop without re-creating the canvas. */}
-                  <MysticalCanvas active={generating} onFrame={setMysticalFrame} />
+                  <MysticalCanvas active={generating} etaSeconds={etaSeconds} onFrame={setMysticalFrame} />
 
                   {/* Touch-driven design canvas — appears once a design exists (or while generating
                       one). While generating, we overlay a loader so the canvas mirrors the 3D
@@ -665,7 +665,7 @@ const Shop = () => {
 
                   {/* AI prompt bar */}
                   <div className="relative w-full bg-background/40 backdrop-blur-xl border border-accent/20 rounded-2xl shadow-2xl p-3 overflow-hidden">
-                    <MysticalOverlay active={generating} />
+                    <MysticalOverlay active={generating} etaSeconds={etaSeconds} />
                     <div className={generating ? "blur-md transition-[filter] duration-300 pointer-events-none select-none" : "transition-[filter] duration-300"}>
                     {(referenceImages.length > 0 || design) && (
                       <div className="flex items-center gap-2 mb-2 px-1 flex-wrap">

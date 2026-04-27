@@ -177,14 +177,40 @@ export function useMysticalDesign(active: boolean): string | null {
 }
 
 /**
- * On-screen overlay shown while generation is running. The sigil itself now
- * lives ON the 3D garment (animated spin + intro via texture transform), so
- * this overlay only displays a small status pill — no on-screen sigil.
+ * On-screen overlay shown while generation is running. Displays the estimated
+ * time-to-manifest (matching the "Make your wish…" Outfit type) above the
+ * "Conjuring…" pill so users know roughly how long to wait.
  */
-export function MysticalOverlay({ active }: { active: boolean }) {
+export function MysticalOverlay({
+  active,
+  etaSeconds,
+}: {
+  active: boolean;
+  etaSeconds?: number | null;
+}) {
   if (!active) return null;
+
+  const formatEta = (s: number): string => {
+    if (s < 10) return "a few seconds";
+    if (s < 60) return `~${s} seconds`;
+    const m = Math.floor(s / 60);
+    const r = s % 60;
+    return r === 0 ? `~${m} minute${m === 1 ? "" : "s"}` : `~${m}m ${r}s`;
+  };
+
+  const etaText =
+    typeof etaSeconds === "number" && etaSeconds > 0
+      ? `Manifesting in ${formatEta(etaSeconds)}`
+      : "Manifesting your wish…";
+
   return (
-    <div className="pointer-events-none absolute inset-0 z-40 flex items-center justify-center">
+    <div className="pointer-events-none absolute inset-0 z-40 flex flex-col items-center justify-center gap-2">
+      <div
+        className="text-base sm:text-lg text-jinn-ember animate-fade-in"
+        style={{ fontFamily: '"Outfit", sans-serif', fontWeight: 500 }}
+      >
+        {etaText}
+      </div>
       <div className="px-3 py-1 rounded-full bg-background/60 backdrop-blur border border-jinn-ember/40 text-[10px] uppercase tracking-[0.3em] text-foreground/80 font-display animate-fade-in">
         Conjuring…
       </div>
