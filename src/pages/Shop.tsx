@@ -631,7 +631,7 @@ const Shop = () => {
                   {/* Hidden offscreen canvas: drives the animated mystical sigil
                       while generating. Rendered always so it can mount/unmount via
                       the `active` prop without re-creating the canvas. */}
-                  <MysticalCanvas active={generating} onFrame={setMysticalFrame} />
+                  <MysticalCanvas active={generating} etaSeconds={etaSeconds} onFrame={setMysticalFrame} />
 
                   {/* Touch-driven design canvas — appears once a design exists (or while generating
                       one). While generating, we overlay a loader so the canvas mirrors the 3D
