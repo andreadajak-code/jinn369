@@ -693,20 +693,36 @@ const Shop = () => {
                       </div>
                     )}
                     <div className="w-full">
-                      <Textarea
-                        value={prompt}
-                        onChange={(e) => setPrompt(e.target.value)}
-                        onKeyDown={(e) => {
-                          if (e.key === "Enter" && !e.shiftKey) {
-                            e.preventDefault();
-                            generate(prompt);
-                          }
-                        }}
-                        placeholder="A celestial wolf howling at twin moons..."
-                        rows={2}
-                        className="min-h-[64px] max-h-[120px] resize-none bg-background/40 border-border/40 text-sm w-full px-3"
-                        disabled={generating}
-                      />
+                      <div className="relative w-full">
+                        <Textarea
+                          value={prompt}
+                          onChange={(e) => setPrompt(e.target.value)}
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter" && !e.shiftKey) {
+                              e.preventDefault();
+                              generate(prompt);
+                            }
+                          }}
+                          placeholder="A celestial wolf howling at twin moons..."
+                          rows={2}
+                          className="min-h-[64px] max-h-[120px] resize-none bg-background/40 border-border/40 text-sm w-full pl-3 pr-12"
+                          disabled={generating}
+                        />
+                        <button
+                          type="button"
+                          onClick={enhancePrompt}
+                          disabled={generating || enhancing || !prompt.trim()}
+                          aria-label="Enhance prompt"
+                          title="Enhance prompt with AI"
+                          className="absolute bottom-2 right-2 w-8 h-8 aspect-square rounded-full bg-background/70 hover:bg-accent/15 backdrop-blur-md text-foreground transition-all border border-accent/20 flex items-center justify-center shrink-0 disabled:opacity-40 disabled:cursor-not-allowed"
+                        >
+                          {enhancing ? (
+                            <Loader2 className="w-4 h-4 animate-spin" />
+                          ) : (
+                            <Wand2 className="w-4 h-4" />
+                          )}
+                        </button>
+                      </div>
 
                       <div className="flex flex-wrap items-center gap-2 mt-2">
                         {/* Add image */}
@@ -833,23 +849,8 @@ const Shop = () => {
                           </PopoverContent>
                         </Popover>
 
-                        {/* Enhance + Send — pinned to the right so Send is always visible */}
+                        {/* Send — pinned to the right so it's always visible */}
                         <div className="flex items-center gap-2 ml-auto">
-                          <button
-                            type="button"
-                            onClick={enhancePrompt}
-                            disabled={generating || enhancing || !prompt.trim()}
-                            aria-label="Enhance prompt"
-                            title="Enhance prompt with AI"
-                            className="w-9 h-9 aspect-square rounded-full bg-background/60 hover:bg-accent/15 backdrop-blur-md text-foreground transition-all border border-accent/20 flex items-center justify-center shrink-0 disabled:opacity-40 disabled:cursor-not-allowed"
-                          >
-                            {enhancing ? (
-                              <Loader2 className="w-4 h-4 animate-spin" />
-                            ) : (
-                              <Wand2 className="w-4 h-4" />
-                            )}
-                          </button>
-
                           {/* Generate / send */}
                           <button
                             type="button"
