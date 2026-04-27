@@ -849,23 +849,8 @@ const Shop = () => {
                           </PopoverContent>
                         </Popover>
 
-                        {/* Enhance + Send — pinned to the right so Send is always visible */}
+                        {/* Send — pinned to the right so it's always visible */}
                         <div className="flex items-center gap-2 ml-auto">
-                          <button
-                            type="button"
-                            onClick={enhancePrompt}
-                            disabled={generating || enhancing || !prompt.trim()}
-                            aria-label="Enhance prompt"
-                            title="Enhance prompt with AI"
-                            className="w-9 h-9 aspect-square rounded-full bg-background/60 hover:bg-accent/15 backdrop-blur-md text-foreground transition-all border border-accent/20 flex items-center justify-center shrink-0 disabled:opacity-40 disabled:cursor-not-allowed"
-                          >
-                            {enhancing ? (
-                              <Loader2 className="w-4 h-4 animate-spin" />
-                            ) : (
-                              <Wand2 className="w-4 h-4" />
-                            )}
-                          </button>
-
                           {/* Generate / send */}
                           <button
                             type="button"
