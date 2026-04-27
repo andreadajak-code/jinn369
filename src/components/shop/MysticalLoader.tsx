@@ -206,7 +206,7 @@ export function MysticalOverlay({
   return (
     <div className="pointer-events-none absolute inset-0 z-40 flex flex-col items-center justify-center gap-2">
       <div
-        className="text-base sm:text-lg text-jinn-ember animate-fade-in"
+        className="text-xs sm:text-sm text-jinn-ember animate-fade-in text-center px-4 max-w-[80%]"
         style={{ fontFamily: '"Outfit", sans-serif', fontWeight: 500 }}
       >
         {etaText}
