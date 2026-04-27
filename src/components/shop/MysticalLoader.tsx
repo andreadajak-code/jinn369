@@ -200,7 +200,7 @@ export function MysticalOverlay({
 
   const etaText =
     typeof etaSeconds === "number" && etaSeconds > 0
-      ? `Manifesting in ${formatEta(etaSeconds)}`
+      ? `Your wish usually generates in about ${formatEta(etaSeconds)}`
       : "Manifesting your wish…";
 
   return (

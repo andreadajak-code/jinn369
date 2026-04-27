@@ -237,7 +237,7 @@ export function MysticalCanvas({ active, size = 1024, etaSeconds, onFrame }: Pro
       lastEmitRef.current = 0;
     }
 
-    const eta = Math.max(1, etaSeconds ?? 30);
+    const eta = Math.max(1, (etaSeconds ?? 30) + 5);
 
     const tick = (now: number) => {
       const elapsed = (now - startRef.current) / 1000;
