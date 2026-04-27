@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 
 /**
  * Hidden offscreen canvas that draws the animated mystical sigil and emits
@@ -6,20 +6,34 @@ import { useEffect, useRef } from "react";
  * the real DesignCanvas so the loader appears *fixed inside the print area*
  * on the 3D model (not drifting across UVs).
  *
- * - Pure 2D Canvas drawing (no SVG SMIL — three.js can't tick SMIL once
- *   rasterized).
- * - Throttled to ~12fps to keep texture re-uploads cheap.
- * - Renders nothing visible to the user — purely a texture source.
+ * Behaviour update:
+ * - The previous outer DASHED ring (which span around the sigil) has been
+ *   replaced with a STATIC outer ring + a progress arc that fills toward
+ *   95% over the estimated wait time, then snaps to 100% on completion.
+ * - When `active` flips to false (generation finished or aborted), we run a
+ *   short outro: fill to 100%, fade the whole sigil out, then stop emitting.
+ * - The progress ring sits slightly outside the inner square frame so it
+ *   never overlaps the existing geometry.
  */
 interface Props {
   active: boolean;
   size?: number;
+  /** Estimated time to generate in seconds. Used to drive the progress arc. */
+  etaSeconds?: number | null;
   onFrame: (dataUrl: string | null) => void;
 }
 
 const TWO_PI = Math.PI * 2;
+const OUTRO_MS = 600;
 
-function drawSigil(ctx: CanvasRenderingContext2D, size: number, t: number, intro: number) {
+function drawSigil(
+  ctx: CanvasRenderingContext2D,
+  size: number,
+  t: number,
+  intro: number,
+  progress: number,
+  alpha: number,
+) {
   const cx = size / 2;
   const cy = size / 2;
   ctx.clearRect(0, 0, size, size);
@@ -31,7 +45,7 @@ function drawSigil(ctx: CanvasRenderingContext2D, size: number, t: number, intro
   const baseScale = 0.75;
   const introScale = (0.6 + 0.4 * eased) * baseScale;
   ctx.scale(introScale, introScale);
-  ctx.globalAlpha = eased;
+  ctx.globalAlpha = eased * alpha;
 
   // Soft haze
   const hazePulse = 1 + Math.sin(t * 1.6) * 0.08;
@@ -44,24 +58,47 @@ function drawSigil(ctx: CanvasRenderingContext2D, size: number, t: number, intro
   ctx.arc(0, 0, hazeR, 0, TWO_PI);
   ctx.fill();
 
+  // Progress ring — sits OUTSIDE the inner geometry so it never overlaps the
+  // square frames (which extend to ~0.36 * size). Static (no rotation).
+  const ringR = size * 0.44;
+  // Track
+  ctx.strokeStyle = "rgba(255, 122, 26, 0.25)";
+  ctx.lineWidth = size * 0.008;
+  ctx.beginPath();
+  ctx.arc(0, 0, ringR, 0, TWO_PI);
+  ctx.stroke();
+  // Progress arc (starts at 12 o'clock, sweeps clockwise)
+  const p = Math.max(0, Math.min(1, progress));
+  if (p > 0.001) {
+    ctx.strokeStyle = "rgba(255, 179, 71, 0.95)";
+    ctx.lineWidth = size * 0.01;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.arc(0, 0, ringR, -Math.PI / 2, -Math.PI / 2 + TWO_PI * p);
+    ctx.stroke();
+    ctx.lineCap = "butt";
+    // Subtle leading ember at the arc head
+    const headA = -Math.PI / 2 + TWO_PI * p;
+    const hx = Math.cos(headA) * ringR;
+    const hy = Math.sin(headA) * ringR;
+    const headR = size * 0.012;
+    const headGrad = ctx.createRadialGradient(hx, hy, 0, hx, hy, headR);
+    headGrad.addColorStop(0, "rgba(255, 246, 200, 1)");
+    headGrad.addColorStop(1, "rgba(255, 179, 71, 0)");
+    ctx.fillStyle = headGrad;
+    ctx.beginPath();
+    ctx.arc(hx, hy, headR, 0, TWO_PI);
+    ctx.fill();
+  }
+
   const baseR = size * 0.38;
 
-  // Outer dashed ring
-  ctx.save();
-  ctx.rotate(t * 0.18);
-  ctx.strokeStyle = "rgba(255, 122, 26, 0.85)";
-  ctx.lineWidth = size * 0.004;
-  ctx.setLineDash([size * 0.012, size * 0.016]);
-  ctx.beginPath();
-  ctx.arc(0, 0, baseR, 0, TWO_PI);
-  ctx.stroke();
-  ctx.setLineDash([]);
-  ctx.strokeStyle = "rgba(255, 179, 71, 0.7)";
+  // Inner thin guide ring (kept; no rotation needed)
+  ctx.strokeStyle = "rgba(255, 179, 71, 0.5)";
   ctx.lineWidth = size * 0.0025;
   ctx.beginPath();
   ctx.arc(0, 0, baseR * 0.95, 0, TWO_PI);
   ctx.stroke();
-  ctx.restore();
 
   // Square frames (counter-rotating)
   for (let i = 0; i < 2; i++) {
@@ -155,14 +192,28 @@ function drawSigil(ctx: CanvasRenderingContext2D, size: number, t: number, intro
   ctx.restore();
 }
 
-export function MysticalCanvas({ active, size = 1024, onFrame }: Props) {
+export function MysticalCanvas({ active, size = 1024, etaSeconds, onFrame }: Props) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const rafRef = useRef<number | null>(null);
   const startRef = useRef<number>(0);
   const lastEmitRef = useRef<number>(0);
+  // Track outro independently of `active` so we can keep emitting frames for
+  // a brief moment after generation completes (fill to 100% + fade out).
+  const [phase, setPhase] = useState<"idle" | "running" | "outro">("idle");
+  const outroStartRef = useRef<number>(0);
+  const lastProgressRef = useRef<number>(0);
+
+  // Drive phase from `active` prop.
+  useEffect(() => {
+    if (active) {
+      setPhase("running");
+    } else {
+      setPhase((prev) => (prev === "running" ? "outro" : "idle"));
+    }
+  }, [active]);
 
   useEffect(() => {
-    if (!active) {
+    if (phase === "idle") {
       onFrame(null);
       return;
     }
@@ -177,13 +228,45 @@ export function MysticalCanvas({ active, size = 1024, onFrame }: Props) {
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
 
-    startRef.current = performance.now();
-    lastEmitRef.current = 0;
+    if (phase === "running") {
+      startRef.current = performance.now();
+      lastEmitRef.current = 0;
+      lastProgressRef.current = 0;
+    } else if (phase === "outro") {
+      outroStartRef.current = performance.now();
+      lastEmitRef.current = 0;
+    }
+
+    const eta = Math.max(1, etaSeconds ?? 30);
 
     const tick = (now: number) => {
       const elapsed = (now - startRef.current) / 1000;
       const intro = Math.min(1, elapsed / 0.7);
-      drawSigil(ctx, size, elapsed, intro);
+
+      let progress: number;
+      let alpha = 1;
+
+      if (phase === "running") {
+        // Ease toward 95% over the ETA, never crossing it until completion.
+        progress = Math.min(0.95, elapsed / eta * 0.95);
+        lastProgressRef.current = progress;
+      } else {
+        // Outro: snap from current progress up to 1.0, then fade out.
+        const outroT = Math.min(1, (now - outroStartRef.current) / OUTRO_MS);
+        const fillT = Math.min(1, outroT * 2); // fill in first half
+        const fadeT = Math.max(0, (outroT - 0.4) / 0.6); // fade in last 60%
+        const start = lastProgressRef.current;
+        progress = start + (1 - start) * fillT;
+        alpha = 1 - fadeT;
+        if (outroT >= 1) {
+          // Done — clear texture and stop ticking.
+          onFrame(null);
+          setPhase("idle");
+          return;
+        }
+      }
+
+      drawSigil(ctx, size, elapsed, intro, progress, alpha);
 
       // Throttle dataURL extraction (expensive) to ~12fps
       if (now - lastEmitRef.current > 80) {
@@ -202,7 +285,8 @@ export function MysticalCanvas({ active, size = 1024, onFrame }: Props) {
       if (rafRef.current != null) cancelAnimationFrame(rafRef.current);
       rafRef.current = null;
     };
-  }, [active, size, onFrame]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [phase, size, etaSeconds]);
 
   return null;
 }
