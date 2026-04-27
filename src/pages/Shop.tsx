@@ -17,6 +17,8 @@ import { toast } from "sonner";
 import DesignCanvas from "@/components/shop/DesignCanvas";
 import { MysticalOverlay } from "@/components/shop/MysticalLoader";
 import { MysticalCanvas } from "@/components/shop/MysticalCanvas";
+import { useTypingPlaceholder } from "@/hooks/useTypingPlaceholder";
+import { EXAMPLE_PROMPTS } from "@/data/examplePrompts";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/lib/auth";
 import { getFingerprint, useCredits } from "@/lib/credits";
