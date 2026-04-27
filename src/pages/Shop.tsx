@@ -108,6 +108,12 @@ const Shop = () => {
   const [designHistory, setDesignHistory] = useState<string[]>([]);
   const [etaSeconds, setEtaSeconds] = useState<number | null>(null);
 
+  // Animated typing placeholder cycling through example prompts. Pauses while
+  // the user is typing or generating to avoid visual conflict with their input.
+  const typedPlaceholder = useTypingPlaceholder(EXAMPLE_PROMPTS, {
+    paused: prompt.length > 0 || generating,
+  });
+
   const refUploadRef = useRef<HTMLInputElement>(null);
   const refCameraRef = useRef<HTMLInputElement>(null);
 
