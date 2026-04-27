@@ -17,6 +17,8 @@ import { toast } from "sonner";
 import DesignCanvas from "@/components/shop/DesignCanvas";
 import { MysticalOverlay } from "@/components/shop/MysticalLoader";
 import { MysticalCanvas } from "@/components/shop/MysticalCanvas";
+import { useTypingPlaceholder } from "@/hooks/useTypingPlaceholder";
+import { EXAMPLE_PROMPTS } from "@/data/examplePrompts";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/lib/auth";
 import { getFingerprint, useCredits } from "@/lib/credits";
@@ -105,6 +107,12 @@ const Shop = () => {
   const MAX_REFS = 4;
   const [designHistory, setDesignHistory] = useState<string[]>([]);
   const [etaSeconds, setEtaSeconds] = useState<number | null>(null);
+
+  // Animated typing placeholder cycling through example prompts. Pauses while
+  // the user is typing or generating to avoid visual conflict with their input.
+  const typedPlaceholder = useTypingPlaceholder(EXAMPLE_PROMPTS, {
+    paused: prompt.length > 0 || generating,
+  });
 
   const refUploadRef = useRef<HTMLInputElement>(null);
   const refCameraRef = useRef<HTMLInputElement>(null);
@@ -703,7 +711,7 @@ const Shop = () => {
                               generate(prompt);
                             }
                           }}
-                          placeholder="A celestial wolf howling at twin moons..."
+                          placeholder={typedPlaceholder || "A celestial wolf howling at twin moons..."}
                           rows={2}
                           className="min-h-[64px] max-h-[120px] resize-none bg-background/40 border-border/40 text-sm w-full pl-3 pr-12"
                           disabled={generating}
