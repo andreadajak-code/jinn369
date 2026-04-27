@@ -4,7 +4,6 @@
  * (mythic, cosmic, organic, surreal, retro, geometric, etc.).
  */
 export const EXAMPLE_PROMPTS: string[] = [
-  "A celestial wolf howling at twin moons",
   "An origami phoenix unfolding into flames",
   "A koi fish swimming through a swirling galaxy",
   "A samurai silhouette beneath cherry blossoms",
