@@ -711,7 +711,7 @@ const Shop = () => {
                               generate(prompt);
                             }
                           }}
-                          placeholder={typedPlaceholder || "A celestial wolf howling at twin moons..."}
+                          placeholder={typedPlaceholder || "Make a wish..."}
                           rows={2}
                           className="min-h-[64px] max-h-[120px] resize-none bg-background/40 border-border/40 text-sm w-full pl-3 pr-12"
                           disabled={generating}
