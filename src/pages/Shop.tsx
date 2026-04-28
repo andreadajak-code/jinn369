@@ -46,10 +46,10 @@ const STYLES = [
 type StyleId = typeof STYLES[number]["id"];
 
 const MODELS = [
-  { id: "gpt-image-2", label: "GPT Image 2", cost: 1, hint: "Default · fast" },
-  { id: "nano-banana", label: "Nano Banana", cost: 1, hint: "Fastest · cheap" },
-  { id: "gpt-image-1", label: "GPT Image 1", cost: 5, hint: "Native transparency" },
-  { id: "nano-banana-pro", label: "Nano Banana Pro", cost: 8, hint: "Highest quality" },
+  { id: "gpt-image-2", label: "GPT Image 2", cost: 10, hint: "Default · fast" },
+  { id: "nano-banana", label: "Nano Banana", cost: 10, hint: "Fastest · cheap" },
+  { id: "gpt-image-1", label: "GPT Image 1", cost: 50, hint: "Native transparency" },
+  { id: "nano-banana-pro", label: "Nano Banana Pro", cost: 80, hint: "Highest quality" },
 ] as const;
 
 type ModelId = typeof MODELS[number]["id"];
@@ -408,15 +408,25 @@ const Shop = () => {
         body: { imageUrl: sourceUrl, bgRemover: newRemoverId },
       });
       if (error) throw error;
-      if (!data?.imageUrl) throw new Error(data?.error || "No image returned");
-      const newUrl: string = data.imageUrl;
+      const payload = (data ?? {}) as any;
+      if (payload?.error === "auth_required") {
+        toast.error(payload.message ?? "Sign in to re-run background removal");
+        return;
+      }
+      if (payload?.error === "insufficient_credits") {
+        toast.error(payload.message ?? "Not enough credits");
+        return;
+      }
+      if (!payload?.imageUrl) throw new Error(payload?.error || "No image returned");
+      const newUrl: string = payload.imageUrl;
       setOriginalsMap((prev) => ({ ...prev, [newUrl]: sourceUrl }));
       setBgVariantsMap((prev) => ({
         ...prev,
         [sourceUrl]: { ...(prev[sourceUrl] ?? {}), [newRemoverId]: newUrl },
       }));
       setDesign(newUrl);
-      toast.success(`Background removed with ${BG_REMOVERS.find((r) => r.id === newRemoverId)?.label}`);
+      const costMsg = typeof payload.cost === "number" ? ` (−${payload.cost} credits)` : "";
+      toast.success(`Background removed with ${BG_REMOVERS.find((r) => r.id === newRemoverId)?.label}${costMsg}`);
     } catch (e: any) {
       toast.error("Background removal failed", {
         description: e?.message || "Try a different remover.",

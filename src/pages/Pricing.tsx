@@ -152,7 +152,7 @@ const Pricing = () => {
           )}
 
           <div className="mt-16 text-center text-sm text-muted-foreground max-w-2xl mx-auto">
-            <p>Each generation uses 5 credits with our standard high-quality model. Your credits never expire — purchased credits roll over month to month.</p>
+            <p>Each generation uses between 10 and 80 credits depending on the model. Background removal and other extras use a few credits each. Your credits never expire — purchased credits roll over month to month.</p>
           </div>
         </div>
       </main>
