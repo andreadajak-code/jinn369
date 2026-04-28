@@ -406,9 +406,15 @@ const Shop = () => {
     try {
       const { data, error } = await supabase.functions.invoke("remove-background", {
         body: { imageUrl: sourceUrl, bgRemover: newRemoverId },
+        headers: user ? undefined : { "x-fingerprint": getFingerprint() },
       });
-      if (error) throw error;
-      const payload = (data ?? {}) as any;
+      // Edge function returns 4xx with a JSON body in `data` (supabase-js attaches
+      // the parsed body even on non-2xx for FunctionsHttpError). Handle both.
+      const payload = (data ?? (error as any)?.context?.body ?? {}) as any;
+      if (payload?.error === "guest_limit_reached") {
+        toast.error(payload.message ?? "Sign up for free credits");
+        return;
+      }
       if (payload?.error === "auth_required") {
         toast.error(payload.message ?? "Sign in to re-run background removal");
         return;
@@ -417,6 +423,7 @@ const Shop = () => {
         toast.error(payload.message ?? "Not enough credits");
         return;
       }
+      if (error) throw error;
       if (!payload?.imageUrl) throw new Error(payload?.error || "No image returned");
       const newUrl: string = payload.imageUrl;
       setOriginalsMap((prev) => ({ ...prev, [newUrl]: sourceUrl }));
@@ -425,8 +432,14 @@ const Shop = () => {
         [sourceUrl]: { ...(prev[sourceUrl] ?? {}), [newRemoverId]: newUrl },
       }));
       setDesign(newUrl);
-      const costMsg = typeof payload.cost === "number" ? ` (−${payload.cost} credits)` : "";
-      toast.success(`Background removed with ${BG_REMOVERS.find((r) => r.id === newRemoverId)?.label}${costMsg}`);
+      const label = BG_REMOVERS.find((r) => r.id === newRemoverId)?.label;
+      let suffix = "";
+      if (user && typeof payload.cost === "number" && payload.cost > 0) {
+        suffix = ` (−${payload.cost} credits)`;
+      } else if (!user && typeof payload.guestRemaining === "number") {
+        suffix = ` (${payload.guestRemaining} free left)`;
+      }
+      toast.success(`Background removed with ${label}${suffix}`);
     } catch (e: any) {
       toast.error("Background removal failed", {
         description: e?.message || "Try a different remover.",
