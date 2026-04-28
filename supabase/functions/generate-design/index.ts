@@ -386,14 +386,14 @@ Deno.serve(async (req) => {
     (cfg ?? []).forEach((r: any) => { config[r.key] = r.value; });
     const guestFreeLimit: number = Number(config.guest_free_generations ?? 1);
     const modelCosts: Record<string, number> = config.model_costs ?? {
-      "gpt-image-1": 5,
-      "gpt-image-2": 1,
-      "nano-banana": 1,
-      "nano-banana-pro": 8,
+      "gpt-image-1": 50,
+      "gpt-image-2": 10,
+      "nano-banana": 10,
+      "nano-banana-pro": 80,
     };
     const defaultModel: string = config.default_model ?? "gpt-image-2";
     const model = (typeof requestedModel === "string" && modelCosts[requestedModel]) ? requestedModel : defaultModel;
-    const cost = modelCosts[model] ?? 5;
+    const cost = modelCosts[model] ?? 50;
 
     // Detect user vs guest
     const authHeader = req.headers.get("Authorization");
