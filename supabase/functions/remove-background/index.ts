@@ -1,3 +1,5 @@
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
+
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers":
@@ -51,6 +53,13 @@ const BG_REMOVERS: Record<BgRemoverId, { url: string; body: (imageUrl: string) =
 
 const DEFAULT_BG_REMOVER: BgRemoverId = "pixelcut";
 
+function jsonResponse(body: unknown, status = 200) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { ...corsHeaders, "Content-Type": "application/json" },
+  });
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
@@ -59,18 +68,37 @@ Deno.serve(async (req) => {
   try {
     const FAL_KEY = Deno.env.get("FAL_KEY");
     if (!FAL_KEY) {
-      return new Response(JSON.stringify({ error: "FAL_KEY is not configured" }), {
-        status: 500,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
+      return jsonResponse({ error: "FAL_KEY is not configured" }, 500);
     }
+
+    const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
+    const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+    const adminClient = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
+
+    // Require authenticated user — guests cannot re-run background removal.
+    const authHeader = req.headers.get("Authorization");
+    let userId: string | null = null;
+    if (authHeader?.startsWith("Bearer ")) {
+      const token = authHeader.slice(7);
+      const { data } = await adminClient.auth.getUser(token);
+      if (data?.user) userId = data.user.id;
+    }
+    if (!userId) {
+      return jsonResponse({
+        error: "auth_required",
+        message: "Sign in to re-run background removal.",
+        requiresAuth: true,
+      }, 401);
+    }
+
+    // Look up cost from app_config
+    const { data: cfg } = await adminClient.from("app_config").select("value").eq("key", "model_costs").maybeSingle();
+    const modelCosts: Record<string, number> = (cfg?.value as Record<string, number>) ?? {};
+    const cost = Number(modelCosts.bg_removal ?? 5);
 
     const { imageUrl, bgRemover } = await req.json();
     if (!imageUrl || typeof imageUrl !== "string") {
-      return new Response(JSON.stringify({ error: "imageUrl is required" }), {
-        status: 400,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
+      return jsonResponse({ error: "imageUrl is required" }, 400);
     }
 
     const removerId: BgRemoverId =
@@ -78,6 +106,34 @@ Deno.serve(async (req) => {
         ? (bgRemover as BgRemoverId)
         : DEFAULT_BG_REMOVER;
     const remover = BG_REMOVERS[removerId];
+
+    // Consume credits up-front (refund if processing fails)
+    const { data: ok, error: rpcErr } = await adminClient.rpc("consume_credits", {
+      _user_id: userId,
+      _amount: cost,
+      _reason: `bg_removal:${removerId}`,
+      _metadata: { remover: removerId },
+    });
+    if (rpcErr) {
+      console.error("consume_credits error:", rpcErr);
+      return jsonResponse({ error: "Credit check failed" }, 500);
+    }
+    if (!ok) {
+      return jsonResponse({
+        error: "insufficient_credits",
+        message: `You need ${cost} credits to re-run background removal.`,
+        requiresCredits: true,
+      }, 402);
+    }
+
+    const refund = async (reason: string) => {
+      await adminClient.rpc("grant_credits", {
+        _user_id: userId,
+        _amount: cost,
+        _reason: `refund:bg_removal:${reason}`,
+        _metadata: { remover: removerId },
+      });
+    };
 
     const submitRes = await fetch(remover.url, {
       method: "POST",
@@ -91,10 +147,8 @@ Deno.serve(async (req) => {
     if (!submitRes.ok) {
       const errText = await submitRes.text();
       console.error(`bg-remover[${removerId}] submit failed:`, submitRes.status, errText);
-      return new Response(
-        JSON.stringify({ error: "Background removal submit failed", detail: errText }),
-        { status: 502, headers: { ...corsHeaders, "Content-Type": "application/json" } },
-      );
+      await refund("submit_failed");
+      return jsonResponse({ error: "Background removal submit failed", detail: errText }, 502);
     }
 
     const submitData = await submitRes.json();
@@ -103,10 +157,8 @@ Deno.serve(async (req) => {
 
     if (!statusUrl || !responseUrl) {
       console.error(`bg-remover[${removerId}] missing urls:`, submitData);
-      return new Response(
-        JSON.stringify({ error: "Background removal: invalid queue response" }),
-        { status: 502, headers: { ...corsHeaders, "Content-Type": "application/json" } },
-      );
+      await refund("invalid_queue");
+      return jsonResponse({ error: "Background removal: invalid queue response" }, 502);
     }
 
     const start = Date.now();
@@ -121,10 +173,8 @@ Deno.serve(async (req) => {
       if (statusData?.status === "COMPLETED") break;
       if (statusData?.status === "FAILED" || statusData?.status === "ERROR") {
         console.error(`bg-remover[${removerId}] job failed:`, statusData);
-        return new Response(
-          JSON.stringify({ error: "Background removal job failed" }),
-          { status: 502, headers: { ...corsHeaders, "Content-Type": "application/json" } },
-        );
+        await refund("job_failed");
+        return jsonResponse({ error: "Background removal job failed" }, 502);
       }
     }
 
@@ -134,10 +184,8 @@ Deno.serve(async (req) => {
     if (!resultRes.ok) {
       const errText = await resultRes.text();
       console.error(`bg-remover[${removerId}] result fetch failed:`, resultRes.status, errText);
-      return new Response(
-        JSON.stringify({ error: "Background removal: failed to fetch result", detail: errText }),
-        { status: 502, headers: { ...corsHeaders, "Content-Type": "application/json" } },
-      );
+      await refund("result_fetch_failed");
+      return jsonResponse({ error: "Background removal: failed to fetch result", detail: errText }, 502);
     }
 
     const result = await resultRes.json();
@@ -145,33 +193,35 @@ Deno.serve(async (req) => {
       result?.image?.url ?? result?.images?.[0]?.url ?? result?.output?.url;
     if (!outUrl) {
       console.error(`bg-remover[${removerId}] result missing image url:`, JSON.stringify(result).slice(0, 800));
-      return new Response(
-        JSON.stringify({ error: "Background removal: no image returned" }),
-        { status: 502, headers: { ...corsHeaders, "Content-Type": "application/json" } },
-      );
+      await refund("no_image");
+      return jsonResponse({ error: "Background removal: no image returned" }, 502);
     }
 
     // Re-fetch and inline as data URL for CORS-free use on the frontend.
     const pngRes = await fetch(outUrl);
-    if (!pngRes.ok) {
-      return new Response(JSON.stringify({ imageUrl: outUrl, bgRemover: removerId }), {
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
+    let payloadImageUrl = outUrl;
+    if (pngRes.ok) {
+      const buf = new Uint8Array(await pngRes.arrayBuffer());
+      let bin = "";
+      for (let i = 0; i < buf.length; i++) bin += String.fromCharCode(buf[i]);
+      payloadImageUrl = `data:image/png;base64,${btoa(bin)}`;
     }
-    const buf = new Uint8Array(await pngRes.arrayBuffer());
-    let bin = "";
-    for (let i = 0; i < buf.length; i++) bin += String.fromCharCode(buf[i]);
-    const b64 = btoa(bin);
-    const dataUrl = `data:image/png;base64,${b64}`;
 
-    return new Response(JSON.stringify({ imageUrl: dataUrl, bgRemover: removerId }), {
-      headers: { ...corsHeaders, "Content-Type": "application/json" },
+    // Return new balance for UI updates
+    const { data: bal } = await adminClient
+      .from("credit_balances")
+      .select("balance")
+      .eq("user_id", userId)
+      .maybeSingle();
+
+    return jsonResponse({
+      imageUrl: payloadImageUrl,
+      bgRemover: removerId,
+      cost,
+      balance: bal?.balance ?? null,
     });
   } catch (e) {
     console.error("remove-background error:", e);
-    return new Response(
-      JSON.stringify({ error: e instanceof Error ? e.message : "Unknown error" }),
-      { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } },
-    );
+    return jsonResponse({ error: e instanceof Error ? e.message : "Unknown error" }, 500);
   }
 });
