@@ -187,7 +187,6 @@ Deno.serve(async (req) => {
           .eq("identifier_hash", guestHash);
       }
     };
-    };
 
     const submitRes = await fetch(remover.url, {
       method: "POST",
@@ -261,18 +260,31 @@ Deno.serve(async (req) => {
       payloadImageUrl = `data:image/png;base64,${btoa(bin)}`;
     }
 
-    // Return new balance for UI updates
-    const { data: bal } = await adminClient
-      .from("credit_balances")
-      .select("balance")
-      .eq("user_id", userId)
-      .maybeSingle();
+    // Return new balance for authed users; for guests, return how many free uses are left
+    let balance: number | null = null;
+    let guestRemaining: number | null = null;
+    if (userId) {
+      const { data: bal } = await adminClient
+        .from("credit_balances")
+        .select("balance")
+        .eq("user_id", userId)
+        .maybeSingle();
+      balance = bal?.balance ?? null;
+    } else if (guestHash) {
+      const { data: usage } = await adminClient
+        .from("guest_usage")
+        .select("bg_removals_used")
+        .eq("identifier_hash", guestHash)
+        .maybeSingle();
+      guestRemaining = Math.max(0, guestFreeLimit - (usage?.bg_removals_used ?? 0));
+    }
 
     return jsonResponse({
       imageUrl: payloadImageUrl,
       bgRemover: removerId,
-      cost,
-      balance: bal?.balance ?? null,
+      cost: userId ? cost : 0,
+      balance,
+      guestRemaining,
     });
   } catch (e) {
     console.error("remove-background error:", e);
