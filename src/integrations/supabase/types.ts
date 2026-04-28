@@ -337,6 +337,7 @@ export type Database = {
       }
       guest_usage: {
         Row: {
+          bg_removals_used: number
           first_seen_at: string
           generations_used: number
           id: string
@@ -344,6 +345,7 @@ export type Database = {
           last_seen_at: string
         }
         Insert: {
+          bg_removals_used?: number
           first_seen_at?: string
           generations_used?: number
           id?: string
@@ -351,6 +353,7 @@ export type Database = {
           last_seen_at?: string
         }
         Update: {
+          bg_removals_used?: number
           first_seen_at?: string
           generations_used?: number
           id?: string
