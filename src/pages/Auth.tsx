@@ -104,7 +104,7 @@ const Auth = () => {
             <p className="text-muted-foreground mt-2 text-sm">
               {mode === "signin"
                 ? "Sign in to continue summoning"
-                : "Get 10 free credits to start creating"}
+                : "Get 100 free credits to start creating"}
             </p>
           </div>
 

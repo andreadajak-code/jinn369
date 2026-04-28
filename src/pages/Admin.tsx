@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Navigate } from "react-router-dom";
 import { useAuth } from "@/lib/auth";
-import { Loader2, Users, ShoppingCart, Package, Sparkles, Settings, BarChart3, Image as ImageIcon, Layout } from "lucide-react";
+import { Loader2, Users, ShoppingCart, Package, Sparkles, Settings, BarChart3, Image as ImageIcon, Layout, DollarSign } from "lucide-react";
 import Header from "@/components/layout/Header";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import AdminUsers from "@/components/admin/AdminUsers";
@@ -12,10 +12,12 @@ import AdminSettings from "@/components/admin/AdminSettings";
 import AdminAnalytics from "@/components/admin/AdminAnalytics";
 import AdminGenerations from "@/components/admin/AdminGenerations";
 import AdminFrontend from "@/components/admin/AdminFrontend";
+import AdminFinances from "@/components/admin/AdminFinances";
 import PWAInstallPrompt from "@/components/admin/PWAInstallPrompt";
 
 const TABS = [
   { value: "analytics", label: "Overview", icon: BarChart3 },
+  { value: "finances", label: "Finances", icon: DollarSign },
   { value: "users", label: "Users", icon: Users },
   { value: "orders", label: "Orders", icon: ShoppingCart },
   { value: "products", label: "Products", icon: Package },
@@ -64,6 +66,7 @@ const Admin = () => {
 
           <div className="container mx-auto max-w-7xl px-4">
             <TabsContent value="analytics"><AdminAnalytics /></TabsContent>
+            <TabsContent value="finances"><AdminFinances /></TabsContent>
             <TabsContent value="users"><AdminUsers /></TabsContent>
             <TabsContent value="orders"><AdminOrders /></TabsContent>
             <TabsContent value="products"><AdminProducts /></TabsContent>

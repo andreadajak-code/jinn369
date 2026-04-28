@@ -66,8 +66,8 @@ const AdminAnalytics = () => {
       <div className="glass-card rounded-2xl p-6">
         <h3 className="font-display text-lg mb-2">Quick tips</h3>
         <ul className="text-sm text-muted-foreground space-y-1 list-disc list-inside">
-          <li>Each generation costs 5 credits (gpt-image-1) or 1 credit (gpt-image-2). Adjust in Settings.</li>
-          <li>Guests get 1 free generation, then must sign up. Signup grants 10 free credits.</li>
+          <li>Generation costs: GPT Image 2 / Nano Banana ~10 credits, GPT Image 1 ~50, Nano Banana Pro ~80. Background removal ~5. Adjust in Settings.</li>
+          <li>Guests get 1 free generation, then must sign up. Signup grants 100 free credits.</li>
           <li>Hook up Stripe in Settings → Payments to start selling credit packs and subscriptions.</li>
         </ul>
       </div>
