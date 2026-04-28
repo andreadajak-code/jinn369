@@ -3,8 +3,13 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers":
-    "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
+    "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version, x-fingerprint",
 };
+
+async function sha256Hex(input: string): Promise<string> {
+  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(input));
+  return Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, "0")).join("");
+}
 
 // Background-remover registry. Mirrors the one in `generate-design`.
 type BgRemoverId =
@@ -75,7 +80,8 @@ Deno.serve(async (req) => {
     const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
     const adminClient = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
 
-    // Require authenticated user — guests cannot re-run background removal.
+    // Detect user vs guest. Guests get a few free background removals tracked
+    // by fingerprint+IP, mirroring the generate-design flow.
     const authHeader = req.headers.get("Authorization");
     let userId: string | null = null;
     if (authHeader?.startsWith("Bearer ")) {
@@ -83,18 +89,17 @@ Deno.serve(async (req) => {
       const { data } = await adminClient.auth.getUser(token);
       if (data?.user) userId = data.user.id;
     }
-    if (!userId) {
-      return jsonResponse({
-        error: "auth_required",
-        message: "Sign in to re-run background removal.",
-        requiresAuth: true,
-      }, 401);
-    }
 
-    // Look up cost from app_config
-    const { data: cfg } = await adminClient.from("app_config").select("value").eq("key", "model_costs").maybeSingle();
-    const modelCosts: Record<string, number> = (cfg?.value as Record<string, number>) ?? {};
+    // Load app config (cost + guest limit)
+    const { data: cfgRows } = await adminClient
+      .from("app_config")
+      .select("key,value")
+      .in("key", ["model_costs", "guest_free_bg_removals"]);
+    const config: Record<string, any> = {};
+    (cfgRows ?? []).forEach((r: any) => { config[r.key] = r.value; });
+    const modelCosts: Record<string, number> = config.model_costs ?? {};
     const cost = Number(modelCosts.bg_removal ?? 5);
+    const guestFreeLimit = Number(config.guest_free_bg_removals ?? 3);
 
     const { imageUrl, bgRemover } = await req.json();
     if (!imageUrl || typeof imageUrl !== "string") {
@@ -107,32 +112,81 @@ Deno.serve(async (req) => {
         : DEFAULT_BG_REMOVER;
     const remover = BG_REMOVERS[removerId];
 
-    // Consume credits up-front (refund if processing fails)
-    const { data: ok, error: rpcErr } = await adminClient.rpc("consume_credits", {
-      _user_id: userId,
-      _amount: cost,
-      _reason: `bg_removal:${removerId}`,
-      _metadata: { remover: removerId },
-    });
-    if (rpcErr) {
-      console.error("consume_credits error:", rpcErr);
-      return jsonResponse({ error: "Credit check failed" }, 500);
-    }
-    if (!ok) {
-      return jsonResponse({
-        error: "insufficient_credits",
-        message: `You need ${cost} credits to re-run background removal.`,
-        requiresCredits: true,
-      }, 402);
+    // For guests: check + reserve a free slot. We bump the counter immediately
+    // and roll it back on failure to mirror the credit-consume/refund pattern.
+    let guestHash: string | null = null;
+    let guestIncremented = false;
+    if (!userId) {
+      const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
+      const fp = req.headers.get("x-fingerprint") ?? "no-fp";
+      guestHash = await sha256Hex(`${ip}::${fp}`);
+
+      const { data: usage } = await adminClient
+        .from("guest_usage")
+        .select("bg_removals_used, generations_used")
+        .eq("identifier_hash", guestHash)
+        .maybeSingle();
+
+      const used = usage?.bg_removals_used ?? 0;
+      if (used >= guestFreeLimit) {
+        return jsonResponse({
+          error: "guest_limit_reached",
+          message: `You've used your ${guestFreeLimit} free background removal${guestFreeLimit === 1 ? "" : "s"}. Sign up to get 100 more credits free!`,
+          requiresAuth: true,
+        }, 402);
+      }
+
+      // Reserve the slot
+      const nextCount = used + 1;
+      await adminClient.from("guest_usage").upsert({
+        identifier_hash: guestHash,
+        bg_removals_used: nextCount,
+        generations_used: usage?.generations_used ?? 0,
+        last_seen_at: new Date().toISOString(),
+      }, { onConflict: "identifier_hash" });
+      guestIncremented = true;
+    } else {
+      // Authed user: consume credits up-front
+      const { data: ok, error: rpcErr } = await adminClient.rpc("consume_credits", {
+        _user_id: userId,
+        _amount: cost,
+        _reason: `bg_removal:${removerId}`,
+        _metadata: { remover: removerId },
+      });
+      if (rpcErr) {
+        console.error("consume_credits error:", rpcErr);
+        return jsonResponse({ error: "Credit check failed" }, 500);
+      }
+      if (!ok) {
+        return jsonResponse({
+          error: "insufficient_credits",
+          message: `You need ${cost} credits to re-run background removal.`,
+          requiresCredits: true,
+        }, 402);
+      }
     }
 
     const refund = async (reason: string) => {
-      await adminClient.rpc("grant_credits", {
-        _user_id: userId,
-        _amount: cost,
-        _reason: `refund:bg_removal:${reason}`,
-        _metadata: { remover: removerId },
-      });
+      if (userId) {
+        await adminClient.rpc("grant_credits", {
+          _user_id: userId,
+          _amount: cost,
+          _reason: `refund:bg_removal:${reason}`,
+          _metadata: { remover: removerId },
+        });
+      } else if (guestHash && guestIncremented) {
+        // Roll back the guest counter
+        const { data: usage } = await adminClient
+          .from("guest_usage")
+          .select("bg_removals_used")
+          .eq("identifier_hash", guestHash)
+          .maybeSingle();
+        const cur = usage?.bg_removals_used ?? 0;
+        await adminClient.from("guest_usage")
+          .update({ bg_removals_used: Math.max(0, cur - 1) })
+          .eq("identifier_hash", guestHash);
+      }
+    };
     };
 
     const submitRes = await fetch(remover.url, {
