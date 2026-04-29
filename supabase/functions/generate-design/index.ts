@@ -767,6 +767,8 @@ Deno.serve(async (req) => {
       storage_path: storagePath,
       original_image_url: originalImageUrl,
       original_storage_path: originalStoragePath,
+      reference_image_urls: referenceImageUrls,
+      reference_storage_paths: referenceStoragePaths,
       duration_ms: successDurationMs,
       reference_count: refDataUrls.length,
     });
