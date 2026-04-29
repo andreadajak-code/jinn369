@@ -117,7 +117,7 @@ const Shop = () => {
   const refUploadRef = useRef<HTMLInputElement>(null);
   const refCameraRef = useRef<HTMLInputElement>(null);
 
-  const downscaleImage = (file: File, maxDim = 1536, quality = 0.85): Promise<string> =>
+  const downscaleImage = (file: File, maxDim = 1024, quality = 0.78): Promise<string> =>
     new Promise((resolve, reject) => {
       const reader = new FileReader();
       reader.onload = () => {
