@@ -292,6 +292,8 @@ export type Database = {
           original_storage_path: string | null
           prompt: string | null
           reference_count: number
+          reference_image_urls: string[] | null
+          reference_storage_paths: string[] | null
           storage_path: string | null
           style: string | null
           success: boolean
@@ -310,6 +312,8 @@ export type Database = {
           original_storage_path?: string | null
           prompt?: string | null
           reference_count?: number
+          reference_image_urls?: string[] | null
+          reference_storage_paths?: string[] | null
           storage_path?: string | null
           style?: string | null
           success?: boolean
@@ -328,6 +332,8 @@ export type Database = {
           original_storage_path?: string | null
           prompt?: string | null
           reference_count?: number
+          reference_image_urls?: string[] | null
+          reference_storage_paths?: string[] | null
           storage_path?: string | null
           style?: string | null
           success?: boolean
@@ -687,6 +693,7 @@ export type Database = {
           original_storage_path: string
           prompt: string
           reference_count: number
+          reference_image_urls: string[]
           storage_path: string
           style: string
           success: boolean
@@ -744,6 +751,7 @@ export type Database = {
           original_image_url: string
           prompt: string
           reference_count: number
+          reference_image_urls: string[]
           slot: number
           style: string
         }[]
