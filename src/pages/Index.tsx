@@ -39,9 +39,6 @@ const Index = () => {
           </motion.div>
         </section>
 
-        {/* Scroll-driven 3D products showcase */}
-        <HomeProductsShowcase />
-
         {/* Features — scroll-driven reveals */}
         <section className="py-24 relative z-10">
           <div className="container mx-auto px-4">
@@ -69,6 +66,9 @@ const Index = () => {
             </ScrollReveal>
           </div>
         </section>
+
+        {/* Scroll-driven 3D products showcase */}
+        <HomeProductsShowcase />
       </main>
       <Footer />
     </div>
