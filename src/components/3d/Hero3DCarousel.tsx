@@ -416,6 +416,16 @@ const HeroCarouselScene = ({
   // Notify parent on initial mount
   useEffect(() => { onCycleChange(current.design); }, []); // eslint-disable-line
 
+  // When designs arrive after mount, hydrate the current slot if it's empty
+  useEffect(() => {
+    if (designs.length === 0) return;
+    if (current.design) return;
+    const hydrated = buildState(current.index);
+    setCurrent(hydrated);
+    onCycleChange(hydrated.design);
+    // eslint-disable-next-line
+  }, [designs.length]);
+
   useEffect(() => {
     const interval = setInterval(() => {
       const idx = nextIdx.current;
