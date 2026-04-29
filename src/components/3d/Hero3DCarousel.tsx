@@ -416,6 +416,16 @@ const HeroCarouselScene = ({
   // Notify parent on initial mount
   useEffect(() => { onCycleChange(current.design); }, []); // eslint-disable-line
 
+  // When designs arrive after mount, hydrate the current slot if it's empty
+  useEffect(() => {
+    if (designs.length === 0) return;
+    if (current.design) return;
+    const hydrated = buildState(current.index);
+    setCurrent(hydrated);
+    onCycleChange(hydrated.design);
+    // eslint-disable-next-line
+  }, [designs.length]);
+
   useEffect(() => {
     const interval = setInterval(() => {
       const idx = nextIdx.current;
@@ -528,6 +538,7 @@ const DesignInfoCard = ({ item }: { item: ShowcaseItem | null }) => {
             transition={{ duration: 0.5, delay: 0.15 }}
             className="text-xs sm:text-sm text-foreground/90 line-clamp-2 italic"
           >
+            <span className="not-italic font-display uppercase tracking-[0.18em] text-[10px] text-primary mr-1.5">Wish:</span>
             "{item.prompt || 'A wish made manifest'}"
           </motion.p>
         </div>
