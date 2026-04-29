@@ -519,26 +519,30 @@ const DesignInfoCard = ({ item }: { item: ShowcaseItem | null }) => {
         )}
 
         <div className="glass-card rounded-2xl px-4 py-3 backdrop-blur-xl border border-border/40 shadow-[0_8px_32px_hsl(var(--background)/0.6)] flex-1 min-w-0">
-          {item.style && (
-            <motion.div
-              initial={{ opacity: 0, x: -10 }}
-              animate={{ opacity: 1, x: 0 }}
-              transition={{ duration: 0.4, delay: 0.1 }}
-              className="flex items-center gap-1.5 mb-1.5"
-            >
-              <Sparkles className="w-3 h-3 text-primary" />
-              <span className="text-[10px] uppercase tracking-[0.18em] font-display text-primary">
-                {item.style}
-              </span>
-            </motion.div>
-          )}
+          <motion.div
+            initial={{ opacity: 0, x: -10 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ duration: 0.4, delay: 0.1 }}
+            className="flex items-center gap-2 mb-1.5 flex-wrap"
+          >
+            <span className="inline-flex items-center gap-1 text-[10px] uppercase tracking-[0.18em] font-display text-accent">
+              <Sparkles className="w-3 h-3" /> Wish
+            </span>
+            {item.style && (
+              <>
+                <span className="text-[10px] text-muted-foreground/60">·</span>
+                <span className="text-[10px] uppercase tracking-[0.18em] font-display text-primary">
+                  {item.style}
+                </span>
+              </>
+            )}
+          </motion.div>
           <motion.p
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             transition={{ duration: 0.5, delay: 0.15 }}
             className="text-xs sm:text-sm text-foreground/90 line-clamp-2 italic"
           >
-            <span className="not-italic font-display uppercase tracking-[0.18em] text-[10px] text-primary mr-1.5">Wish:</span>
             "{item.prompt || 'A wish made manifest'}"
           </motion.p>
         </div>
