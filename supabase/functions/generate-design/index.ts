@@ -712,6 +712,32 @@ Deno.serve(async (req) => {
       }
     }
 
+    // Upload reference images (already client-side downscaled JPEGs) so we can
+    // showcase them on the home page hero and in admin views. Best-effort —
+    // failures here must not break the generation flow.
+    const referenceImageUrls: string[] = [];
+    const referenceStoragePaths: string[] = [];
+    for (let i = 0; i < refDataUrls.length; i++) {
+      try {
+        const { blob, filename } = dataUrlToBlob(refDataUrls[i]);
+        const ext = (filename.split(".").pop() || "jpg").toLowerCase();
+        const refPath = `${folder}/${fileId}-ref-${i}.${ext}`;
+        const refBytes = new Uint8Array(await blob.arrayBuffer());
+        const { error: refErr } = await adminClient.storage
+          .from("generations")
+          .upload(refPath, refBytes, { contentType: blob.type || "image/jpeg", upsert: false });
+        if (refErr) {
+          console.error("storage upload error (reference)", i, refErr);
+          continue;
+        }
+        const { data: pub } = adminClient.storage.from("generations").getPublicUrl(refPath);
+        referenceImageUrls.push(pub.publicUrl);
+        referenceStoragePaths.push(refPath);
+      } catch (e) {
+        console.error("reference upload failed", i, e);
+      }
+    }
+
     const imageUrl = publicImageUrl ?? `data:image/png;base64,${bytesToBase64(imageBytes)}`;
 
     if (!imageUrl) {
