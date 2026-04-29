@@ -538,6 +538,7 @@ const DesignInfoCard = ({ item }: { item: ShowcaseItem | null }) => {
             transition={{ duration: 0.5, delay: 0.15 }}
             className="text-xs sm:text-sm text-foreground/90 line-clamp-2 italic"
           >
+            <span className="not-italic font-display uppercase tracking-[0.18em] text-[10px] text-primary mr-1.5">Wish:</span>
             "{item.prompt || 'A wish made manifest'}"
           </motion.p>
         </div>
