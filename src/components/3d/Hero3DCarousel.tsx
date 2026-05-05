@@ -43,6 +43,7 @@ interface ShowcaseItem {
   model: string;
   image_url: string;
   original_image_url: string | null;
+  reference_image_urls: string[] | null;
   reference_count: number;
 }
 
