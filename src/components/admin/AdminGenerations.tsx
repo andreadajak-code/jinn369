@@ -343,10 +343,6 @@ const AdminGenerations = () => {
                       <div>{zoom.reference_count}</div>
                     </div>
                     <div>
-                      <div className="text-[10px] uppercase text-muted-foreground">References</div>
-                      <div>{zoom.reference_count}</div>
-                    </div>
-                    <div>
                       <div className="text-[10px] uppercase text-muted-foreground">Date</div>
                       <div>{new Date(zoom.created_at).toLocaleString()}</div>
                     </div>
