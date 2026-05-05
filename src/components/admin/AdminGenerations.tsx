@@ -19,6 +19,7 @@ interface Gen {
   storage_path: string | null;
   original_image_url: string | null;
   original_storage_path: string | null;
+  reference_image_urls: string[] | null;
   credits_cost: number;
   success: boolean;
   error: string | null;
