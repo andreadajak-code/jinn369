@@ -343,10 +343,26 @@ const AdminGenerations = () => {
                       <div>{zoom.reference_count}</div>
                     </div>
                     <div>
+                      <div className="text-[10px] uppercase text-muted-foreground">References</div>
+                      <div>{zoom.reference_count}</div>
+                    </div>
+                    <div>
                       <div className="text-[10px] uppercase text-muted-foreground">Date</div>
                       <div>{new Date(zoom.created_at).toLocaleString()}</div>
                     </div>
                   </div>
+                  {zoom.reference_image_urls && zoom.reference_image_urls.length > 0 && (
+                    <div>
+                      <div className="text-[10px] uppercase tracking-wider text-muted-foreground mb-1.5">Reference images</div>
+                      <div className="grid grid-cols-3 gap-1.5">
+                        {zoom.reference_image_urls.map((url, i) => (
+                          <a key={i} href={url} target="_blank" rel="noreferrer" className="block aspect-square rounded-md overflow-hidden bg-muted/30 border border-border/30 hover:border-accent transition-colors">
+                            <img src={url} alt={`Reference ${i + 1}`} className="w-full h-full object-cover" loading="lazy" />
+                          </a>
+                        ))}
+                      </div>
+                    </div>
+                  )}
                   <div>
                     <div className="text-[10px] uppercase text-muted-foreground">Created by</div>
                     <div className="text-xs break-all">{zoom.user_email || (zoom.guest_hash ? `guest · ${zoom.guest_hash.slice(0, 12)}…` : "unknown")}</div>
