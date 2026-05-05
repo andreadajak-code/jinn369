@@ -508,7 +508,7 @@ const DesignInfoCard = ({ item }: { item: ShowcaseItem | null }) => {
           >
             <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-xl overflow-hidden border border-border/40 bg-card/60 backdrop-blur-md shadow-[0_0_20px_hsl(var(--primary)/0.25)]">
               <img
-                src={item.original_image_url!}
+                src={refUrl!}
                 alt="Reference"
                 className="w-full h-full object-cover"
                 loading="lazy"
