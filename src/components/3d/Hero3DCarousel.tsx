@@ -487,7 +487,8 @@ const HeroCarouselScene = ({
 
 const DesignInfoCard = ({ item }: { item: ShowcaseItem | null }) => {
   if (!item) return null;
-  const hasReference = item.reference_count > 0 && item.original_image_url;
+  const refUrl = (item.reference_image_urls && item.reference_image_urls[0]) || item.original_image_url;
+  const hasReference = item.reference_count > 0 && !!refUrl;
   return (
     <AnimatePresence mode="wait">
       <motion.div
