@@ -506,7 +506,7 @@ const DesignInfoCard = ({ item }: { item: ShowcaseItem | null }) => {
             transition={{ duration: 0.5, delay: 0.05 }}
             className="shrink-0"
           >
-            <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-xl overflow-hidden border border-border/40 bg-card/60 backdrop-blur-md shadow-[0_0_20px_hsl(var(--primary)/0.25)]">
+            <div className="w-[5.2rem] h-[5.2rem] sm:w-[6.5rem] sm:h-[6.5rem] rounded-xl overflow-hidden border border-border/40 bg-card/60 backdrop-blur-md shadow-[0_0_20px_hsl(var(--primary)/0.25)]">
               <img
                 src={refUrl!}
                 alt="Reference"
