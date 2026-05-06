@@ -26,7 +26,7 @@ const PRODUCTS: ProductDef[] = [
 
 // Carousel order: 2 per product
 // Mixed order — never two of the same product back-to-back, 2 each across 8 slots
-const CAROUSEL_PRODUCTS: ProductId[] = ['tshirt', 'hoodie', 'cap', 'bottle', 'hoodie', 'tshirt', 'bottle', 'cap'];
+const CAROUSEL_PRODUCTS: ProductId[] = ['tshirt', 'cap', 'hoodie', 'bottle', 'tshirt', 'cap', 'hoodie', 'bottle'];
 
 const CYCLE_INTERVAL = 5000;
 const GLITCH_OUT_MS = 350;
