@@ -543,7 +543,7 @@ const DesignInfoCard = ({ item }: { item: ShowcaseItem | null }) => {
             <span className="shrink-0 text-[10px] uppercase tracking-[0.18em] font-display text-accent">
               Wish:
             </span>
-            <p className="text-xs sm:text-sm text-foreground/90 line-clamp-2 italic min-w-0">
+            <p className="text-[0.9rem] sm:text-[1.05rem] text-foreground/90 line-clamp-2 italic min-w-0">
               "{item.prompt || 'A wish made manifest'}"
             </p>
           </motion.div>
