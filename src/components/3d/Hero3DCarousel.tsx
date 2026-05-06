@@ -514,7 +514,7 @@ const InScenePromptCard = ({
     <group ref={groupRef} position={[0, -2.6, 0]}>
       <Html
         center
-        distanceFactor={9}
+        distanceFactor={3.5}
         transform
         sprite
         style={{
