@@ -601,7 +601,6 @@ const DesignInfoCard = ({ item }: { item: ShowcaseItem | null }) => {
 
 const Hero3DCarousel = () => {
   const [designs, setDesigns] = useState<ShowcaseItem[]>([]);
-  const [activeItem, setActiveItem] = useState<ShowcaseItem | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -627,7 +626,7 @@ const Hero3DCarousel = () => {
           style={{ background: 'transparent', pointerEvents: 'none' }}
         >
           <Suspense fallback={null}>
-            <HeroCarouselScene designs={designs} onCycleChange={setActiveItem} />
+            <HeroCarouselScene designs={designs} onCycleChange={() => {}} />
           </Suspense>
         </Canvas>
       </div>
