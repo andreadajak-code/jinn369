@@ -506,7 +506,7 @@ const DesignInfoCard = ({ item }: { item: ShowcaseItem | null }) => {
             transition={{ duration: 0.5, delay: 0.05 }}
             className="shrink-0"
           >
-            <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-xl overflow-hidden border border-border/40 bg-card/60 backdrop-blur-md shadow-[0_0_20px_hsl(var(--primary)/0.25)]">
+            <div className="w-[5.2rem] h-[5.2rem] sm:w-[6.5rem] sm:h-[6.5rem] rounded-xl overflow-hidden border border-border/40 bg-card/60 backdrop-blur-md shadow-[0_0_20px_hsl(var(--primary)/0.25)]">
               <img
                 src={refUrl!}
                 alt="Reference"
@@ -543,7 +543,7 @@ const DesignInfoCard = ({ item }: { item: ShowcaseItem | null }) => {
             <span className="shrink-0 text-[10px] uppercase tracking-[0.18em] font-display text-accent">
               Wish:
             </span>
-            <p className="text-xs sm:text-sm text-foreground/90 line-clamp-2 italic min-w-0">
+            <p className="text-[0.9rem] sm:text-[1.05rem] text-foreground/90 line-clamp-2 italic min-w-0">
               "{item.prompt || 'A wish made manifest'}"
             </p>
           </motion.div>
