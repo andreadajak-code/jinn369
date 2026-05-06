@@ -500,7 +500,7 @@ const InScenePromptCard = ({
     tRef.current += delta;
     if (groupRef.current) {
       // Slight bob + wobble
-      groupRef.current.position.y = -3.4 + Math.sin(tRef.current * 1.2) * 0.08;
+      groupRef.current.position.y = -2.6 + Math.sin(tRef.current * 1.2) * 0.06;
       groupRef.current.rotation.z = Math.sin(tRef.current * 0.7) * 0.025;
       groupRef.current.rotation.x = Math.sin(tRef.current * 0.9 + 1.2) * 0.04;
     }
@@ -511,10 +511,10 @@ const InScenePromptCard = ({
   const glitchShift = (Math.random() - 0.5) * transitionProgress * 8;
 
   return (
-    <group ref={groupRef} position={[0, -3.4, 0]}>
+    <group ref={groupRef} position={[0, -2.6, 0]}>
       <Html
         center
-        distanceFactor={6}
+        distanceFactor={9}
         transform
         sprite
         style={{
