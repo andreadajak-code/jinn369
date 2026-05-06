@@ -632,10 +632,6 @@ const Hero3DCarousel = () => {
         </Canvas>
       </div>
 
-      {/* Floating info overlay */}
-      <div className="absolute left-1/2 -translate-x-1/2 bottom-3 sm:bottom-6 z-10 w-full flex justify-center px-4">
-        <DesignInfoCard item={activeItem} />
-      </div>
     </div>
   );
 };
