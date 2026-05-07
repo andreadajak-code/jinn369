@@ -1,6 +1,6 @@
 import React, { Suspense, useMemo, useRef, useState, useEffect, useCallback } from 'react';
 import { Canvas, useFrame } from '@react-three/fiber';
-import { useGLTF, Environment, Html } from '@react-three/drei';
+import { useGLTF, Environment } from '@react-three/drei';
 import * as THREE from 'three';
 import { AnimatePresence, motion } from 'framer-motion';
 import { supabase } from '@/integrations/supabase/client';
@@ -481,55 +481,9 @@ const HeroCarouselScene = ({
           />
         </Suspense>
       </group>
-      <InScenePromptCard item={current.design} transitionProgress={transition} />
     </>
   );
 };
-
-const InScenePromptCard = ({
-  item,
-  transitionProgress,
-}: {
-  item: ShowcaseItem | null;
-  transitionProgress: number;
-}) => {
-  const groupRef = useRef<THREE.Group>(null);
-  const tRef = useRef(Math.random() * 10);
-
-  useFrame((_, delta) => {
-    tRef.current += delta;
-    if (groupRef.current) {
-      // Slight bob + wobble
-      groupRef.current.position.y = -2.6 + Math.sin(tRef.current * 1.2) * 0.06;
-      groupRef.current.rotation.z = Math.sin(tRef.current * 0.7) * 0.025;
-      groupRef.current.rotation.x = Math.sin(tRef.current * 0.9 + 1.2) * 0.04;
-    }
-  });
-
-  if (!item) return null;
-  const opacity = 1 - transitionProgress;
-  const glitchShift = (Math.random() - 0.5) * transitionProgress * 8;
-
-  return (
-    <group ref={groupRef} position={[0, -2.6, 0]}>
-      <Html
-        center
-        distanceFactor={3.5}
-        transform
-        sprite
-        style={{
-          opacity,
-          transform: `translateX(${glitchShift}px)`,
-          filter: transitionProgress > 0.05 ? `blur(${transitionProgress * 4}px)` : 'none',
-          pointerEvents: 'none',
-        }}
-      >
-        <DesignInfoCard item={item} />
-      </Html>
-    </group>
-  );
-};
-
 
 const DesignInfoCard = ({ item }: { item: ShowcaseItem | null }) => {
   if (!item) return null;
@@ -601,6 +555,7 @@ const DesignInfoCard = ({ item }: { item: ShowcaseItem | null }) => {
 
 const Hero3DCarousel = () => {
   const [designs, setDesigns] = useState<ShowcaseItem[]>([]);
+  const [activeItem, setActiveItem] = useState<ShowcaseItem | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -626,11 +581,15 @@ const Hero3DCarousel = () => {
           style={{ background: 'transparent', pointerEvents: 'none' }}
         >
           <Suspense fallback={null}>
-            <HeroCarouselScene designs={designs} onCycleChange={() => {}} />
+            <HeroCarouselScene designs={designs} onCycleChange={setActiveItem} />
           </Suspense>
         </Canvas>
       </div>
 
+      {/* Floating info overlay */}
+      <div className="absolute left-1/2 -translate-x-1/2 bottom-3 sm:bottom-6 z-10 w-full flex justify-center px-4">
+        <DesignInfoCard item={activeItem} />
+      </div>
     </div>
   );
 };
