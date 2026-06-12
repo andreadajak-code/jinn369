@@ -6,23 +6,24 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { supabase } from '@/integrations/supabase/client';
 import { Sparkles, Image as ImageIcon } from 'lucide-react';
 
-const NO_COLOR_CYCLE = new Set(['cap']);
+export const NO_COLOR_CYCLE = new Set(['cap']);
 
-type ProductId = 'tshirt' | 'hoodie' | 'cap' | 'bottle';
+export type ProductId = 'tshirt' | 'hoodie' | 'cap' | 'bottle';
 
-interface ProductDef {
+export interface ProductDef {
   id: ProductId;
   url: string;
   scale: number;
   yOffset: number;
 }
 
-const PRODUCTS: ProductDef[] = [
+export const HERO_PRODUCTS: ProductDef[] = [
   { id: 'tshirt', url: '/models/tshirt_webshop.glb', scale: 5.6, yOffset: -0.8 },
   { id: 'hoodie', url: '/models/hoodie-webshop.glb', scale: 4.28, yOffset: -0.8 },
   { id: 'cap', url: '/models/cap_webshop.glb', scale: 1.33, yOffset: 0.4 },
   { id: 'bottle', url: '/models/bottle-webshop.glb', scale: 12.6, yOffset: -0.4 },
 ];
+const PRODUCTS = HERO_PRODUCTS;
 
 // Carousel order: 2 per product
 // Mixed order — never two of the same product back-to-back, 2 each across 8 slots
@@ -33,9 +34,9 @@ const GLITCH_OUT_MS = 350;
 const GLITCH_IN_MS = 350;
 const GAP_MS = 80;
 
-const APPAREL_COLORS = ['#231f20', '#d1d5db', '#7c3aed', '#ff6a00', '#4c1d95', '#cbd5e1', '#1a1a2e', '#f5f0e6', '#ffffff'];
+export const APPAREL_COLORS = ['#231f20', '#d1d5db', '#7c3aed', '#ff6a00', '#4c1d95', '#cbd5e1', '#1a1a2e', '#f5f0e6', '#ffffff'];
 
-interface ShowcaseItem {
+export interface ShowcaseItem {
   slot: number;
   generation_id: string;
   prompt: string | null;
@@ -98,7 +99,7 @@ const applyPrintUVs = (tex: THREE.Texture, productId: ProductId, isBack: boolean
   tex.needsUpdate = true;
 };
 
-const HeroModel = ({
+export const HeroModel = ({
   product,
   color,
   designUrl,
