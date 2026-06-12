@@ -30,9 +30,9 @@ const PRODUCTS = SHOWCASE_PRODUCTS;
 
 const SPIN_REVOLUTIONS = 3;
 
-const ScrollContext = React.createContext<{ progress: number }>({ progress: 0 });
+export const ScrollContext = React.createContext<{ progress: number }>({ progress: 0 });
 
-const SpinningProduct = ({ product, isMobile }: { product: ProductDef; isMobile: boolean }) => {
+export const SpinningProduct = ({ product, isMobile }: { product: ProductDef; isMobile: boolean }) => {
   const { scene } = useGLTF(product.url);
   const groupRef = useRef<THREE.Group>(null);
   const scrollCtx = React.useContext(ScrollContext);
