@@ -7,7 +7,7 @@ import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { ShoppingBag } from "lucide-react";
 
-interface ProductDef {
+export interface ProductDef {
   id: "bottle" | "tshirt" | "hoodie" | "cap";
   url: string;
   scale: number;
