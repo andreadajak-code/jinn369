@@ -99,7 +99,7 @@ const applyPrintUVs = (tex: THREE.Texture, productId: ProductId, isBack: boolean
   tex.needsUpdate = true;
 };
 
-const HeroModel = ({
+export const HeroModel = ({
   product,
   color,
   designUrl,
