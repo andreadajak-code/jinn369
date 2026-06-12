@@ -36,7 +36,7 @@ const GAP_MS = 80;
 
 export const APPAREL_COLORS = ['#231f20', '#d1d5db', '#7c3aed', '#ff6a00', '#4c1d95', '#cbd5e1', '#1a1a2e', '#f5f0e6', '#ffffff'];
 
-interface ShowcaseItem {
+export interface ShowcaseItem {
   slot: number;
   generation_id: string;
   prompt: string | null;
