@@ -389,7 +389,7 @@ const HomeScrollStory = () => {
 
 const ScrollHint = ({ scrollYProgress }: { scrollYProgress: any }) => {
   const [visible, setVisible] = useState(true);
-  useMotionValueEvent(scrollYProgress, 'change', (p) => setVisible(p < 0.02));
+  useMotionValueEvent(scrollYProgress, 'change', (p: number) => setVisible(p < 0.02));
   return (
     <AnimatePresence>
       {visible && (
