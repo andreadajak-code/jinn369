@@ -212,7 +212,7 @@ const HomeScrollStory = () => {
   const [sceneState, setSceneState] = useState<SceneState>({
     phase: 'product',
     beatIdx: 0,
-    transition: 1,
+    transition: 0,
     convergeProgress: 0,
   });
   const [typedChars, setTypedChars] = useState(0);
@@ -265,7 +265,8 @@ const HomeScrollStory = () => {
       const local = (p - beatIdx * BEAT_SPAN) / BEAT_SPAN; // 0..1 inside this beat
       // glitch envelope: 0..0.15 fade in, 0.15..0.85 stable, 0.85..1 fade out
       let transition: number;
-      if (local < 0.15) transition = 1 - local / 0.15;
+      if (beatIdx === 0 && local < 0.15) transition = 0;
+      else if (local < 0.15) transition = 1 - local / 0.15;
       else if (local > 0.85) transition = (local - 0.85) / 0.15;
       else transition = 0;
 
