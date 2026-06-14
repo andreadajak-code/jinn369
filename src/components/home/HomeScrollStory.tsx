@@ -66,20 +66,43 @@ const CameraRig = ({ targetZRef }: { targetZRef: React.MutableRefObject<number> 
 interface SceneState {
   phase: 'product' | 'converge';
   beatIdx: number;
-  transition: number; // 0 = visible, 1 = faded
+  stable: boolean;
   convergeProgress: number;
 }
+
+export interface TransitionOffset {
+  x: number;
+  spin: number;
+}
+
+const TransitionGroup = ({
+  offsetRef,
+  children,
+}: {
+  offsetRef: React.MutableRefObject<TransitionOffset>;
+  children: React.ReactNode;
+}) => {
+  const ref = useRef<any>(null);
+  useFrame(() => {
+    if (!ref.current) return;
+    ref.current.position.x = offsetRef.current.x;
+    ref.current.rotation.y = offsetRef.current.spin;
+  });
+  return <group ref={ref}>{children}</group>;
+};
 
 const StoryScene = ({
   state,
   design,
   rotationRef,
   cameraZRef,
+  offsetRef,
 }: {
   state: SceneState;
   design: ShowcaseItem | null;
   rotationRef: React.MutableRefObject<number> & { xTilt?: number };
   cameraZRef: React.MutableRefObject<number>;
+  offsetRef: React.MutableRefObject<TransitionOffset>;
 }) => {
   const beat = BEATS[Math.min(state.beatIdx, BEATS.length - 1)];
   const product = HERO_PRODUCTS.find((p) => p.id === beat.product)!;
@@ -93,18 +116,20 @@ const StoryScene = ({
       <Environment preset="city" />
 
       {state.phase === 'product' && (
-        <group position={[0, -1.8, 0]}>
-          <Suspense fallback={null}>
-            <HeroModel
-              key={`${beat.product}-${state.beatIdx}`}
-              product={product}
-              color={beat.color}
-              designUrl={design?.image_url ?? null}
-              transitionProgress={state.transition}
-              rotationRef={rotationRef}
-            />
-          </Suspense>
-        </group>
+        <TransitionGroup offsetRef={offsetRef}>
+          <group position={[0, -1.8, 0]}>
+            <Suspense fallback={null}>
+              <HeroModel
+                key={`${beat.product}-${state.beatIdx}`}
+                product={product}
+                color={beat.color}
+                designUrl={design?.image_url ?? null}
+                transitionProgress={0}
+                rotationRef={rotationRef}
+              />
+            </Suspense>
+          </group>
+        </TransitionGroup>
       )}
 
       {state.phase === 'converge' && (
