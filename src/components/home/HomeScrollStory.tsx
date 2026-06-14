@@ -72,6 +72,7 @@ interface SceneState {
 
 export interface TransitionOffset {
   x: number;
+  y: number;
   spin: number;
 }
 
@@ -86,10 +87,20 @@ const TransitionGroup = ({
   useFrame(() => {
     if (!ref.current) return;
     ref.current.position.x = offsetRef.current.x;
+    ref.current.position.y = offsetRef.current.y;
     ref.current.rotation.y = offsetRef.current.spin;
   });
   return <group ref={ref}>{children}</group>;
 };
+
+// Per-beat enter/exit directions as unit vectors. Spin sign alternates for variety.
+// dir.x in {-1,0,1}, dir.y in {-1,0,1}; magnitudes applied via OFF_X / OFF_Y.
+const BEAT_TRAJECTORIES: { enter: { x: number; y: number; spin: number }; exit: { x: number; y: number; spin: number } }[] = [
+  { enter: { x:  1, y:  0, spin: -1 }, exit: { x: -1, y:  0, spin:  1 } }, // tshirt: right → left
+  { enter: { x:  0, y:  1, spin:  1 }, exit: { x:  0, y: -1, spin: -1 } }, // cap:    top   → bottom
+  { enter: { x: -1, y:  0, spin:  1 }, exit: { x:  1, y:  0, spin: -1 } }, // hoodie: left  → right
+  { enter: { x:  0, y: -1, spin: -1 }, exit: { x:  0, y:  1, spin:  1 } }, // bottle: bottom→ top
+];
 
 const StoryScene = ({
   state,
@@ -245,7 +256,7 @@ const HomeScrollStory = () => {
 
   const cameraZRef = useRef(10);
   const rotationRef = useRef(0) as React.MutableRefObject<number> & { xTilt?: number };
-  const offsetRef = useRef<TransitionOffset>({ x: 0, spin: 0 });
+  const offsetRef = useRef<TransitionOffset>({ x: 0, y: 0, spin: 0 });
 
   // pointer tilt
   useEffect(() => {
@@ -291,37 +302,43 @@ const HomeScrollStory = () => {
       const local = (p - beatIdx * BEAT_SPAN) / BEAT_SPAN; // 0..1 inside this beat
 
       // Slide/spin envelope:
-      //   0.0 .. 0.22  → enter from right (x: +OFF → 0, spin: -2π → 0)
+      //   0.0 .. 0.22  → enter along beat.enter direction (spin in from -spinDir*2π)
       //   0.22 .. 0.78 → stable
-      //   0.78 .. 1.0  → exit to left  (x: 0 → -OFF, spin: 0 → +2π)
+      //   0.78 .. 1.0  → exit along beat.exit direction (spin out to +spinDir*2π)
       const ENTER_END = 0.22;
       const EXIT_START = 0.78;
       const OFF_X = 14;
+      const OFF_Y = 10;
       const easeOut = (t: number) => 1 - Math.pow(1 - t, 3);
       const easeIn  = (t: number) => t * t * t;
+      const traj = BEAT_TRAJECTORIES[beatIdx];
 
       let x = 0;
+      let y = 0;
       let spin = 0;
       let stable = false;
 
       // First beat enters once on initial scroll; if user is at very top, show it parked.
       if (beatIdx === 0 && local < ENTER_END && p < 0.005) {
-        x = 0; spin = 0; stable = true;
+        x = 0; y = 0; spin = 0; stable = true;
       } else if (local < ENTER_END) {
         const t = local / ENTER_END;
         const e = easeOut(t);
-        x = OFF_X * (1 - e);
-        spin = -Math.PI * 2 * (1 - e);
+        x = OFF_X * traj.enter.x * (1 - e);
+        y = OFF_Y * traj.enter.y * (1 - e);
+        spin = traj.enter.spin * Math.PI * 2 * (1 - e);
       } else if (local > EXIT_START) {
         const t = (local - EXIT_START) / (1 - EXIT_START);
         const e = easeIn(t);
-        x = -OFF_X * e;
-        spin = Math.PI * 2 * e;
+        x = OFF_X * traj.exit.x * e;
+        y = OFF_Y * traj.exit.y * e;
+        spin = traj.exit.spin * Math.PI * 2 * e;
       } else {
         stable = true;
       }
 
       offsetRef.current.x = x;
+      offsetRef.current.y = y;
       offsetRef.current.spin = spin;
 
       // typewriter inside stable window
@@ -340,12 +357,14 @@ const HomeScrollStory = () => {
       const cp = (p - CONVERGE_START) / (CONVERGE_END - CONVERGE_START);
       cameraZRef.current = 12;
       offsetRef.current.x = 0;
+      offsetRef.current.y = 0;
       offsetRef.current.spin = 0;
       setSceneState({ phase: 'converge', beatIdx: BEATS.length - 1, stable: true, convergeProgress: cp });
       setShowFinal(false);
     } else {
       cameraZRef.current = 12;
       offsetRef.current.x = 0;
+      offsetRef.current.y = 0;
       offsetRef.current.spin = 0;
       setSceneState({ phase: 'converge', beatIdx: BEATS.length - 1, stable: true, convergeProgress: 1 });
       setShowFinal(true);
