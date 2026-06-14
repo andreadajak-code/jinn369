@@ -4,7 +4,7 @@ import HomeScrollStory from "@/components/home/HomeScrollStory";
 
 const Index = () => {
   return (
-    <div className="min-h-screen overflow-x-hidden relative">
+    <div className="min-h-screen relative">
       <Header />
       <main className="relative z-10">
         <HomeScrollStory />
