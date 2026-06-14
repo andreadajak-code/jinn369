@@ -72,6 +72,7 @@ interface SceneState {
 
 export interface TransitionOffset {
   x: number;
+  y: number;
   spin: number;
 }
 
@@ -86,10 +87,20 @@ const TransitionGroup = ({
   useFrame(() => {
     if (!ref.current) return;
     ref.current.position.x = offsetRef.current.x;
+    ref.current.position.y = offsetRef.current.y;
     ref.current.rotation.y = offsetRef.current.spin;
   });
   return <group ref={ref}>{children}</group>;
 };
+
+// Per-beat enter/exit directions as unit vectors. Spin sign alternates for variety.
+// dir.x in {-1,0,1}, dir.y in {-1,0,1}; magnitudes applied via OFF_X / OFF_Y.
+const BEAT_TRAJECTORIES: { enter: { x: number; y: number; spin: number }; exit: { x: number; y: number; spin: number } }[] = [
+  { enter: { x:  1, y:  0, spin: -1 }, exit: { x: -1, y:  0, spin:  1 } }, // tshirt: right → left
+  { enter: { x:  0, y:  1, spin:  1 }, exit: { x:  0, y: -1, spin: -1 } }, // cap:    top   → bottom
+  { enter: { x: -1, y:  0, spin:  1 }, exit: { x:  1, y:  0, spin: -1 } }, // hoodie: left  → right
+  { enter: { x:  0, y: -1, spin: -1 }, exit: { x:  0, y:  1, spin:  1 } }, // bottle: bottom→ top
+];
 
 const StoryScene = ({
   state,
