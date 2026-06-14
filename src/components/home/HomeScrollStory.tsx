@@ -256,7 +256,7 @@ const HomeScrollStory = () => {
 
   const cameraZRef = useRef(10);
   const rotationRef = useRef(0) as React.MutableRefObject<number> & { xTilt?: number };
-  const offsetRef = useRef<TransitionOffset>({ x: 0, spin: 0 });
+  const offsetRef = useRef<TransitionOffset>({ x: 0, y: 0, spin: 0 });
 
   // pointer tilt
   useEffect(() => {
