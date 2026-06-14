@@ -237,7 +237,7 @@ const HomeScrollStory = () => {
   const [sceneState, setSceneState] = useState<SceneState>({
     phase: 'product',
     beatIdx: 0,
-    transition: 0,
+    stable: true,
     convergeProgress: 0,
   });
   const [typedChars, setTypedChars] = useState(0);
@@ -245,6 +245,7 @@ const HomeScrollStory = () => {
 
   const cameraZRef = useRef(10);
   const rotationRef = useRef(0) as React.MutableRefObject<number> & { xTilt?: number };
+  const offsetRef = useRef<TransitionOffset>({ x: 0, spin: 0 });
 
   // pointer tilt
   useEffect(() => {
@@ -288,29 +289,65 @@ const HomeScrollStory = () => {
     if (p < CONVERGE_START) {
       const beatIdx = Math.min(BEATS.length - 1, Math.floor(p / BEAT_SPAN));
       const local = (p - beatIdx * BEAT_SPAN) / BEAT_SPAN; // 0..1 inside this beat
-      // glitch envelope: 0..0.15 fade in, 0.15..0.85 stable, 0.85..1 fade out
-      let transition: number;
-      if (beatIdx === 0 && local < 0.15) transition = 0;
-      else if (local < 0.15) transition = 1 - local / 0.15;
-      else if (local > 0.85) transition = (local - 0.85) / 0.15;
-      else transition = 0;
+
+      // Slide/spin envelope:
+      //   0.0 .. 0.22  → enter from right (x: +OFF → 0, spin: -2π → 0)
+      //   0.22 .. 0.78 → stable
+      //   0.78 .. 1.0  → exit to left  (x: 0 → -OFF, spin: 0 → +2π)
+      const ENTER_END = 0.22;
+      const EXIT_START = 0.78;
+      const OFF_X = 14;
+      const easeOut = (t: number) => 1 - Math.pow(1 - t, 3);
+      const easeIn  = (t: number) => t * t * t;
+
+      let x = 0;
+      let spin = 0;
+      let stable = false;
+
+      // First beat enters once on initial scroll; if user is at very top, show it parked.
+      if (beatIdx === 0 && local < ENTER_END && p < 0.005) {
+        x = 0; spin = 0; stable = true;
+      } else if (local < ENTER_END) {
+        const t = local / ENTER_END;
+        const e = easeOut(t);
+        x = OFF_X * (1 - e);
+        spin = -Math.PI * 2 * (1 - e);
+      } else if (local > EXIT_START) {
+        const t = (local - EXIT_START) / (1 - EXIT_START);
+        const e = easeIn(t);
+        x = -OFF_X * e;
+        spin = Math.PI * 2 * e;
+      } else {
+        stable = true;
+      }
+
+      offsetRef.current.x = x;
+      offsetRef.current.spin = spin;
 
       // typewriter inside stable window
       const promptText = beatDesigns[beatIdx]?.prompt ?? '';
-      const typeWindow = Math.max(0, Math.min(1, (local - 0.15) / 0.5));
+      const typeWindow = Math.max(0, Math.min(1, (local - ENTER_END) / 0.4));
       setTypedChars(Math.floor(typeWindow * promptText.length));
 
       cameraZRef.current = 10;
-      setSceneState({ phase: 'product', beatIdx, transition, convergeProgress: 0 });
+      setSceneState((prev) =>
+        prev.phase === 'product' && prev.beatIdx === beatIdx && prev.stable === stable
+          ? prev
+          : { phase: 'product', beatIdx, stable, convergeProgress: 0 }
+      );
       setShowFinal(false);
     } else if (p < CONVERGE_END) {
       const cp = (p - CONVERGE_START) / (CONVERGE_END - CONVERGE_START);
       cameraZRef.current = 12;
-      setSceneState({ phase: 'converge', beatIdx: BEATS.length - 1, transition: 1, convergeProgress: cp });
+      offsetRef.current.x = 0;
+      offsetRef.current.spin = 0;
+      setSceneState({ phase: 'converge', beatIdx: BEATS.length - 1, stable: true, convergeProgress: cp });
       setShowFinal(false);
     } else {
       cameraZRef.current = 12;
-      setSceneState({ phase: 'converge', beatIdx: BEATS.length - 1, transition: 1, convergeProgress: 1 });
+      offsetRef.current.x = 0;
+      offsetRef.current.spin = 0;
+      setSceneState({ phase: 'converge', beatIdx: BEATS.length - 1, stable: true, convergeProgress: 1 });
       setShowFinal(true);
     }
   });
@@ -318,7 +355,7 @@ const HomeScrollStory = () => {
   const currentDesign = sceneState.phase === 'product' ? beatDesigns[sceneState.beatIdx] : null;
   const currentBeat = BEATS[sceneState.beatIdx];
   const refUrl = currentDesign?.reference_image_urls?.[0] || currentDesign?.original_image_url || null;
-  const isStable = sceneState.transition < 0.05;
+  const isStable = sceneState.stable;
 
   return (
     <section ref={containerRef} className="relative" style={{ height: '600vh' }}>
@@ -337,10 +374,12 @@ const HomeScrollStory = () => {
                 design={currentDesign}
                 rotationRef={rotationRef}
                 cameraZRef={cameraZRef}
+                offsetRef={offsetRef}
               />
             </Suspense>
           </Canvas>
         </div>
+
 
         {/* Caption overlay (product beats) */}
         {sceneState.phase === 'product' && (
