@@ -357,12 +357,14 @@ const HomeScrollStory = () => {
       const cp = (p - CONVERGE_START) / (CONVERGE_END - CONVERGE_START);
       cameraZRef.current = 12;
       offsetRef.current.x = 0;
+      offsetRef.current.y = 0;
       offsetRef.current.spin = 0;
       setSceneState({ phase: 'converge', beatIdx: BEATS.length - 1, stable: true, convergeProgress: cp });
       setShowFinal(false);
     } else {
       cameraZRef.current = 12;
       offsetRef.current.x = 0;
+      offsetRef.current.y = 0;
       offsetRef.current.spin = 0;
       setSceneState({ phase: 'converge', beatIdx: BEATS.length - 1, stable: true, convergeProgress: 1 });
       setShowFinal(true);
