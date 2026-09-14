@@ -475,9 +475,6 @@ const HomeScrollStory = () => {
                 <h2 className="text-2xl sm:text-4xl md:text-5xl font-display tracking-tight">
                   Your wish, our command.
                 </h2>
-                <p className="mt-2 text-sm sm:text-lg text-muted-foreground">
-                  Select a product and manifest your creativity.
-                </p>
               </motion.div>
             )}
 
@@ -490,10 +487,7 @@ const HomeScrollStory = () => {
                 transition={{ duration: 0.5 }}
                 className="text-center"
               >
-                <h2 className="text-2xl sm:text-4xl md:text-5xl font-display tracking-tight">
-                  Your wish, our command.
-                </h2>
-                <p className="mt-2 text-sm sm:text-lg text-muted-foreground">
+                <p className="text-2xl sm:text-4xl md:text-5xl font-display tracking-tight">
                   Select a product and manifest your creativity.
                 </p>
               </motion.div>
