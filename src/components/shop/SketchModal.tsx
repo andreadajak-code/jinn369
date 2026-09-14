@@ -233,7 +233,7 @@ const SketchModal = ({ open, onClose, onConfirm }: SketchModalProps) => {
 
             <div className="mt-2 text-center sm:mt-3">
               <h2 id="sketch-title" className="font-display text-sm font-semibold text-foreground sm:text-base">Sketch your wish</h2>
-              <p id="sketch-help" className="mt-0.5 text-xs text-muted-foreground">Draw what you want the AI to create.</p>
+              <p id="sketch-help" className="mt-0.5 text-xs text-muted-foreground">Draw what you want Jinn to conjure.</p>
             </div>
 
             {/* Canvas */}
