@@ -33,8 +33,6 @@ interface DesignCanvasProps {
   onChangeBgRemover?: (id: any) => void;
   bgRemoverDisabled?: boolean;
   bgRemoverBusy?: boolean;
-  /** True while a wish is being conjured — used to trigger the blue reveal when the result lands. */
-  generating?: boolean;
 }
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
@@ -73,7 +71,6 @@ const DesignCanvas = forwardRef<DesignCanvasHandle, DesignCanvasProps>(function 
     onChangeBgRemover,
     bgRemoverDisabled = false,
     bgRemoverBusy = false,
-    generating = false,
   },
   ref,
 
@@ -106,23 +103,6 @@ const DesignCanvas = forwardRef<DesignCanvasHandle, DesignCanvasProps>(function 
   const displayedImage = showOriginal && hasOriginal ? originalImage! : image;
   const snapEnabledRef = useRef(snapEnabled);
   useEffect(() => { snapEnabledRef.current = snapEnabled; }, [snapEnabled]);
-
-  // Blue circular reveal when a freshly conjured design lands in the print area
-  const [revealKey, setRevealKey] = useState(0);
-  const [revealing, setRevealing] = useState(false);
-  const wasGeneratingRef = useRef(generating);
-  useEffect(() => {
-    if (wasGeneratingRef.current && !generating && image) {
-      setRevealKey((k) => k + 1);
-      setRevealing(true);
-      const id = window.setTimeout(() => setRevealing(false), 1350);
-      wasGeneratingRef.current = generating;
-      return () => window.clearTimeout(id);
-    }
-    wasGeneratingRef.current = generating;
-  }, [generating, image]);
-  const showReveal = revealing && !showOriginal;
-
 
   // Active guides currently being hit (for visual feedback)
   const [activeGuides, setActiveGuides] = useState<{
@@ -512,29 +492,12 @@ const DesignCanvas = forwardRef<DesignCanvasHandle, DesignCanvasProps>(function 
         </div>
 
         <img
-          key={showReveal ? `reveal-${revealKey}` : "design"}
           src={displayedImage ?? undefined}
           alt="Design"
           draggable={false}
-          className={cn(
-            "absolute top-1/2 left-1/2 max-w-full max-h-full object-contain pointer-events-none will-change-transform",
-            showReveal && "jinn-reveal",
-          )}
+          className="absolute top-1/2 left-1/2 max-w-full max-h-full object-contain pointer-events-none will-change-transform"
           style={previewStyle}
         />
-
-        {showReveal && (
-          <img
-            key={`reveal-ring-${revealKey}`}
-            src={displayedImage ?? undefined}
-            alt=""
-            aria-hidden
-            draggable={false}
-            className="absolute top-1/2 left-1/2 max-w-full max-h-full object-contain pointer-events-none will-change-transform jinn-reveal-ring z-10"
-            style={previewStyle}
-          />
-        )}
-
 
         {/* Instagram-story-style snap guides */}
         {guideLeft && (
