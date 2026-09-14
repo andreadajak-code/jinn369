@@ -51,7 +51,7 @@ const Auth = () => {
         const { error } = await supabase.auth.signUp({
           email, password,
           options: {
-            emailRedirectTo: `${window.location.origin}/shop`,
+            emailRedirectTo: `${window.location.origin}${redirectTo}`,
             data: { full_name: fullName },
           },
         });
