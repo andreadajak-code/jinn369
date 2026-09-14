@@ -339,7 +339,7 @@ const ProductModel = ({
                                             amp *= 0.5;
                                         }
                                         return v;
-                                    }
+                                    }`
                                 );
 
                                 shader.fragmentShader = shader.fragmentShader.replace(
