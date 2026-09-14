@@ -177,11 +177,20 @@ function isNanoBanana(model: string): boolean {
   return model in NANO_BANANA_MAP;
 }
 
+// GPT Image 2.5 (Flare) — OpenAI's fastest high-quality image model.
+// Docs: /v1/images/generations + /v1/images/edits, quality low|medium|high|xhigh|max|auto,
+// native transparent background with output_format png.
+const GPT_IMAGE_2_5_MODELS = new Set(["gpt-image-2.5-flare", "gpt-image-2.5-sunburst"]);
+
+function isGptImage25(model: string): boolean {
+  return GPT_IMAGE_2_5_MODELS.has(model);
+}
+
 function supportsTransparentBackground(model: string): boolean {
-  // Only gpt-image-1 supports native transparent backgrounds for now.
+  // gpt-image-1 and the gpt-image-2.5 family support native transparent backgrounds.
   // Everything else (gpt-image-2, nano-banana*) is generated on white,
   // then cleaned up by the FAL background remover.
-  return model === "gpt-image-1";
+  return model === "gpt-image-1" || isGptImage25(model);
 }
 
 function bytesToBase64(bytes: Uint8Array): string {
@@ -386,6 +395,7 @@ Deno.serve(async (req) => {
     (cfg ?? []).forEach((r: any) => { config[r.key] = r.value; });
     const guestFreeLimit: number = Number(config.guest_free_generations ?? 1);
     const modelCosts: Record<string, number> = config.model_costs ?? {
+      "gpt-image-2.5-flare": 15,
       "gpt-image-1": 50,
       "gpt-image-2": 10,
       "nano-banana": 10,
