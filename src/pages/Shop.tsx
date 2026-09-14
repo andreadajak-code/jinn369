@@ -423,7 +423,14 @@ const Shop = () => {
       // the parsed body even on non-2xx for FunctionsHttpError). Handle both.
       const payload = (data ?? (error as any)?.context?.body ?? {}) as any;
       if (payload?.error === "guest_limit_reached") {
-        toast.error(payload.message ?? "Sign up for free credits");
+        toast("Your free background removals are used up ✨", {
+          description: payload.message ?? "Create a free account to get 150 credits free!",
+          duration: 10000,
+          action: {
+            label: "Get 150 credits",
+            onClick: () => navigate("/auth", { state: { from: "/shop" } }),
+          },
+        });
         return;
       }
       if (payload?.error === "auth_required") {
