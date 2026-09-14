@@ -41,7 +41,9 @@ const BEATS: Beat[] = [
 const BEAT_SPAN = 0.16;
 const CONVERGE_START = BEAT_SPAN * BEATS.length;       // 0.64
 const CONVERGE_END   = CONVERGE_START + 0.24;          // 0.88
-// settle: 0.88 → 1.0 then loop back to 0
+const FINAL_END      = 0.94;                            // hold the converged shot
+// 0.94 → 1.0: outro — products retreat back off-screen so the loop restarts seamlessly
+
 
 const LOOP_DURATION = 30; // seconds for a full loop
 
@@ -248,7 +250,7 @@ const HomeScrollStory = () => {
     convergeProgress: 0,
   });
   const [typedChars, setTypedChars] = useState(0);
-  const [caption, setCaption] = useState<'beat' | 'converge' | 'final'>('beat');
+  const [caption, setCaption] = useState<'beat' | 'converge' | 'final' | 'none'>('beat');
 
   const cameraZRef = useRef(10);
   const rotationRef = useRef(0) as React.MutableRefObject<number> & { xTilt?: number };
@@ -372,12 +374,27 @@ const HomeScrollStory = () => {
         offsetRef.current = { x: 0, y: 0, spin: 0 };
         setSceneState({ phase: 'converge', beatIdx: BEATS.length - 1, stable: true, convergeProgress: cp });
         setCaption('converge');
-      } else {
+      } else if (p < FINAL_END) {
         cameraZRef.current = 12;
         offsetRef.current = { x: 0, y: 0, spin: 0 };
         setSceneState({ phase: 'converge', beatIdx: BEATS.length - 1, stable: true, convergeProgress: 1 });
         setCaption('final');
+      } else {
+        // Outro: reverse the convergence so the products glide back off-screen,
+        // leaving an empty stage that matches the start of the next loop.
+        const t = (p - FINAL_END) / (1 - FINAL_END);
+        const e = t * t; // ease-in
+        cameraZRef.current = 12 - 2 * e;
+        offsetRef.current = { x: 0, y: 0, spin: 0 };
+        setSceneState({
+          phase: 'converge',
+          beatIdx: BEATS.length - 1,
+          stable: true,
+          convergeProgress: Math.max(0, 1 - e),
+        });
+        setCaption('none');
       }
+
     };
 
     const tick = (now: number) => {
@@ -460,17 +477,23 @@ const HomeScrollStory = () => {
             )}
 
             {caption === 'final' && (
-              <motion.h2
+              <motion.div
                 key="final"
                 initial={{ opacity: 0, y: 16 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0 }}
                 transition={{ duration: 0.5 }}
-                className="text-2xl sm:text-4xl md:text-5xl font-display text-center tracking-tight"
+                className="text-center"
               >
-                Three wishes. Infinite designs.
-              </motion.h2>
+                <h2 className="text-2xl sm:text-4xl md:text-5xl font-display tracking-tight">
+                  Your wish, our command.
+                </h2>
+                <p className="mt-2 text-sm sm:text-lg text-muted-foreground">
+                  Select a product and manifest your creativity.
+                </p>
+              </motion.div>
             )}
+
           </AnimatePresence>
         </div>
 
