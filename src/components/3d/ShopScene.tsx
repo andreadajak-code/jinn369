@@ -470,6 +470,7 @@ const ProductModel = ({
                                     uniform float uRevealProgress;
                                     uniform float uTime;
                                     uniform float uGlitchIntensity;
+                                    uniform float uMagicProgress;
                                     varying vec2 vGlitchUv;
                                     float glitchHash(float n) { return fract(sin(n) * 43758.5453123); }
                                     float glitchHash2D(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }`
