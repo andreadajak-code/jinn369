@@ -41,22 +41,16 @@ const Header = () => {
       }`}
     >
       <div className="container mx-auto px-4">
-        <div className="relative flex items-center justify-between h-20">
-          <div id="header-left-slot" className="flex items-center min-w-[48px]" />
-
-          <Link to="/" className="absolute left-1/2 -translate-x-1/2" aria-label="Jinn home">
-            <motion.div whileHover={{ scale: 1.05 }} transition={{ duration: 0.2 }}>
-              <JinnLogo className="h-16 md:h-20 w-auto" />
-            </motion.div>
-          </Link>
-
-          <div className="flex items-center gap-3 md:gap-5">
-            <nav className="hidden md:flex items-center gap-8">
+        <div className="relative flex items-center justify-between gap-2 h-20">
+          {/* Left: page navigation (desktop/tablet) */}
+          <div className="flex flex-1 min-w-0 items-center md:pr-16 lg:pr-24">
+            <div id="header-left-slot" className="flex items-center min-w-[48px] md:min-w-0 md:mr-4" />
+            <nav className="hidden md:flex items-center gap-4 lg:gap-8">
               {navLinks.map((link) => (
                 <Link
                   key={link.name}
                   to={link.href}
-                  className={`font-display text-sm uppercase tracking-widest transition-colors duration-300 ${
+                  className={`font-display text-xs lg:text-sm uppercase tracking-widest whitespace-nowrap transition-colors duration-300 ${
                     location.pathname === link.href ? "text-foreground" : "text-muted-foreground hover:text-foreground"
                   }`}
                 >
@@ -64,7 +58,21 @@ const Header = () => {
                 </Link>
               ))}
             </nav>
+          </div>
 
+          {/* Center: logo */}
+          <Link
+            to="/"
+            className="absolute left-1/2 -translate-x-1/2 shrink-0"
+            aria-label="Jinn home"
+          >
+            <motion.div whileHover={{ scale: 1.05 }} transition={{ duration: 0.2 }}>
+              <JinnLogo className="h-16 md:h-[4.5rem] lg:h-20 w-auto" />
+            </motion.div>
+          </Link>
+
+          {/* Right: credits + actions */}
+          <div className="flex flex-1 min-w-0 items-center justify-end gap-2 md:gap-3 lg:gap-4 md:pl-16 lg:pl-24">
             {/* Credits badge for logged-in users */}
             {user && balance !== null && (
               <Link
