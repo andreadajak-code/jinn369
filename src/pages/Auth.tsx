@@ -25,7 +25,11 @@ const Auth = () => {
   const [fullName, setFullName] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
-  const redirectTo = (location.state as any)?.from ?? "/shop";
+  // Preserve a same-origin relative `next` target (used by the OAuth consent flow).
+  const nextParam = new URLSearchParams(location.search).get("next");
+  const safeNext =
+    nextParam && nextParam.startsWith("/") && !nextParam.startsWith("//") ? nextParam : null;
+  const redirectTo = safeNext ?? (location.state as any)?.from ?? "/shop";
 
   useEffect(() => {
     if (!loading && user) nav(redirectTo, { replace: true });
