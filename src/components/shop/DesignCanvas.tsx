@@ -107,6 +107,23 @@ const DesignCanvas = forwardRef<DesignCanvasHandle, DesignCanvasProps>(function 
   const snapEnabledRef = useRef(snapEnabled);
   useEffect(() => { snapEnabledRef.current = snapEnabled; }, [snapEnabled]);
 
+  // Blue circular reveal when a freshly conjured design lands in the print area
+  const [revealKey, setRevealKey] = useState(0);
+  const [revealing, setRevealing] = useState(false);
+  const wasGeneratingRef = useRef(generating);
+  useEffect(() => {
+    if (wasGeneratingRef.current && !generating && image) {
+      setRevealKey((k) => k + 1);
+      setRevealing(true);
+      const id = window.setTimeout(() => setRevealing(false), 1350);
+      wasGeneratingRef.current = generating;
+      return () => window.clearTimeout(id);
+    }
+    wasGeneratingRef.current = generating;
+  }, [generating, image]);
+  const showReveal = revealing && !showOriginal;
+
+
   // Active guides currently being hit (for visual feedback)
   const [activeGuides, setActiveGuides] = useState<{
     vx: number | null; hy: number | null; rot: boolean; scale: boolean;
