@@ -726,17 +726,40 @@ const ProductModel = ({
     const hasPendingFrontUpdate = useRef(false);
     const hasPendingBackUpdate = useRef(false);
 
+    // A freshly conjured design arrives right after the mystical loader state
+    const isFreshGeneration = (): boolean => prevDesignSourceKeyRef.current === "__mystical__";
+
+    const startMagicReveal = (which: 'front' | 'back') => {
+        magicRevealProgress.current = 0;
+        isMagicRevealing.current = true;
+        if (which === 'front') isMagicFront.current = true;
+        else isMagicBack.current = true;
+        const mats = which === 'front' ? frontMaterialsRef.current : backMaterialsRef.current;
+        mats.forEach(mat => {
+            if (mat.userData?.uniforms) {
+                mat.userData.uniforms.uGlitchIntensity.value = 0;
+                mat.userData.uniforms.uRevealProgress.value = 1;
+                mat.userData.uniforms.uMagicProgress.value = 0;
+            }
+        });
+    };
+
     useEffect(() => {
         if (safeFrontUrl === initialSafeFront) {
             setFrontTextureBase(initialFrontTex);
             return;
         }
         const skipGlitch = isLiveTransformUpdate() || isColorOnlyChange(prevFrontUrlRef.current, safeFrontUrl);
+        const magic = isFreshGeneration();
         new THREE.TextureLoader().load(safeFrontUrl, (tex) => {
             tex.colorSpace = THREE.SRGBColorSpace;
             pendingFrontTexRef.current = tex;
             hasPendingFrontUpdate.current = true;
-            if (frontMaterialsRef.current.length > 0 && !skipGlitch) {
+            if (frontMaterialsRef.current.length > 0 && magic) {
+                setFrontTextureBase(tex);
+                hasPendingFrontUpdate.current = false;
+                startMagicReveal('front');
+            } else if (frontMaterialsRef.current.length > 0 && !skipGlitch) {
                 designTransitionProgress.current = 0;
                 isDesignTransitioning.current = true;
                 isGlitchingFront.current = true;
@@ -757,11 +780,16 @@ const ProductModel = ({
             return;
         }
         const skipGlitch = isLiveTransformUpdate() || isColorOnlyChange(prevBackUrlRef.current, safeBackUrl);
+        const magic = isFreshGeneration();
         new THREE.TextureLoader().load(safeBackUrl, (tex) => {
             tex.colorSpace = THREE.SRGBColorSpace;
             pendingBackTexRef.current = tex;
             hasPendingBackUpdate.current = true;
-            if (backMaterialsRef.current.length > 0 && !skipGlitch) {
+            if (backMaterialsRef.current.length > 0 && magic) {
+                setBackTextureBase(tex);
+                hasPendingBackUpdate.current = false;
+                startMagicReveal('back');
+            } else if (backMaterialsRef.current.length > 0 && !skipGlitch) {
                 designTransitionProgress.current = 0;
                 isDesignTransitioning.current = true;
                 isGlitchingBack.current = true;
@@ -775,6 +803,7 @@ const ProductModel = ({
             prevBackUrlRef.current = safeBackUrl;
         });
     }, [safeBackUrl, initialSafeBack, initialBackTex]);
+
 
     // Track the design source key so live-transform updates can be detected
     useEffect(() => {
