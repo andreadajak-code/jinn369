@@ -41,7 +41,9 @@ const BEATS: Beat[] = [
 const BEAT_SPAN = 0.16;
 const CONVERGE_START = BEAT_SPAN * BEATS.length;       // 0.64
 const CONVERGE_END   = CONVERGE_START + 0.24;          // 0.88
-// settle: 0.88 → 1.0 then loop back to 0
+const FINAL_END      = 0.94;                            // hold the converged shot
+// 0.94 → 1.0: outro — products retreat back off-screen so the loop restarts seamlessly
+
 
 const LOOP_DURATION = 30; // seconds for a full loop
 
