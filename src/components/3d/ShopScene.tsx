@@ -510,6 +510,26 @@ const ProductModel = ({
                                         if (uGlitchIntensity > 0.92) {
                                             diffuseColor.rgb += vec3(1.0) * (uGlitchIntensity - 0.92) * 2.0;
                                         }
+                                    }
+                                    if (uMagicProgress < 0.999) {
+                                        #ifdef USE_MAP
+                                            vec2 mUv = vMapUv;
+                                        #else
+                                            vec2 mUv = vGlitchUv;
+                                        #endif
+                                        vec2 dCenter = mUv - vec2(0.5);
+                                        float radius = length(dCenter) / 0.7071;
+                                        float edge = 0.18;
+                                        float cutoff = mix(-edge, 1.0 + edge, uMagicProgress);
+                                        float ang = atan(dCenter.y, dCenter.x);
+                                        float wob = sin(ang * 7.0 + uTime * 5.0) * 0.014 + sin(ang * 15.0 - uTime * 3.0) * 0.008;
+                                        float front = cutoff + wob;
+                                        float reveal = smoothstep(front, front - edge, radius);
+                                        float ring = smoothstep(edge, 0.0, abs(radius - front)) * reveal;
+                                        vec3 blueGlow = mix(vec3(0.06, 0.36, 0.98), vec3(0.62, 0.92, 1.0), ring);
+                                        float spark = step(0.85, glitchHash2D(mUv * 90.0 + floor(uTime * 20.0))) * ring;
+                                        diffuseColor.rgb += blueGlow * ring * 1.7 + vec3(0.85, 0.96, 1.0) * spark * 0.9;
+                                        diffuseColor.a *= reveal;
                                     }`
                                 );
 
