@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { Check, Eraser, Pencil, Undo2, X } from "lucide-react";
+import { Button } from "@/components/ui/button";
 
 const COLORS = ["#111111", "#8e8e93", "#ff3b30", "#ff9500", "#ffcc00", "#34c759", "#007aff"];
 
@@ -28,6 +29,7 @@ const SketchModal = ({ open, onClose, onConfirm }: SketchModalProps) => {
   const [tool, setTool] = useState<Tool>("pen");
   const [color, setColor] = useState(COLORS[0]);
   const [hasStrokes, setHasStrokes] = useState(false);
+  const [undoCount, setUndoCount] = useState(0);
 
   const SIZE = 1024;
 
@@ -47,8 +49,19 @@ const SketchModal = ({ open, onClose, onConfirm }: SketchModalProps) => {
     if (!ctx) return;
     fillWhite(ctx);
     undoStackRef.current = [];
+    setUndoCount(0);
     setHasStrokes(false);
     setTool("pen");
+  }, [open]);
+
+  // Keep the page behind the full-screen drawing surface still on touch devices.
+  useEffect(() => {
+    if (!open) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = previousOverflow;
+    };
   }, [open]);
 
   // Close on Escape
@@ -62,7 +75,8 @@ const SketchModal = ({ open, onClose, onConfirm }: SketchModalProps) => {
   }, [open, onClose]);
 
   const pointFromEvent = (e: React.PointerEvent<HTMLCanvasElement>) => {
-    const canvas = canvasRef.current!;
+    const canvas = canvasRef.current;
+    if (!canvas) return null;
     const rect = canvas.getBoundingClientRect();
     return {
       x: ((e.clientX - rect.left) / rect.width) * SIZE,
@@ -90,8 +104,10 @@ const SketchModal = ({ open, onClose, onConfirm }: SketchModalProps) => {
     // snapshot for undo (cap the stack to keep memory sane)
     undoStackRef.current.push(canvas.toDataURL("image/png"));
     if (undoStackRef.current.length > 25) undoStackRef.current.shift();
+    setUndoCount(undoStackRef.current.length);
     drawingRef.current = true;
     const p = pointFromEvent(e);
+    if (!p) return;
     lastRef.current = p;
     strokeStyleFor(ctx);
     // dot for a single tap
@@ -108,6 +124,7 @@ const SketchModal = ({ open, onClose, onConfirm }: SketchModalProps) => {
     const last = lastRef.current;
     if (!ctx || !last) return;
     const p = pointFromEvent(e);
+    if (!p) return;
     strokeStyleFor(ctx);
     ctx.beginPath();
     ctx.moveTo(last.x, last.y);
@@ -126,6 +143,7 @@ const SketchModal = ({ open, onClose, onConfirm }: SketchModalProps) => {
     const ctx = canvas?.getContext("2d");
     const prev = undoStackRef.current.pop();
     if (!canvas || !ctx || !prev) return;
+    setUndoCount(undoStackRef.current.length);
     const img = new Image();
     img.onload = () => {
       fillWhite(ctx);
@@ -151,7 +169,7 @@ const SketchModal = ({ open, onClose, onConfirm }: SketchModalProps) => {
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          className="fixed inset-0 z-[120] flex items-center justify-center bg-background/80 backdrop-blur-md p-4"
+          className="fixed inset-0 z-[120] flex items-center justify-center bg-background/80 backdrop-blur-md p-2.5 sm:p-5"
           onClick={onClose}
         >
           <motion.div
@@ -160,65 +178,82 @@ const SketchModal = ({ open, onClose, onConfirm }: SketchModalProps) => {
             exit={{ opacity: 0, scale: 0.96, y: 8 }}
             transition={{ type: "spring", stiffness: 260, damping: 24 }}
             onClick={(e) => e.stopPropagation()}
-            className="relative w-full max-w-[560px] rounded-[2rem] bg-card border border-accent/20 shadow-2xl p-4 sm:p-5"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="sketch-title"
+            aria-describedby="sketch-help"
+            className="relative flex max-h-[calc(100dvh-1.25rem)] w-full max-w-[560px] flex-col overflow-hidden rounded-lg border border-accent/20 bg-card p-3 shadow-2xl sm:max-h-[calc(100dvh-2.5rem)] sm:p-5"
           >
             {/* Top bar */}
             <div className="flex items-center justify-between gap-2">
-              <button
+              <Button
                 type="button"
+                variant="outline"
+                size="icon"
                 onClick={onClose}
                 aria-label="Close sketch pad"
-                className="w-11 h-11 rounded-full bg-background/60 border border-border/50 flex items-center justify-center text-foreground hover:bg-accent/10 transition-colors"
+                className="h-10 w-10 shrink-0 bg-background/60 sm:h-11 sm:w-11"
               >
                 <X className="w-5 h-5" />
-              </button>
+              </Button>
 
-              <div className="flex items-center gap-1 p-1 rounded-full bg-background/60 border border-border/50">
+              <div className="flex items-center gap-1 rounded-full border border-border/50 bg-background/60 p-1" aria-label="Drawing tool">
                 {(["pen", "eraser"] as Tool[]).map((t) => (
-                  <button
+                  <Button
                     key={t}
                     type="button"
+                    variant="ghost"
+                    size="icon"
                     onClick={() => setTool(t)}
                     aria-label={t === "pen" ? "Draw" : "Erase"}
                     title={t === "pen" ? "Draw" : "Erase"}
-                    className={`w-10 h-10 rounded-full flex items-center justify-center transition-all ${
+                    aria-pressed={tool === t}
+                    className={`h-8 w-8 sm:h-9 sm:w-9 ${
                       tool === t ? "bg-accent text-accent-foreground shadow-glow-ember" : "text-foreground/80 hover:bg-accent/10"
                     }`}
                   >
                     {t === "pen" ? <Pencil className="w-4 h-4" /> : <Eraser className="w-4 h-4" />}
-                  </button>
+                  </Button>
                 ))}
               </div>
 
-              <button
+              <Button
                 type="button"
+                variant="outline"
+                size="icon"
                 onClick={undo}
-                disabled={undoStackRef.current.length === 0}
+                disabled={undoCount === 0}
                 aria-label="Undo"
                 title="Undo"
-                className="w-11 h-11 rounded-full bg-background/60 border border-border/50 flex items-center justify-center text-foreground hover:bg-accent/10 transition-colors disabled:opacity-40"
+                className="h-10 w-10 shrink-0 bg-background/60 sm:h-11 sm:w-11"
               >
                 <Undo2 className="w-5 h-5" />
-              </button>
+              </Button>
+            </div>
+
+            <div className="mt-2 text-center sm:mt-3">
+              <h2 id="sketch-title" className="font-display text-sm font-semibold text-foreground sm:text-base">Sketch your wish</h2>
+              <p id="sketch-help" className="mt-0.5 text-xs text-muted-foreground">Draw what you want the AI to create.</p>
             </div>
 
             {/* Canvas */}
-            <div className="mt-4 rounded-2xl overflow-hidden border border-border/50 bg-white">
+            <div className="mx-auto mt-3 aspect-square w-full max-w-[min(100%,calc(100dvh-12rem))] min-h-0 overflow-hidden rounded-md border border-border/50 bg-white sm:mt-4 sm:max-w-[min(100%,calc(100dvh-15rem))]">
               <canvas
                 ref={canvasRef}
                 onPointerDown={handleDown}
                 onPointerMove={handleMove}
                 onPointerUp={handleUp}
+                onPointerCancel={handleUp}
                 onPointerLeave={handleUp}
-                className="block w-full aspect-square touch-none cursor-crosshair"
+                className="block aspect-square h-full w-full touch-none cursor-crosshair"
               />
             </div>
 
             {/* Colors + confirm */}
-            <div className="mt-4 flex items-center gap-2">
-              <div className="flex items-center gap-2 flex-wrap flex-1">
+            <div className="mt-3 flex items-center gap-2 sm:mt-4">
+              <div className="flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto py-1 no-scrollbar sm:gap-2">
                 <label
-                  className="w-8 h-8 rounded-full border-2 border-white/70 shadow-md cursor-pointer relative overflow-hidden"
+                  className="relative h-7 w-7 shrink-0 cursor-pointer overflow-hidden rounded-full border-2 border-foreground/70 shadow-md sm:h-8 sm:w-8"
                   style={{ background: "conic-gradient(#ff3b30,#ffcc00,#34c759,#007aff,#af52de,#ff3b30)" }}
                   title="Custom color"
                 >
@@ -234,15 +269,18 @@ const SketchModal = ({ open, onClose, onConfirm }: SketchModalProps) => {
                   />
                 </label>
                 {COLORS.map((c) => (
-                  <button
+                  <Button
                     key={c}
                     type="button"
+                    variant="ghost"
+                    size="icon"
                     onClick={() => {
                       setColor(c);
                       setTool("pen");
                     }}
                     aria-label={`Color ${c}`}
-                    className={`w-8 h-8 rounded-full transition-transform hover:scale-110 ${
+                    aria-pressed={color === c && tool === "pen"}
+                    className={`h-7 w-7 shrink-0 rounded-full border border-border/60 p-0 transition-transform hover:scale-110 sm:h-8 sm:w-8 ${
                       color === c && tool === "pen" ? "ring-2 ring-primary ring-offset-2 ring-offset-card scale-110" : ""
                     }`}
                     style={{ backgroundColor: c }}
@@ -250,16 +288,18 @@ const SketchModal = ({ open, onClose, onConfirm }: SketchModalProps) => {
                 ))}
               </div>
 
-              <button
+              <Button
                 type="button"
+                variant="ember"
+                size="icon"
                 onClick={confirm}
                 disabled={!hasStrokes}
                 aria-label="Use this sketch"
                 title="Use this sketch"
-                className="w-14 h-14 rounded-full bg-gradient-to-r from-accent to-accent/80 text-accent-foreground shadow-glow-ember flex items-center justify-center hover:scale-105 active:scale-95 transition-transform disabled:opacity-40 disabled:hover:scale-100 shrink-0"
+                className="h-12 w-12 shrink-0 sm:h-14 sm:w-14"
               >
                 <Check className="w-6 h-6" />
-              </button>
+              </Button>
             </div>
           </motion.div>
         </motion.div>
