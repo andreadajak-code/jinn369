@@ -349,12 +349,31 @@ const AdminGenerations = () => {
                   </div>
                   {zoom.reference_image_urls && zoom.reference_image_urls.length > 0 && (
                     <div>
-                      <div className="text-[10px] uppercase tracking-wider text-muted-foreground mb-1.5">Reference images</div>
+                      <div className="flex items-center justify-between mb-1.5">
+                        <div className="text-[10px] uppercase tracking-wider text-muted-foreground">Reference images</div>
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          className="h-6 px-2 text-[10px]"
+                          onClick={() => downloadRefs(zoom)}
+                        >
+                          <Download className="w-3 h-3 mr-1" /> All
+                        </Button>
+                      </div>
                       <div className="grid grid-cols-3 gap-1.5">
                         {zoom.reference_image_urls.map((url, i) => (
-                          <a key={i} href={url} target="_blank" rel="noreferrer" className="block aspect-square rounded-md overflow-hidden bg-muted/30 border border-border/30 hover:border-accent transition-colors">
-                            <img src={url} alt={`Reference ${i + 1}`} className="w-full h-full object-cover" loading="lazy" />
-                          </a>
+                          <div key={i} className="relative group aspect-square rounded-md overflow-hidden bg-muted/30 border border-border/30 hover:border-accent transition-colors">
+                            <a href={url} target="_blank" rel="noreferrer" className="block w-full h-full">
+                              <img src={url} alt={`Reference ${i + 1}`} className="w-full h-full object-cover" loading="lazy" />
+                            </a>
+                            <button
+                              onClick={(e) => { e.preventDefault(); downloadUrl(url, `jinn-${zoom.id}-ref-${i + 1}`); }}
+                              title="Download reference"
+                              className="absolute bottom-1 right-1 w-6 h-6 rounded-full bg-background/80 backdrop-blur flex items-center justify-center opacity-0 group-hover:opacity-100 focus:opacity-100 transition-opacity"
+                            >
+                              <Download className="w-3 h-3" />
+                            </button>
+                          </div>
                         ))}
                       </div>
                     </div>
