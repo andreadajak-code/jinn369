@@ -430,7 +430,7 @@ Deno.serve(async (req) => {
       if (used >= guestFreeLimit) {
         return jsonResponse({
           error: "guest_limit_reached",
-          message: `You've used your ${guestFreeLimit} free generation${guestFreeLimit === 1 ? "" : "s"}. Sign up to get 100 more credits free!`,
+          message: `You've used your ${guestFreeLimit} free generation${guestFreeLimit === 1 ? "" : "s"}. Create a free account to get ${Number(config.signup_bonus_credits ?? 150)} credits free!`,
           requiresAuth: true,
         }, 402);
       }

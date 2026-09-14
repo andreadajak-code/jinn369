@@ -94,7 +94,7 @@ Deno.serve(async (req) => {
     const { data: cfgRows } = await adminClient
       .from("app_config")
       .select("key,value")
-      .in("key", ["model_costs", "guest_free_bg_removals"]);
+      .in("key", ["model_costs", "guest_free_bg_removals", "signup_bonus_credits"]);
     const config: Record<string, any> = {};
     (cfgRows ?? []).forEach((r: any) => { config[r.key] = r.value; });
     const modelCosts: Record<string, number> = config.model_costs ?? {};
@@ -131,7 +131,7 @@ Deno.serve(async (req) => {
       if (used >= guestFreeLimit) {
         return jsonResponse({
           error: "guest_limit_reached",
-          message: `You've used your ${guestFreeLimit} free background removal${guestFreeLimit === 1 ? "" : "s"}. Sign up to get 100 more credits free!`,
+          message: `You've used your ${guestFreeLimit} free background removal${guestFreeLimit === 1 ? "" : "s"}. Create a free account to get ${Number(config.signup_bonus_credits ?? 150)} credits free!`,
           requiresAuth: true,
         }, 402);
       }
