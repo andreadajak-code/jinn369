@@ -317,9 +317,28 @@ const ProductModel = ({
                                     uniform float uModelMinY;
                                     varying vec3 vWorldPos;
                                     
-                                    vec3 hsl2rgb_holo(float h, float s, float l) {
-                                        vec3 rgb = clamp(abs(mod(h * 6.0 + vec3(0.0, 4.0, 2.0), 6.0) - 3.0) - 1.0, 0.0, 1.0);
-                                        return l + s * (rgb - 0.5) * (1.0 - abs(2.0 * l - 1.0));
+                                    float hash_fire(vec2 p) {
+                                        return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
+                                    }
+                                    float noise_fire(vec2 p) {
+                                        vec2 i = floor(p);
+                                        vec2 f = fract(p);
+                                        f = f * f * (3.0 - 2.0 * f);
+                                        float a = hash_fire(i);
+                                        float b = hash_fire(i + vec2(1.0, 0.0));
+                                        float c = hash_fire(i + vec2(0.0, 1.0));
+                                        float d = hash_fire(i + vec2(1.0, 1.0));
+                                        return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+                                    }
+                                    float fbm_fire(vec2 p) {
+                                        float v = 0.0;
+                                        float amp = 0.5;
+                                        for (int i = 0; i < 4; i++) {
+                                            v += amp * noise_fire(p);
+                                            p *= 2.02;
+                                            amp *= 0.5;
+                                        }
+                                        return v;
                                     }`
                                 );
 
@@ -331,19 +350,35 @@ const ProductModel = ({
                                     ${swipeDirection === 'down' ? 'normalizedY = 1.0 - normalizedY;' : ''}
                                     float edgeWidth = 0.12;
                                     float cutoff = uRevealProgress;
-                                    float blend = smoothstep(cutoff - edgeWidth, cutoff + edgeWidth * 0.2, normalizedY);
+                                    // flame-shaped boundary: fbm licks distort the sweep line
+                                    vec2 flameUv = vec2(vWorldPos.x * 6.0 + vWorldPos.z * 6.0, normalizedY * 5.0 - uTime * 1.6);
+                                    float flame = fbm_fire(flameUv);
+                                    float flameLick = (flame - 0.5) * edgeWidth * 1.1;
+                                    float wavyY = normalizedY + flameLick;
+                                    float blend = smoothstep(cutoff - edgeWidth, cutoff + edgeWidth * 0.2, wavyY);
                                     vec3 transitionColor = mix(uNewColor, uOldColor, blend);
                                     diffuseColor.rgb = transitionColor;
-                                    float edgeDist = abs(normalizedY - cutoff);
-                                    if (edgeDist < edgeWidth && uRevealProgress > 0.01 && uRevealProgress < 0.99) {
-                                        float edgeIntensity = 1.0 - (edgeDist / edgeWidth);
-                                        edgeIntensity = pow(edgeIntensity, 1.5);
-                                        float hue = fract(normalizedY * 2.0 + uTime * 0.5);
-                                        vec3 rainbow = hsl2rgb_holo(hue, 1.0, 0.6);
-                                        float scanline = sin(normalizedY * 80.0 + uTime * 10.0) * 0.5 + 0.5;
-                                        scanline = pow(scanline, 4.0);
-                                        diffuseColor.rgb += rainbow * edgeIntensity * 0.5;
-                                        diffuseColor.rgb += vec3(1.0) * scanline * edgeIntensity * 0.2;
+                                    float edgeDist = abs(wavyY - cutoff);
+                                    if (edgeDist < edgeWidth * 1.6 && uRevealProgress > 0.01 && uRevealProgress < 0.99) {
+                                        float edgeIntensity = 1.0 - (edgeDist / (edgeWidth * 1.6));
+                                        edgeIntensity = pow(edgeIntensity, 1.6);
+                                        // smokeless fire palette: ember red -> ember orange -> gold -> white core
+                                        float heat = clamp(edgeIntensity * (0.65 + flame * 0.7), 0.0, 1.0);
+                                        vec3 ember = vec3(0.45, 0.03, 0.0);
+                                        vec3 blaze = vec3(0.95, 0.28, 0.03);
+                                        vec3 gold  = vec3(1.0, 0.72, 0.18);
+                                        vec3 core  = vec3(1.0, 0.96, 0.82);
+                                        vec3 fireCol = mix(ember, blaze, smoothstep(0.0, 0.45, heat));
+                                        fireCol = mix(fireCol, gold, smoothstep(0.45, 0.78, heat));
+                                        fireCol = mix(fireCol, core, smoothstep(0.86, 1.0, heat));
+                                        // flicker + rising ember sparks
+                                        float flicker = 0.75 + 0.25 * fbm_fire(flameUv * 2.3 + vec2(uTime * 3.0, -uTime * 4.0));
+                                        float sparks = pow(fbm_fire(flameUv * 5.5 + vec2(0.0, -uTime * 6.0)), 6.0);
+                                        diffuseColor.rgb += fireCol * edgeIntensity * flicker * 1.35;
+                                        diffuseColor.rgb += core * sparks * edgeIntensity * 1.2;
+                                        // scorched darkening just ahead of the flame front
+                                        float char = smoothstep(edgeWidth * 1.6, edgeWidth * 0.55, edgeDist) * step(cutoff, wavyY);
+                                        diffuseColor.rgb *= mix(1.0, 0.45, char * 0.55);
                                     }`
                                 );
 
