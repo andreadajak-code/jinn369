@@ -373,6 +373,7 @@ export type Database = {
           created_at: string
           generation_id: string
           id: string
+          ref_crop: Json | null
           slot: number
           updated_at: string
         }
@@ -380,6 +381,7 @@ export type Database = {
           created_at?: string
           generation_id: string
           id?: string
+          ref_crop?: Json | null
           slot: number
           updated_at?: string
         }
@@ -387,6 +389,7 @@ export type Database = {
           created_at?: string
           generation_id?: string
           id?: string
+          ref_crop?: Json | null
           slot?: number
           updated_at?: string
         }
@@ -750,6 +753,7 @@ export type Database = {
           model: string
           original_image_url: string
           prompt: string
+          ref_crop: Json
           reference_count: number
           reference_image_urls: string[]
           slot: number
