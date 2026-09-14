@@ -18,6 +18,7 @@ const WINDOWS: { key: WindowKey; label: string; hours: number | null }[] = [
 
 // Friendly display name for a service key
 const SERVICE_LABELS: Record<string, string> = {
+  "gpt-image-2.5-flare": "Image · GPT Image 2.5 (Flare)",
   "gpt-image-1": "Image · GPT Image 1",
   "gpt-image-2": "Image · GPT Image 2",
   "nano-banana": "Image · Nano Banana",

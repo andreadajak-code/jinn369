@@ -7,6 +7,7 @@ const corsHeaders = {
 };
 
 const DEFAULTS_S: Record<string, number> = {
+  "gpt-image-2.5-flare": 15,
   "gpt-image-1": 35,
   "gpt-image-2": 12,
   "nano-banana": 8,
@@ -40,7 +41,7 @@ Deno.serve(async (req) => {
         .select("value")
         .eq("key", "default_model")
         .maybeSingle();
-      model = (cfg?.value as string | null) ?? "gpt-image-1";
+      model = (cfg?.value as string | null) ?? "gpt-image-2.5-flare";
     }
 
     // Bucket reference count: 0,1,2,3,4+

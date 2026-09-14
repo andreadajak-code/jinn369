@@ -40,7 +40,7 @@ const AdminSettings = () => {
         <div>
           <Label>Default model</Label>
           <select
-            value={typeof cfg.default_model === "string" ? cfg.default_model : "gpt-image-1"}
+            value={typeof cfg.default_model === "string" ? cfg.default_model : "gpt-image-2.5-flare"}
             onChange={e => updateValue("default_model", e.target.value)}
             className="w-full mt-1 h-10 rounded-md border border-input bg-background px-3 text-sm"
           >
