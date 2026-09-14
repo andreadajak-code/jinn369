@@ -83,6 +83,28 @@ const AdminGenerations = () => {
     }
   };
 
+  const downloadUrl = async (url: string, name: string) => {
+    try {
+      const res = await fetch(url);
+      const blob = await res.blob();
+      const ext = (url.split("?")[0].split(".").pop() || "png").slice(0, 4);
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `${name}.${ext}`;
+      a.click();
+      URL.revokeObjectURL(a.href);
+    } catch {
+      toast.error("Download failed");
+    }
+  };
+
+  const downloadRefs = async (g: Gen) => {
+    const urls = g.reference_image_urls ?? [];
+    for (let i = 0; i < urls.length; i++) {
+      await downloadUrl(urls[i], `jinn-${g.id}-ref-${i + 1}`);
+    }
+  };
+
   const filtered = items.filter(g => {
     if (hideFailed && !g.success) return false;
     if (!q) return true;
