@@ -727,7 +727,10 @@ const ProductModel = ({
     const hasPendingBackUpdate = useRef(false);
 
     // A freshly conjured design arrives right after the mystical loader state
-    const isFreshGeneration = (): boolean => prevDesignSourceKeyRef.current === "__mystical__";
+    const isFreshGeneration = (): boolean =>
+        prevDesignSourceKeyRef.current === "__mystical__" &&
+        designSourceKey !== "__mystical__" &&
+        !!designSourceKey;
 
     const startMagicReveal = (which: 'front' | 'back') => {
         magicRevealProgress.current = 0;
