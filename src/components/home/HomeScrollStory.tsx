@@ -464,16 +464,21 @@ const HomeScrollStory = () => {
             )}
 
             {caption === 'converge' && (
-              <motion.h2
+              <motion.div
                 key="converge"
-                initial={{ opacity: 0, scale: 0.94 }}
-                animate={{ opacity: 1, scale: 1 }}
+                initial={{ opacity: 0, y: 16 }}
+                animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0 }}
                 transition={{ duration: 0.5 }}
-                className="text-2xl sm:text-4xl md:text-5xl font-display text-center tracking-tight"
+                className="text-center"
               >
-                Your wish, on anything.
-              </motion.h2>
+                <h2 className="text-2xl sm:text-4xl md:text-5xl font-display tracking-tight">
+                  Your wish, our command.
+                </h2>
+                <p className="mt-2 text-sm sm:text-lg text-muted-foreground">
+                  Select a product and manifest your creativity.
+                </p>
+              </motion.div>
             )}
 
             {caption === 'final' && (
