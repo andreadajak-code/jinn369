@@ -14,6 +14,7 @@ import Auth from "./pages/Auth";
 import Pricing from "./pages/Pricing";
 import Account from "./pages/Account";
 import Admin from "./pages/Admin";
+import OAuthConsent from "./pages/OAuthConsent";
 import MysticalBackground from "@/components/3d/MysticalBackground";
 
 const queryClient = new QueryClient();
