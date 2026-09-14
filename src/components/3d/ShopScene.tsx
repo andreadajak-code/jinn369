@@ -442,13 +442,16 @@ const ProductModel = ({
                             newMat.userData.uniforms = {
                                 uRevealProgress: { value: 1.0 },
                                 uTime: { value: 0 },
-                                uGlitchIntensity: { value: 0 }
+                                uGlitchIntensity: { value: 0 },
+                                uMagicProgress: { value: 1.0 }
                             };
 
                             newMat.onBeforeCompile = (shader) => {
                                 shader.uniforms.uRevealProgress = newMat.userData.uniforms.uRevealProgress;
                                 shader.uniforms.uTime = newMat.userData.uniforms.uTime;
                                 shader.uniforms.uGlitchIntensity = newMat.userData.uniforms.uGlitchIntensity;
+                                shader.uniforms.uMagicProgress = newMat.userData.uniforms.uMagicProgress;
+
 
                                 shader.vertexShader = shader.vertexShader.replace(
                                     '#include <common>',
