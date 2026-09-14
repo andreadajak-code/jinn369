@@ -1085,7 +1085,7 @@ const ProductModel = ({
                 if (mat.userData?.uniforms) mat.userData.uniforms.uTime.value = colorTransitionTimeRef.current;
             });
             if (isColorTransitioning.current && colorTransitionProgress.current < 1) {
-                colorTransitionProgress.current += clampedDelta * 1.2;
+                colorTransitionProgress.current += clampedDelta * 0.96;
                 const easedProgress = Math.min(colorTransitionProgress.current, 1);
                 holoShaderMaterialsRef.current.forEach(mat => {
                     if (mat.userData?.uniforms) mat.userData.uniforms.uRevealProgress.value = easedProgress;
