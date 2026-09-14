@@ -1,9 +1,11 @@
 import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import { Loader2, Search, X, Check, Sparkles, Image as ImageIcon } from "lucide-react";
+import { Loader2, Search, X, Check, Sparkles, Image as ImageIcon, Crop } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Slider } from "@/components/ui/slider";
+import { DEFAULT_REF_CROP, parseRefCrop, refCropStyle, type RefCrop } from "@/lib/refCrop";
 
 interface Gen {
   id: string;
@@ -14,6 +16,7 @@ interface Gen {
   prompt: string | null;
   image_url: string | null;
   original_image_url: string | null;
+  reference_image_urls: string[] | null;
   reference_count: number;
   success: boolean;
 }
@@ -22,6 +25,7 @@ interface ShowcaseRow {
   id: string;
   slot: number;
   generation_id: string;
+  ref_crop: unknown;
 }
 
 const SLOT_LABELS = [
@@ -38,12 +42,14 @@ const AdminFrontend = () => {
   const [q, setQ] = useState("");
   const [pendingSlot, setPendingSlot] = useState<number | null>(null);
   const [savingSlot, setSavingSlot] = useState<number | null>(null);
+  const [cropSlot, setCropSlot] = useState<number | null>(null);
+  const [crop, setCrop] = useState<RefCrop>(DEFAULT_REF_CROP);
 
   const load = async () => {
     setLoading(true);
     const [genRes, showRes] = await Promise.all([
       supabase.rpc("admin_list_generations", { _limit: 500, _offset: 0 }),
-      supabase.from("hero_showcase").select("id, slot, generation_id").order("slot"),
+      supabase.from("hero_showcase").select("id, slot, generation_id, ref_crop").order("slot"),
     ]);
     if (genRes.error) toast.error(genRes.error.message);
     if (showRes.error) toast.error(showRes.error.message);
@@ -76,6 +82,29 @@ const AdminFrontend = () => {
     if (error) { toast.error(error.message); return; }
     toast.success(`Assigned to ${SLOT_LABELS[slot]}`);
     setPendingSlot(null);
+    load();
+  };
+
+  const refUrlFor = (gen: Gen | undefined) =>
+    (gen?.reference_image_urls && gen.reference_image_urls[0]) || gen?.original_image_url || null;
+
+  const openCrop = (slot: number) => {
+    if (cropSlot === slot) { setCropSlot(null); return; }
+    const row = showcase.find(r => r.slot === slot);
+    setCrop(parseRefCrop(row?.ref_crop));
+    setCropSlot(slot);
+  };
+
+  const saveCrop = async (slot: number) => {
+    setSavingSlot(slot);
+    const { error } = await supabase
+      .from("hero_showcase")
+      .update({ ref_crop: crop as any, updated_at: new Date().toISOString() })
+      .eq("slot", slot);
+    setSavingSlot(null);
+    if (error) { toast.error(error.message); return; }
+    toast.success("Crop saved");
+    setCropSlot(null);
     load();
   };
 
@@ -151,6 +180,17 @@ const AdminFrontend = () => {
                 >
                   {isPending ? "Picking…" : gen ? "Change" : "Pick"}
                 </Button>
+                {refUrlFor(gen) && (
+                  <Button
+                    size="sm"
+                    variant={cropSlot === slot ? "jinn" : "outline"}
+                    className="h-7 w-7 p-0"
+                    onClick={() => openCrop(slot)}
+                    title="Crop reference thumbnail"
+                  >
+                    <Crop className="w-3.5 h-3.5" />
+                  </Button>
+                )}
                 {gen && (
                   <Button
                     size="sm"
@@ -163,6 +203,41 @@ const AdminFrontend = () => {
                   </Button>
                 )}
               </div>
+
+              {cropSlot === slot && refUrlFor(gen) && (
+                <div className="mt-3 pt-3 border-t border-border/40 space-y-2">
+                  <div className="text-[10px] uppercase tracking-wider text-muted-foreground">
+                    Reference thumbnail
+                  </div>
+                  <div className="w-24 h-24 mx-auto rounded-xl overflow-hidden border border-border/40 bg-muted/30">
+                    <img
+                      src={refUrlFor(gen)!}
+                      alt=""
+                      className="w-full h-full object-cover"
+                      style={refCropStyle(crop)}
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <label className="text-[10px] text-muted-foreground">Zoom {crop.scale.toFixed(2)}×</label>
+                    <Slider value={[crop.scale]} min={1} max={3} step={0.05}
+                      onValueChange={(v) => setCrop({ ...crop, scale: v[0] })} />
+                    <label className="text-[10px] text-muted-foreground">Horizontal {Math.round(crop.x)}%</label>
+                    <Slider value={[crop.x]} min={0} max={100} step={1}
+                      onValueChange={(v) => setCrop({ ...crop, x: v[0] })} />
+                    <label className="text-[10px] text-muted-foreground">Vertical {Math.round(crop.y)}%</label>
+                    <Slider value={[crop.y]} min={0} max={100} step={1}
+                      onValueChange={(v) => setCrop({ ...crop, y: v[0] })} />
+                  </div>
+                  <div className="flex gap-1">
+                    <Button size="sm" variant="jinn" className="flex-1 h-7 text-xs" onClick={() => saveCrop(slot)}>
+                      Save crop
+                    </Button>
+                    <Button size="sm" variant="outline" className="h-7 text-xs" onClick={() => setCrop(DEFAULT_REF_CROP)}>
+                      Reset
+                    </Button>
+                  </div>
+                </div>
+              )}
             </div>
           );
         })}
