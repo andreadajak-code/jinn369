@@ -317,10 +317,29 @@ const ProductModel = ({
                                     uniform float uModelMinY;
                                     varying vec3 vWorldPos;
                                     
-                                    vec3 hsl2rgb_holo(float h, float s, float l) {
-                                        vec3 rgb = clamp(abs(mod(h * 6.0 + vec3(0.0, 4.0, 2.0), 6.0) - 3.0) - 1.0, 0.0, 1.0);
-                                        return l + s * (rgb - 0.5) * (1.0 - abs(2.0 * l - 1.0));
-                                    }`
+                                    float hash_fire(vec2 p) {
+                                        return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
+                                    }
+                                    float noise_fire(vec2 p) {
+                                        vec2 i = floor(p);
+                                        vec2 f = fract(p);
+                                        f = f * f * (3.0 - 2.0 * f);
+                                        float a = hash_fire(i);
+                                        float b = hash_fire(i + vec2(1.0, 0.0));
+                                        float c = hash_fire(i + vec2(0.0, 1.0));
+                                        float d = hash_fire(i + vec2(1.0, 1.0));
+                                        return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+                                    }
+                                    float fbm_fire(vec2 p) {
+                                        float v = 0.0;
+                                        float amp = 0.5;
+                                        for (int i = 0; i < 4; i++) {
+                                            v += amp * noise_fire(p);
+                                            p *= 2.02;
+                                            amp *= 0.5;
+                                        }
+                                        return v;
+                                    }
                                 );
 
                                 shader.fragmentShader = shader.fragmentShader.replace(
