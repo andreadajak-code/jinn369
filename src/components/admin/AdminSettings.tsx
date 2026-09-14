@@ -40,10 +40,11 @@ const AdminSettings = () => {
         <div>
           <Label>Default model</Label>
           <select
-            value={typeof cfg.default_model === "string" ? cfg.default_model : "gpt-image-1"}
+            value={typeof cfg.default_model === "string" ? cfg.default_model : "gpt-image-2.5-flare"}
             onChange={e => updateValue("default_model", e.target.value)}
             className="w-full mt-1 h-10 rounded-md border border-input bg-background px-3 text-sm"
           >
+            <option value="gpt-image-2.5-flare">gpt-image-2.5-flare (default, best all-round)</option>
             <option value="gpt-image-1">gpt-image-1 (high quality, expensive)</option>
             <option value="gpt-image-2">gpt-image-2 (fast, cheap)</option>
             <option value="nano-banana">Nano Banana (Gemini 2.5)</option>

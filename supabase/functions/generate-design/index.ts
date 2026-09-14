@@ -177,11 +177,20 @@ function isNanoBanana(model: string): boolean {
   return model in NANO_BANANA_MAP;
 }
 
+// GPT Image 2.5 (Flare) — OpenAI's fastest high-quality image model.
+// Docs: /v1/images/generations + /v1/images/edits, quality low|medium|high|xhigh|max|auto,
+// native transparent background with output_format png.
+const GPT_IMAGE_2_5_MODELS = new Set(["gpt-image-2.5-flare", "gpt-image-2.5-sunburst"]);
+
+function isGptImage25(model: string): boolean {
+  return GPT_IMAGE_2_5_MODELS.has(model);
+}
+
 function supportsTransparentBackground(model: string): boolean {
-  // Only gpt-image-1 supports native transparent backgrounds for now.
+  // gpt-image-1 and the gpt-image-2.5 family support native transparent backgrounds.
   // Everything else (gpt-image-2, nano-banana*) is generated on white,
   // then cleaned up by the FAL background remover.
-  return model === "gpt-image-1";
+  return model === "gpt-image-1" || isGptImage25(model);
 }
 
 function bytesToBase64(bytes: Uint8Array): string {
@@ -386,12 +395,13 @@ Deno.serve(async (req) => {
     (cfg ?? []).forEach((r: any) => { config[r.key] = r.value; });
     const guestFreeLimit: number = Number(config.guest_free_generations ?? 1);
     const modelCosts: Record<string, number> = config.model_costs ?? {
+      "gpt-image-2.5-flare": 15,
       "gpt-image-1": 50,
       "gpt-image-2": 10,
       "nano-banana": 10,
       "nano-banana-pro": 80,
     };
-    const defaultModel: string = config.default_model ?? "gpt-image-2";
+    const defaultModel: string = config.default_model ?? "gpt-image-2.5-flare";
     const model = (typeof requestedModel === "string" && modelCosts[requestedModel]) ? requestedModel : defaultModel;
     const cost = modelCosts[model] ?? 50;
 
@@ -523,6 +533,12 @@ Deno.serve(async (req) => {
 
       let openaiRes: Response | null = null;
       try {
+        // gpt-image-2.5 adds xhigh/max quality tiers and defaults to `auto`; we pin
+        // `high` for consistent print-grade detail without max's latency/cost.
+        const extraParams: Record<string, string> = isGptImage25(model)
+          ? { quality: "high", output_format: "png" }
+          : {};
+
         if (refDataUrls.length > 0) {
           const form = new FormData();
           form.append("model", model);
@@ -530,6 +546,7 @@ Deno.serve(async (req) => {
           form.append("size", "1024x1024");
           if (transparentSupported) form.append("background", "transparent");
           form.append("n", "1");
+          Object.entries(extraParams).forEach(([k, v]) => form.append(k, v));
           refDataUrls.forEach((url, i) => {
             const { blob, filename } = dataUrlToBlob(url);
             const named = new File([blob], `reference-${i}.${filename.split(".").pop()}`, { type: blob.type });
@@ -551,6 +568,7 @@ Deno.serve(async (req) => {
               size: "1024x1024",
               n: 1,
               ...(transparentSupported ? { background: "transparent" } : {}),
+              ...extraParams,
             }),
             signal: AbortSignal.timeout(110_000),
           });
