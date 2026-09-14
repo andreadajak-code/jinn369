@@ -350,19 +350,35 @@ const ProductModel = ({
                                     ${swipeDirection === 'down' ? 'normalizedY = 1.0 - normalizedY;' : ''}
                                     float edgeWidth = 0.12;
                                     float cutoff = uRevealProgress;
-                                    float blend = smoothstep(cutoff - edgeWidth, cutoff + edgeWidth * 0.2, normalizedY);
+                                    // flame-shaped boundary: fbm licks distort the sweep line
+                                    vec2 flameUv = vec2(vWorldPos.x * 6.0 + vWorldPos.z * 6.0, normalizedY * 5.0 - uTime * 1.6);
+                                    float flame = fbm_fire(flameUv);
+                                    float flameLick = (flame - 0.5) * edgeWidth * 1.1;
+                                    float wavyY = normalizedY + flameLick;
+                                    float blend = smoothstep(cutoff - edgeWidth, cutoff + edgeWidth * 0.2, wavyY);
                                     vec3 transitionColor = mix(uNewColor, uOldColor, blend);
                                     diffuseColor.rgb = transitionColor;
-                                    float edgeDist = abs(normalizedY - cutoff);
-                                    if (edgeDist < edgeWidth && uRevealProgress > 0.01 && uRevealProgress < 0.99) {
-                                        float edgeIntensity = 1.0 - (edgeDist / edgeWidth);
-                                        edgeIntensity = pow(edgeIntensity, 1.5);
-                                        float hue = fract(normalizedY * 2.0 + uTime * 0.5);
-                                        vec3 rainbow = hsl2rgb_holo(hue, 1.0, 0.6);
-                                        float scanline = sin(normalizedY * 80.0 + uTime * 10.0) * 0.5 + 0.5;
-                                        scanline = pow(scanline, 4.0);
-                                        diffuseColor.rgb += rainbow * edgeIntensity * 0.5;
-                                        diffuseColor.rgb += vec3(1.0) * scanline * edgeIntensity * 0.2;
+                                    float edgeDist = abs(wavyY - cutoff);
+                                    if (edgeDist < edgeWidth * 1.6 && uRevealProgress > 0.01 && uRevealProgress < 0.99) {
+                                        float edgeIntensity = 1.0 - (edgeDist / (edgeWidth * 1.6));
+                                        edgeIntensity = pow(edgeIntensity, 1.6);
+                                        // smokeless fire palette: ember red -> ember orange -> gold -> white core
+                                        float heat = clamp(edgeIntensity * (0.65 + flame * 0.7), 0.0, 1.0);
+                                        vec3 ember = vec3(0.45, 0.03, 0.0);
+                                        vec3 blaze = vec3(0.95, 0.28, 0.03);
+                                        vec3 gold  = vec3(1.0, 0.72, 0.18);
+                                        vec3 core  = vec3(1.0, 0.96, 0.82);
+                                        vec3 fireCol = mix(ember, blaze, smoothstep(0.0, 0.45, heat));
+                                        fireCol = mix(fireCol, gold, smoothstep(0.45, 0.78, heat));
+                                        fireCol = mix(fireCol, core, smoothstep(0.86, 1.0, heat));
+                                        // flicker + rising ember sparks
+                                        float flicker = 0.75 + 0.25 * fbm_fire(flameUv * 2.3 + vec2(uTime * 3.0, -uTime * 4.0));
+                                        float sparks = pow(fbm_fire(flameUv * 5.5 + vec2(0.0, -uTime * 6.0)), 6.0);
+                                        diffuseColor.rgb += fireCol * edgeIntensity * flicker * 1.35;
+                                        diffuseColor.rgb += core * sparks * edgeIntensity * 1.2;
+                                        // scorched darkening just ahead of the flame front
+                                        float char = smoothstep(edgeWidth * 1.6, edgeWidth * 0.55, edgeDist) * step(cutoff, wavyY);
+                                        diffuseColor.rgb *= mix(1.0, 0.45, char * 0.55);
                                     }`
                                 );
 
