@@ -250,7 +250,7 @@ const HomeScrollStory = () => {
     convergeProgress: 0,
   });
   const [typedChars, setTypedChars] = useState(0);
-  const [caption, setCaption] = useState<'beat' | 'converge' | 'final'>('beat');
+  const [caption, setCaption] = useState<'beat' | 'converge' | 'final' | 'none'>('beat');
 
   const cameraZRef = useRef(10);
   const rotationRef = useRef(0) as React.MutableRefObject<number> & { xTilt?: number };
