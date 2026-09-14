@@ -46,7 +46,8 @@ const STYLES = [
 type StyleId = typeof STYLES[number]["id"];
 
 const MODELS = [
-  { id: "gpt-image-2", label: "GPT Image 2", cost: 10, hint: "Default · fast" },
+  { id: "gpt-image-2.5-flare", label: "GPT Image 2.5", cost: 15, hint: "Default · best all-round" },
+  { id: "gpt-image-2", label: "GPT Image 2", cost: 10, hint: "Fast · cheap" },
   { id: "nano-banana", label: "Nano Banana", cost: 10, hint: "Fastest · cheap" },
   { id: "gpt-image-1", label: "GPT Image 1", cost: 50, hint: "Native transparency" },
   { id: "nano-banana-pro", label: "Nano Banana Pro", cost: 80, hint: "Highest quality" },

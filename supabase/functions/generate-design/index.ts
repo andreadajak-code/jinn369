@@ -533,6 +533,12 @@ Deno.serve(async (req) => {
 
       let openaiRes: Response | null = null;
       try {
+        // gpt-image-2.5 adds xhigh/max quality tiers and defaults to `auto`; we pin
+        // `high` for consistent print-grade detail without max's latency/cost.
+        const extraParams: Record<string, string> = isGptImage25(model)
+          ? { quality: "high", output_format: "png" }
+          : {};
+
         if (refDataUrls.length > 0) {
           const form = new FormData();
           form.append("model", model);
@@ -540,6 +546,7 @@ Deno.serve(async (req) => {
           form.append("size", "1024x1024");
           if (transparentSupported) form.append("background", "transparent");
           form.append("n", "1");
+          Object.entries(extraParams).forEach(([k, v]) => form.append(k, v));
           refDataUrls.forEach((url, i) => {
             const { blob, filename } = dataUrlToBlob(url);
             const named = new File([blob], `reference-${i}.${filename.split(".").pop()}`, { type: blob.type });
@@ -561,6 +568,7 @@ Deno.serve(async (req) => {
               size: "1024x1024",
               n: 1,
               ...(transparentSupported ? { background: "transparent" } : {}),
+              ...extraParams,
             }),
             signal: AbortSignal.timeout(110_000),
           });
