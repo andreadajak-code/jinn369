@@ -4,6 +4,7 @@ import { useGLTF, Environment } from '@react-three/drei';
 import * as THREE from 'three';
 import { AnimatePresence, motion } from 'framer-motion';
 import { supabase } from '@/integrations/supabase/client';
+import { refCropStyle } from '@/lib/refCrop';
 import { Sparkles, Image as ImageIcon } from 'lucide-react';
 
 export const NO_COLOR_CYCLE = new Set(['cap']);
@@ -46,6 +47,7 @@ export interface ShowcaseItem {
   original_image_url: string | null;
   reference_image_urls: string[] | null;
   reference_count: number;
+  ref_crop?: unknown;
 }
 
 // Apply per-product UV transforms — front and back use different settings (mirrors ShopScene)
@@ -512,6 +514,7 @@ const DesignInfoCard = ({ item }: { item: ShowcaseItem | null }) => {
                 src={refUrl!}
                 alt="Reference"
                 className="w-full h-full object-cover"
+                style={refCropStyle(item.ref_crop)}
                 loading="lazy"
               />
             </div>
