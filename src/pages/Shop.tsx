@@ -1043,6 +1043,18 @@ const Shop = () => {
         </AnimatePresence>
 
       </main>
+      <SketchModal
+        open={sketchOpen}
+        onClose={() => setSketchOpen(false)}
+        onConfirm={(dataUrl) => {
+          if (referenceImages.length >= MAX_REFS) {
+            toast.error(`You can attach up to ${MAX_REFS} reference images.`);
+            return;
+          }
+          setReferenceImages((prev) => [...prev, dataUrl].slice(0, MAX_REFS));
+          toast.success("Sketch attached as reference");
+        }}
+      />
       {!isFullscreen && <Footer />}
     </div>
   );
