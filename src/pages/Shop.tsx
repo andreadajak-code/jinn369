@@ -794,6 +794,20 @@ const Shop = () => {
                           </PopoverContent>
                         </Popover>
 
+                        {/* Sketch pad — only for models that accept sketch/image input (GPT Image 2.5) */}
+                        {model === "gpt-image-2.5-flare" && (
+                          <button
+                            type="button"
+                            disabled={generating}
+                            onClick={() => setSketchOpen(true)}
+                            title="Sketch your idea"
+                            aria-label="Sketch your idea"
+                            className="w-9 h-9 aspect-square rounded-full bg-background/60 hover:bg-accent hover:text-accent-foreground backdrop-blur-md text-foreground transition-all border border-accent/20 flex items-center justify-center shrink-0 disabled:opacity-50"
+                          >
+                            <Pencil className="w-4 h-4" />
+                          </button>
+                        )}
+
                         {/* Model picker dropdown */}
                         <Popover open={modelPopoverOpen} onOpenChange={setModelPopoverOpen}>
                           <PopoverTrigger asChild>
