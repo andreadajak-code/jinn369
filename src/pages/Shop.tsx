@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { motion, AnimatePresence } from "framer-motion";
-import { ChevronLeft, ChevronRight, ChevronDown, ShoppingBag, Plus, Minus, Loader2, Sparkles, X, RefreshCcw, Expand, Shrink, ImagePlus, Upload, Camera, Send, Wand2, Palette } from "lucide-react";
+import { ChevronLeft, ChevronRight, ChevronDown, ShoppingBag, Plus, Minus, Loader2, Sparkles, X, RefreshCcw, Expand, Shrink, ImagePlus, Upload, Camera, Send, Wand2, Palette, Pencil } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { useRef } from "react";
 import Header from "@/components/layout/Header";
@@ -15,6 +15,7 @@ import { useCart } from "@/lib/cart";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import DesignCanvas from "@/components/shop/DesignCanvas";
+import SketchModal from "@/components/shop/SketchModal";
 import { MysticalOverlay } from "@/components/shop/MysticalLoader";
 import { MysticalCanvas } from "@/components/shop/MysticalCanvas";
 import { useTypingPlaceholder } from "@/hooks/useTypingPlaceholder";
@@ -101,6 +102,7 @@ const Shop = () => {
   const [imagePopoverOpen, setImagePopoverOpen] = useState(false);
   const [modelPopoverOpen, setModelPopoverOpen] = useState(false);
   const [stylePopoverOpen, setStylePopoverOpen] = useState(false);
+  const [sketchOpen, setSketchOpen] = useState(false);
   const [generating, setGenerating] = useState(false);
   const [composited, setComposited] = useState<string | null>(null);
   const [mysticalFrame, setMysticalFrame] = useState<string | null>(null);
