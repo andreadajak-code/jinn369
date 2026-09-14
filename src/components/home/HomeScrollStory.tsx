@@ -307,12 +307,12 @@ const HomeScrollStory = () => {
     let raf = 0;
     let start = performance.now();
     let visible = true;
+    const progressRef = { current: 0 };
 
     const onVisibility = () => {
       visible = !document.hidden;
       if (visible) start = performance.now() - progressRef.current * LOOP_DURATION * 1000;
     };
-    const progressRef = { current: 0 };
     document.addEventListener('visibilitychange', onVisibility);
 
     const apply = (p: number) => {
