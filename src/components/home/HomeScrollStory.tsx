@@ -5,6 +5,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Link } from 'react-router-dom';
 import { Image as ImageIcon, Wand2 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
+import { refCropStyle } from '@/lib/refCrop';
 import {
   HeroModel,
   HERO_PRODUCTS,
@@ -175,12 +176,14 @@ const PromptCard = ({
   headline,
   prompt,
   refUrl,
+  refCrop,
   showRef,
   typedChars,
 }: {
   headline: string;
   prompt: string;
   refUrl: string | null;
+  refCrop?: unknown;
   showRef: boolean;
   typedChars: number;
 }) => {
@@ -212,7 +215,7 @@ const PromptCard = ({
               className="shrink-0"
             >
               <div className="w-[4.4rem] h-[4.4rem] sm:w-[6.5rem] sm:h-[6.5rem] rounded-xl overflow-hidden border border-border/40 bg-card/60 backdrop-blur-md shadow-[0_0_24px_hsl(var(--primary)/0.3)]">
-                <img src={refUrl} alt="Reference" className="w-full h-full object-cover" loading="lazy" />
+                <img src={refUrl} alt="Reference" className="w-full h-full object-cover" style={refCropStyle(refCrop)} loading="lazy" />
               </div>
               <div className="flex items-center justify-center gap-1 mt-1 text-[9px] uppercase tracking-wider text-muted-foreground">
                 <ImageIcon className="w-2.5 h-2.5" /> ref
@@ -457,6 +460,7 @@ const HomeScrollStory = () => {
                   headline={currentBeat.headline}
                   prompt={currentDesign?.prompt ?? 'A wish made manifest'}
                   refUrl={refUrl}
+                  refCrop={(currentDesign as any)?.ref_crop}
                   showRef={currentBeat.mode === 'reference'}
                   typedChars={typedChars}
                 />
