@@ -198,6 +198,13 @@ const ProductModel = ({
     const isGlitchingFront = useRef(false);
     const isGlitchingBack = useRef(false);
 
+    // Blue circular "conjuring" reveal used when a freshly generated design first appears
+    const magicRevealProgress = useRef(1);
+    const isMagicRevealing = useRef(false);
+    const isMagicFront = useRef(false);
+    const isMagicBack = useRef(false);
+
+
     // Mystical loader is now rendered into the projected design canvas itself
     // (see MysticalCanvas), so no per-frame texture transforms are needed here.
 
