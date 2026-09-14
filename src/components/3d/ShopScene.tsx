@@ -1226,7 +1226,33 @@ const ProductModel = ({
                     });
                 }
             }
+
+            // Blue circular reveal for freshly conjured designs
+            if (isMagicRevealing.current && magicRevealProgress.current < 1) {
+                magicRevealProgress.current = Math.min(1, magicRevealProgress.current + clampedDelta * 0.85);
+                const p = magicRevealProgress.current;
+                const eased = 1 - Math.pow(1 - p, 2.2);
+                if (isMagicFront.current) {
+                    frontMaterialsRef.current.forEach(mat => {
+                        if (mat.userData?.uniforms?.uMagicProgress) mat.userData.uniforms.uMagicProgress.value = eased;
+                    });
+                }
+                if (isMagicBack.current) {
+                    backMaterialsRef.current.forEach(mat => {
+                        if (mat.userData?.uniforms?.uMagicProgress) mat.userData.uniforms.uMagicProgress.value = eased;
+                    });
+                }
+                if (p >= 1) {
+                    isMagicRevealing.current = false;
+                    isMagicFront.current = false;
+                    isMagicBack.current = false;
+                    [...frontMaterialsRef.current, ...backMaterialsRef.current].forEach(mat => {
+                        if (mat.userData?.uniforms?.uMagicProgress) mat.userData.uniforms.uMagicProgress.value = 1;
+                    });
+                }
+            }
         }
+
 
         const targetEmissive = (hovered || isActive) && !isCustomizing ? new THREE.Color(0x222222) : new THREE.Color(0x000000);
         const targetOp = mode === 'showcase' || isActive ? 1 : 0.05;
