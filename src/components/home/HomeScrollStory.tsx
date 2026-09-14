@@ -374,12 +374,27 @@ const HomeScrollStory = () => {
         offsetRef.current = { x: 0, y: 0, spin: 0 };
         setSceneState({ phase: 'converge', beatIdx: BEATS.length - 1, stable: true, convergeProgress: cp });
         setCaption('converge');
-      } else {
+      } else if (p < FINAL_END) {
         cameraZRef.current = 12;
         offsetRef.current = { x: 0, y: 0, spin: 0 };
         setSceneState({ phase: 'converge', beatIdx: BEATS.length - 1, stable: true, convergeProgress: 1 });
         setCaption('final');
+      } else {
+        // Outro: reverse the convergence so the products glide back off-screen,
+        // leaving an empty stage that matches the start of the next loop.
+        const t = (p - FINAL_END) / (1 - FINAL_END);
+        const e = t * t; // ease-in
+        cameraZRef.current = 12 - 2 * e;
+        offsetRef.current = { x: 0, y: 0, spin: 0 };
+        setSceneState({
+          phase: 'converge',
+          beatIdx: BEATS.length - 1,
+          stable: true,
+          convergeProgress: Math.max(0, 1 - e),
+        });
+        setCaption('none');
       }
+
     };
 
     const tick = (now: number) => {
