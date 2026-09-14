@@ -346,15 +346,18 @@ const ProductModel = ({
                                     '#include <color_fragment>',
                                     `#include <color_fragment>
                                     float normalizedY = (vWorldPos.y - uModelMinY) / uModelHeight;
-                                    normalizedY = clamp(normalizedY, 0.0, 1.0);
+                                    normalizedY = clamp(normalizedY, -0.35, 1.35);
                                     ${swipeDirection === 'down' ? 'normalizedY = 1.0 - normalizedY;' : ''}
                                     float edgeWidth = 0.12;
-                                    float cutoff = uRevealProgress;
                                     // flame-shaped boundary: fbm licks distort the sweep line
                                     vec2 flameUv = vec2(vWorldPos.x * 6.0 + vWorldPos.z * 6.0, normalizedY * 5.0 - uTime * 1.6);
                                     float flame = fbm_fire(flameUv);
                                     float flameLick = (flame - 0.5) * edgeWidth * 1.1;
                                     float wavyY = normalizedY + flameLick;
+                                    // travel the full band (incl. soft edge + flame licks) at a constant rate,
+                                    // so the front does not appear to accelerate as it leaves the model
+                                    float sweepMargin = edgeWidth * 1.6;
+                                    float cutoff = mix(-sweepMargin, 1.0 + sweepMargin, uRevealProgress);
                                     float blend = smoothstep(cutoff - edgeWidth, cutoff + edgeWidth * 0.2, wavyY);
                                     vec3 transitionColor = mix(uNewColor, uOldColor, blend);
                                     diffuseColor.rgb = transitionColor;
