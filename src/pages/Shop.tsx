@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { motion, AnimatePresence } from "framer-motion";
-import { ChevronLeft, ChevronRight, ChevronDown, ShoppingBag, Plus, Minus, Loader2, Sparkles, X, RefreshCcw, Expand, Shrink, ImagePlus, Upload, Camera, Send, Wand2, Palette } from "lucide-react";
+import { ChevronLeft, ChevronRight, ChevronDown, ShoppingBag, Plus, Minus, Loader2, Sparkles, X, RefreshCcw, Expand, Shrink, ImagePlus, Upload, Camera, Send, Wand2, Palette, Pencil } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { useRef } from "react";
 import Header from "@/components/layout/Header";
@@ -15,6 +15,7 @@ import { useCart } from "@/lib/cart";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import DesignCanvas from "@/components/shop/DesignCanvas";
+import SketchModal from "@/components/shop/SketchModal";
 import { MysticalOverlay } from "@/components/shop/MysticalLoader";
 import { MysticalCanvas } from "@/components/shop/MysticalCanvas";
 import { useTypingPlaceholder } from "@/hooks/useTypingPlaceholder";
@@ -101,6 +102,7 @@ const Shop = () => {
   const [imagePopoverOpen, setImagePopoverOpen] = useState(false);
   const [modelPopoverOpen, setModelPopoverOpen] = useState(false);
   const [stylePopoverOpen, setStylePopoverOpen] = useState(false);
+  const [sketchOpen, setSketchOpen] = useState(false);
   const [generating, setGenerating] = useState(false);
   const [composited, setComposited] = useState<string | null>(null);
   const [mysticalFrame, setMysticalFrame] = useState<string | null>(null);
@@ -794,6 +796,20 @@ const Shop = () => {
                           </PopoverContent>
                         </Popover>
 
+                        {/* Sketch pad — only for models that accept sketch/image input (GPT Image 2.5) */}
+                        {model === "gpt-image-2.5-flare" && (
+                          <button
+                            type="button"
+                            disabled={generating}
+                            onClick={() => setSketchOpen(true)}
+                            title="Sketch your idea"
+                            aria-label="Sketch your idea"
+                            className="w-9 h-9 aspect-square rounded-full bg-background/60 hover:bg-accent hover:text-accent-foreground backdrop-blur-md text-foreground transition-all border border-accent/20 flex items-center justify-center shrink-0 disabled:opacity-50"
+                          >
+                            <Pencil className="w-4 h-4" />
+                          </button>
+                        )}
+
                         {/* Model picker dropdown */}
                         <Popover open={modelPopoverOpen} onOpenChange={setModelPopoverOpen}>
                           <PopoverTrigger asChild>
@@ -1027,6 +1043,18 @@ const Shop = () => {
         </AnimatePresence>
 
       </main>
+      <SketchModal
+        open={sketchOpen}
+        onClose={() => setSketchOpen(false)}
+        onConfirm={(dataUrl) => {
+          if (referenceImages.length >= MAX_REFS) {
+            toast.error(`You can attach up to ${MAX_REFS} reference images.`);
+            return;
+          }
+          setReferenceImages((prev) => [...prev, dataUrl].slice(0, MAX_REFS));
+          toast.success("Sketch attached as reference");
+        }}
+      />
       {!isFullscreen && <Footer />}
     </div>
   );
