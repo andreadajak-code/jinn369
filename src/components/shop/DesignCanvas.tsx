@@ -33,6 +33,8 @@ interface DesignCanvasProps {
   onChangeBgRemover?: (id: any) => void;
   bgRemoverDisabled?: boolean;
   bgRemoverBusy?: boolean;
+  /** True while a wish is being conjured — used to trigger the blue reveal when the result lands. */
+  generating?: boolean;
 }
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
