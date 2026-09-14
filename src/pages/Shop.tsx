@@ -708,7 +708,6 @@ const Shop = () => {
                         onChangeBgRemover={rerunBackgroundRemoval}
                         bgRemoverDisabled={model === "gpt-image-1"}
                         bgRemoverBusy={reprocessingBg}
-                        generating={generating}
                       />
                     </div>
                   )}

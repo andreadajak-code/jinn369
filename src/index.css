@@ -181,34 +181,4 @@
 .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
 .no-scrollbar::-webkit-scrollbar { display: none; }
 
-/* Blue circular "conjuring" reveal for a freshly generated design (print area preview).
-   The mask grows from the centre; the image's own transparency is preserved, so the
-   effect only ever touches the artwork itself. */
-@keyframes jinn-mask-grow {
-  from { -webkit-mask-size: 0% 0%; mask-size: 0% 0%; }
-  to { -webkit-mask-size: 340% 340%; mask-size: 340% 340%; }
-}
-.jinn-reveal,
-.jinn-reveal-ring {
-  -webkit-mask-repeat: no-repeat;
-  mask-repeat: no-repeat;
-  -webkit-mask-position: center;
-  mask-position: center;
-  animation: jinn-mask-grow 1.25s cubic-bezier(0.22, 0.7, 0.3, 1) forwards;
-}
-.jinn-reveal {
-  -webkit-mask-image: radial-gradient(circle at center, #000 58%, rgba(0, 0, 0, 0) 80%);
-  mask-image: radial-gradient(circle at center, #000 58%, rgba(0, 0, 0, 0) 80%);
-}
-.jinn-reveal-ring {
-  -webkit-mask-image: radial-gradient(circle at center, rgba(0, 0, 0, 0) 44%, #000 62%, rgba(0, 0, 0, 0) 82%);
-  mask-image: radial-gradient(circle at center, rgba(0, 0, 0, 0) 44%, #000 62%, rgba(0, 0, 0, 0) 82%);
-  filter: brightness(0.55) sepia(1) hue-rotate(175deg) saturate(7) drop-shadow(0 0 10px hsl(200 90% 65% / 0.8));
-  mix-blend-mode: screen;
-  opacity: 0.95;
-}
-@media (prefers-reduced-motion: reduce) {
-  .jinn-reveal, .jinn-reveal-ring { animation: none; -webkit-mask-image: none; mask-image: none; }
-  .jinn-reveal-ring { display: none; }
-}
 
