@@ -317,7 +317,14 @@ const Shop = () => {
         try { payload = await (error as any).context.clone().json(); } catch { /* ignore */ }
       }
       if (payload?.requiresAuth) {
-        toast.error(payload.message ?? "Sign up for free credits");
+        toast("Your free wishes are used up ✨", {
+          description: payload.message ?? "Create a free account to get 150 credits free!",
+          duration: 10000,
+          action: {
+            label: "Get 150 credits",
+            onClick: () => navigate("/auth", { state: { from: "/shop" } }),
+          },
+        });
         navigate("/auth", { state: { from: "/shop" } });
         return;
       }
