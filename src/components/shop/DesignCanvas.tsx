@@ -73,8 +73,10 @@ const DesignCanvas = forwardRef<DesignCanvasHandle, DesignCanvasProps>(function 
     onChangeBgRemover,
     bgRemoverDisabled = false,
     bgRemoverBusy = false,
+    generating = false,
   },
   ref,
+
 ) {
   const stageRef = useRef<HTMLDivElement>(null);
   const offscreenRef = useRef<HTMLCanvasElement | null>(null);
