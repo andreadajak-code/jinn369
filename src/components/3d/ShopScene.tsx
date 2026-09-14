@@ -198,6 +198,13 @@ const ProductModel = ({
     const isGlitchingFront = useRef(false);
     const isGlitchingBack = useRef(false);
 
+    // Blue circular "conjuring" reveal used when a freshly generated design first appears
+    const magicRevealProgress = useRef(1);
+    const isMagicRevealing = useRef(false);
+    const isMagicFront = useRef(false);
+    const isMagicBack = useRef(false);
+
+
     // Mystical loader is now rendered into the projected design canvas itself
     // (see MysticalCanvas), so no per-frame texture transforms are needed here.
 
@@ -435,13 +442,16 @@ const ProductModel = ({
                             newMat.userData.uniforms = {
                                 uRevealProgress: { value: 1.0 },
                                 uTime: { value: 0 },
-                                uGlitchIntensity: { value: 0 }
+                                uGlitchIntensity: { value: 0 },
+                                uMagicProgress: { value: 1.0 }
                             };
 
                             newMat.onBeforeCompile = (shader) => {
                                 shader.uniforms.uRevealProgress = newMat.userData.uniforms.uRevealProgress;
                                 shader.uniforms.uTime = newMat.userData.uniforms.uTime;
                                 shader.uniforms.uGlitchIntensity = newMat.userData.uniforms.uGlitchIntensity;
+                                shader.uniforms.uMagicProgress = newMat.userData.uniforms.uMagicProgress;
+
 
                                 shader.vertexShader = shader.vertexShader.replace(
                                     '#include <common>',
@@ -460,6 +470,7 @@ const ProductModel = ({
                                     uniform float uRevealProgress;
                                     uniform float uTime;
                                     uniform float uGlitchIntensity;
+                                    uniform float uMagicProgress;
                                     varying vec2 vGlitchUv;
                                     float glitchHash(float n) { return fract(sin(n) * 43758.5453123); }
                                     float glitchHash2D(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }`
@@ -499,6 +510,26 @@ const ProductModel = ({
                                         if (uGlitchIntensity > 0.92) {
                                             diffuseColor.rgb += vec3(1.0) * (uGlitchIntensity - 0.92) * 2.0;
                                         }
+                                    }
+                                    if (uMagicProgress < 0.999) {
+                                        #ifdef USE_MAP
+                                            vec2 mUv = vMapUv;
+                                        #else
+                                            vec2 mUv = vGlitchUv;
+                                        #endif
+                                        vec2 dCenter = mUv - vec2(0.5);
+                                        float radius = length(dCenter) / 0.7071;
+                                        float edge = 0.18;
+                                        float cutoff = mix(-edge, 1.0 + edge, uMagicProgress);
+                                        float ang = atan(dCenter.y, dCenter.x);
+                                        float wob = sin(ang * 7.0 + uTime * 5.0) * 0.014 + sin(ang * 15.0 - uTime * 3.0) * 0.008;
+                                        float front = cutoff + wob;
+                                        float reveal = smoothstep(front, front - edge, radius);
+                                        float ring = smoothstep(edge, 0.0, abs(radius - front)) * reveal;
+                                        vec3 blueGlow = mix(vec3(0.06, 0.36, 0.98), vec3(0.62, 0.92, 1.0), ring);
+                                        float spark = step(0.85, glitchHash2D(mUv * 90.0 + floor(uTime * 20.0))) * ring;
+                                        diffuseColor.rgb += blueGlow * ring * 1.7 + vec3(0.85, 0.96, 1.0) * spark * 0.9;
+                                        diffuseColor.a *= reveal;
                                     }`
                                 );
 
@@ -695,17 +726,40 @@ const ProductModel = ({
     const hasPendingFrontUpdate = useRef(false);
     const hasPendingBackUpdate = useRef(false);
 
+    // A freshly conjured design arrives right after the mystical loader state
+    const isFreshGeneration = (): boolean => prevDesignSourceKeyRef.current === "__mystical__";
+
+    const startMagicReveal = (which: 'front' | 'back') => {
+        magicRevealProgress.current = 0;
+        isMagicRevealing.current = true;
+        if (which === 'front') isMagicFront.current = true;
+        else isMagicBack.current = true;
+        const mats = which === 'front' ? frontMaterialsRef.current : backMaterialsRef.current;
+        mats.forEach(mat => {
+            if (mat.userData?.uniforms) {
+                mat.userData.uniforms.uGlitchIntensity.value = 0;
+                mat.userData.uniforms.uRevealProgress.value = 1;
+                mat.userData.uniforms.uMagicProgress.value = 0;
+            }
+        });
+    };
+
     useEffect(() => {
         if (safeFrontUrl === initialSafeFront) {
             setFrontTextureBase(initialFrontTex);
             return;
         }
         const skipGlitch = isLiveTransformUpdate() || isColorOnlyChange(prevFrontUrlRef.current, safeFrontUrl);
+        const magic = isFreshGeneration();
         new THREE.TextureLoader().load(safeFrontUrl, (tex) => {
             tex.colorSpace = THREE.SRGBColorSpace;
             pendingFrontTexRef.current = tex;
             hasPendingFrontUpdate.current = true;
-            if (frontMaterialsRef.current.length > 0 && !skipGlitch) {
+            if (frontMaterialsRef.current.length > 0 && magic) {
+                setFrontTextureBase(tex);
+                hasPendingFrontUpdate.current = false;
+                startMagicReveal('front');
+            } else if (frontMaterialsRef.current.length > 0 && !skipGlitch) {
                 designTransitionProgress.current = 0;
                 isDesignTransitioning.current = true;
                 isGlitchingFront.current = true;
@@ -726,11 +780,16 @@ const ProductModel = ({
             return;
         }
         const skipGlitch = isLiveTransformUpdate() || isColorOnlyChange(prevBackUrlRef.current, safeBackUrl);
+        const magic = isFreshGeneration();
         new THREE.TextureLoader().load(safeBackUrl, (tex) => {
             tex.colorSpace = THREE.SRGBColorSpace;
             pendingBackTexRef.current = tex;
             hasPendingBackUpdate.current = true;
-            if (backMaterialsRef.current.length > 0 && !skipGlitch) {
+            if (backMaterialsRef.current.length > 0 && magic) {
+                setBackTextureBase(tex);
+                hasPendingBackUpdate.current = false;
+                startMagicReveal('back');
+            } else if (backMaterialsRef.current.length > 0 && !skipGlitch) {
                 designTransitionProgress.current = 0;
                 isDesignTransitioning.current = true;
                 isGlitchingBack.current = true;
@@ -744,6 +803,7 @@ const ProductModel = ({
             prevBackUrlRef.current = safeBackUrl;
         });
     }, [safeBackUrl, initialSafeBack, initialBackTex]);
+
 
     // Track the design source key so live-transform updates can be detected
     useEffect(() => {
@@ -1166,7 +1226,33 @@ const ProductModel = ({
                     });
                 }
             }
+
+            // Blue circular reveal for freshly conjured designs
+            if (isMagicRevealing.current && magicRevealProgress.current < 1) {
+                magicRevealProgress.current = Math.min(1, magicRevealProgress.current + clampedDelta * 0.85);
+                const p = magicRevealProgress.current;
+                const eased = 1 - Math.pow(1 - p, 2.2);
+                if (isMagicFront.current) {
+                    frontMaterialsRef.current.forEach(mat => {
+                        if (mat.userData?.uniforms?.uMagicProgress) mat.userData.uniforms.uMagicProgress.value = eased;
+                    });
+                }
+                if (isMagicBack.current) {
+                    backMaterialsRef.current.forEach(mat => {
+                        if (mat.userData?.uniforms?.uMagicProgress) mat.userData.uniforms.uMagicProgress.value = eased;
+                    });
+                }
+                if (p >= 1) {
+                    isMagicRevealing.current = false;
+                    isMagicFront.current = false;
+                    isMagicBack.current = false;
+                    [...frontMaterialsRef.current, ...backMaterialsRef.current].forEach(mat => {
+                        if (mat.userData?.uniforms?.uMagicProgress) mat.userData.uniforms.uMagicProgress.value = 1;
+                    });
+                }
+            }
         }
+
 
         const targetEmissive = (hovered || isActive) && !isCustomizing ? new THREE.Color(0x222222) : new THREE.Color(0x000000);
         const targetOp = mode === 'showcase' || isActive ? 1 : 0.05;
