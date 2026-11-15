@@ -47,11 +47,7 @@ const STYLES = [
 type StyleId = typeof STYLES[number]["id"];
 
 const MODELS = [
-  { id: "gpt-image-2.6-flare", label: "GPT Image 2.6", cost: 15, hint: "Default · best all-round" },
-  { id: "gpt-image-2", label: "GPT Image 2", cost: 10, hint: "Fast · cheap" },
-  { id: "nano-banana", label: "Nano Banana", cost: 10, hint: "Fastest · cheap" },
-  { id: "gpt-image-1", label: "GPT Image 1", cost: 50, hint: "Native transparency" },
-  { id: "nano-banana-pro", label: "Nano Banana Pro", cost: 80, hint: "Highest quality" },
+  { id: "gpt-image-2.6-flare", label: "GPT Image 2.6", cost: 15, hint: "Best all-round · transparent" },
 ] as const;
 
 type ModelId = typeof MODELS[number]["id"];
@@ -185,10 +181,6 @@ const Shop = () => {
     let cancelled = false;
     const FALLBACK_ETA: Record<string, number> = {
       "gpt-image-2.6-flare": 15,
-      "gpt-image-1": 35,
-      "gpt-image-2": 12,
-      "nano-banana": 8,
-      "nano-banana-pro": 25,
     };
     const fetchEta = async (attempt = 0): Promise<void> => {
       try {
@@ -706,7 +698,7 @@ const Shop = () => {
                         bgRemovers={BG_REMOVERS}
                         bgRemover={bgRemover}
                         onChangeBgRemover={rerunBackgroundRemoval}
-                        bgRemoverDisabled={model === "gpt-image-1"}
+                        bgRemoverDisabled={false}
                         bgRemoverBusy={reprocessingBg}
                       />
                     </div>
@@ -838,7 +830,7 @@ const Shop = () => {
                               <span className="hidden sm:inline truncate max-w-[120px]">
                                 {MODELS.find((m) => m.id === model)?.label}
                               </span>
-                              <ChevronDown className="w-3.5 h-3.5 opacity-70" />
+                              {MODELS.length > 1 && <ChevronDown className="w-3.5 h-3.5 opacity-70" />}
                             </button>
                           </PopoverTrigger>
                           <PopoverContent align="start" className="w-64 p-1.5 bg-background/95 backdrop-blur border-accent/20">
