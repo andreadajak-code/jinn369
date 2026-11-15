@@ -69,6 +69,7 @@ export const SpinningProduct = ({ product, isMobile }: { product: ProductDef; is
           }
           std.transparent = false;
           std.depthWrite = true;
+          std.alphaTest = std.map || std.alphaMap ? 0.5 : 0;
           std.needsUpdate = true;
           return std;
         };
