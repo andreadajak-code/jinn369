@@ -8,6 +8,7 @@
 - [x] Home animation: long style names no longer push the send button out of the card
 - [x] Home animation: remove the pause between the first design landing and the style changes
 - [ ] Home animation: choose which designs appear from the dashboard (like the old hero showcase)
+- [ ] Model picker: bring it back with both GPT Image 2.5 and GPT Image 2.6
 
 ## Dashboard overhaul + Printful
 - [x] Stage 1: new dashboard layout (sidebar desktop, bottom bar phones)
