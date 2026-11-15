@@ -48,9 +48,13 @@ type StyleId = typeof STYLES[number]["id"];
 
 const MODELS = [
   { id: "gpt-image-2.6-flare", label: "GPT Image 2.6", cost: 15, hint: "Best all-round · transparent" },
+  { id: "gpt-image-2.5-flare", label: "GPT Image 2.5", cost: 15, hint: "Previous version · transparent" },
 ] as const;
 
 type ModelId = typeof MODELS[number]["id"];
+
+// Models that take a sketch (or reference image) as input — the GPT Image 2.5+ family.
+const SKETCH_MODELS: ModelId[] = ["gpt-image-2.6-flare", "gpt-image-2.5-flare"];
 
 // Background removers (only used for models that don't natively produce transparency,
 // i.e. everything except gpt-image-1). Lets us A/B different fal.ai cutout models.
@@ -181,6 +185,7 @@ const Shop = () => {
     let cancelled = false;
     const FALLBACK_ETA: Record<string, number> = {
       "gpt-image-2.6-flare": 15,
+      "gpt-image-2.5-flare": 15,
     };
     const fetchEta = async (attempt = 0): Promise<void> => {
       try {
@@ -802,8 +807,8 @@ const Shop = () => {
                           </PopoverContent>
                         </Popover>
 
-                        {/* Sketch pad — only for models that accept sketch/image input (GPT Image 2.6) */}
-                        {model === "gpt-image-2.6-flare" && (
+                        {/* Sketch pad — only for models that accept sketch/image input (GPT Image 2.5+) */}
+                        {SKETCH_MODELS.includes(model) && (
                           <button
                             type="button"
                             disabled={generating}
