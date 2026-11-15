@@ -707,8 +707,9 @@ const HomeScrollStory = () => {
         o.x = OFF * (1 - e); o.spin = -TAU * (1 - e) * spinK; o.scale = 0.8 + 0.2 * e;
       } else if (t >= 35.2) {
         // fly off-screen in 3D like the other product exits
-        const e = easeIn(seg(t, 35.2, 35.7));
-        o.x = OFF * e; o.spin = -TAU * 0.75 * e * spinK; o.scale = 1 - 0.15 * e;
+        // exact reverse of its entrance: spin back out to the side it came from
+        const e = 1 - easeOut(1 - seg(t, 35.2, 35.7));
+        o.x = OFF * e; o.spin = -TAU * e * spinK; o.scale = 1 - 0.2 * e;
       } else {
         o.y = Math.sin(t * 0.8) * 0.06;
         o.spin = Math.sin(t * 0.5) * 0.07 * spinK;
@@ -722,8 +723,8 @@ const HomeScrollStory = () => {
       // ---- finale
       zRef.current = f.phase === 'converge' ? 12 : 10;
       convergeScaleRef.current = 1;
-      convergeExitRef.current = easeIn(seg(t, 38.2, 39.1));
-      const cp = Math.round(easeInOut(seg(t, 35.7, 38.4)) * 100) / 100;
+      convergeExitRef.current = 0;
+      const cp = Math.round(easeInOut(t < 39.3 ? seg(t, 35.7, 38.4) : 1 - seg(t, 39.3, 42.0)) * 100) / 100;
       if (cp !== lastCP && f.phase === 'converge') { lastCP = cp; setConvergeP(cp); }
 
       // ---- prompt typing (DOM, no re-render) — quick, like a confident typist
