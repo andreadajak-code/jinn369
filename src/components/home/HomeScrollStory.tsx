@@ -720,7 +720,8 @@ const HomeScrollStory = () => {
 
       // ---- finale
       zRef.current = f.phase === 'converge' ? 12 : 10;
-      convergeScaleRef.current = 1 - 0.9999 * easeIn(seg(t, 38.2, 38.9));
+      convergeScaleRef.current = 1;
+      convergeExitRef.current = easeIn(seg(t, 38.2, 39.1));
       const cp = Math.round(easeInOut(seg(t, 35.7, 38.4)) * 100) / 100;
       if (cp !== lastCP && f.phase === 'converge') { lastCP = cp; setConvergeP(cp); }
 
