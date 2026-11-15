@@ -210,14 +210,12 @@ const ConvergeGroup = ({ scaleRef }: { scaleRef: React.MutableRefObject<number> 
 
 const PromptCard = ({
   headline,
-  prompt,
   refUrl,
   refCrop,
   showRef,
   typedRef,
 }: {
   headline: string;
-  prompt: string;
   refUrl: string | null;
   refCrop?: unknown;
   showRef: boolean;
@@ -455,7 +453,7 @@ const HomeScrollStory = () => {
         cameraZRef.current = 10;
 
         // typing, written straight to the DOM — no re-render per character
-        const promptText = beatDesignsRef.current[beatIdx]?.prompt ?? '';
+        const promptText = beatDesignsRef.current[beatIdx]?.prompt || 'A wish made manifest';
         const typeWindow = clamp01((local - ENTER_END) / 0.36);
         const n = Math.floor(typeWindow * promptText.length);
         if (typedRef.current) typedRef.current.textContent = promptText.slice(0, n);
@@ -601,7 +599,6 @@ const HomeScrollStory = () => {
               >
                 <PromptCard
                   headline={currentBeat.headline}
-                  prompt={currentDesign?.prompt ?? 'A wish made manifest'}
                   refUrl={refUrl}
                   refCrop={(currentDesign as any)?.ref_crop}
                   showRef={currentBeat.mode === 'reference'}
