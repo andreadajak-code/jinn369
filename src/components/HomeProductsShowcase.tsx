@@ -89,11 +89,12 @@ export const SpinningProduct = ({ product, isMobile }: { product: ProductDef; is
     const targetScale = isMobile ? product.mobileScale : product.scale;
 
     const totalSpin = SPIN_REVOLUTIONS * Math.PI * 2;
-    const direction = product.fromLeft ? 1 : -1;
+    const fromLeft = isMobile ? product.mobileXPos < 0 : product.fromLeft;
+    const direction = fromLeft ? 1 : -1;
     groupRef.current.rotation.y = direction * totalSpin * (1 - eased);
 
     const slideDistance = isMobile ? 5 : 8;
-    const slideOffset = product.fromLeft ? -slideDistance : slideDistance;
+    const slideOffset = fromLeft ? -slideDistance : slideDistance;
     const xStart = targetX + slideOffset;
     groupRef.current.position.x = xStart + (targetX - xStart) * eased;
 
