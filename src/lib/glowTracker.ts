@@ -1,6 +1,6 @@
 // One global pointer listener powers the mouse-tracking glow on every card
 // (.glass-card / .glow-card) and the 3D tilt on cards marked .glow-tilt.
-const SELECTOR = ".glass-card, .glow-card";
+const SELECTOR = ".glass-card, .glow-card, .glow-btn";
 let active: HTMLElement | null = null;
 let frame = 0;
 let last: PointerEvent | null = null;

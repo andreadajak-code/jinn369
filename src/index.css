@@ -125,6 +125,25 @@
   .glass-card[data-glow]::after,
   .glow-card[data-glow]::after { opacity: 1; }
 
+  /* Mouse-tracking shine inside every card */
+  .glass-card[data-glow],
+  .glow-card[data-glow] {
+    background-image: radial-gradient(400px circle at var(--mouse-x, 50%) var(--mouse-y, 50%), hsl(var(--glow-a) / 0.12), hsl(var(--glow-b) / 0.05) 40%, transparent 65%);
+  }
+
+  /* Buttons: shine that follows the pointer */
+  .glow-btn::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    background: radial-gradient(120px circle at var(--mouse-x, 50%) var(--mouse-y, 50%), hsl(var(--foreground) / 0.25), transparent 70%);
+    opacity: 0;
+    transition: opacity 0.3s ease;
+  }
+  .glow-btn[data-glow]::after { opacity: 1; }
+
   /* Soft inner spotlight + shimmer */
   .glow-shimmer { background-image: radial-gradient(400px circle at var(--mouse-x, 50%) var(--mouse-y, 50%), hsl(var(--glow-a) / 0.08), transparent 60%); }
 
@@ -178,14 +197,14 @@
   }
 
   .btn-primary {
-    @apply px-8 py-3 rounded-full font-medium text-primary-foreground transition-all duration-300;
+    @apply px-8 py-3 rounded-lg font-bold shadow-lg text-primary-foreground transition-all duration-300;
     background: var(--gradient-violet);
     box-shadow: var(--shadow-violet);
   }
   .btn-primary:hover { transform: translateY(-2px); filter: brightness(1.1); }
 
   .btn-outline {
-    @apply px-8 py-3 rounded-full font-medium border border-border/60 text-foreground hover:bg-card/60 transition-all duration-300;
+    @apply px-8 py-3 rounded-lg font-bold border border-border/60 text-foreground hover:bg-card/60 transition-all duration-300;
   }
 
   .section-padding {
