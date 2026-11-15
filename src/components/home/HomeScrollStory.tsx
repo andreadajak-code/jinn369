@@ -599,7 +599,7 @@ const HomeScrollStory = () => {
     const apply = (t: number) => {
       const f = frameAt(t);
       const narrow = window.innerWidth < 640;
-      reserveRef.current = narrow ? 0.5 : 0.42;
+      reserveRef.current = narrow ? 0.5 : 0.36;
       const OFF = narrow ? 8 : 12;
       const spinK = reduced ? 0 : 1;
 
