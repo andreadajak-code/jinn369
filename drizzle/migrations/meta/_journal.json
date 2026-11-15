@@ -8,6 +8,13 @@
       "when": 1794746485810,
       "tag": "0000_restrict_store_settings_read",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1794752231544,
+      "tag": "0001_printful_models_mapping",
+      "breakpoints": true
     }
   ]
 }
