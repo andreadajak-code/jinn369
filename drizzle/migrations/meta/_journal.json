@@ -29,6 +29,13 @@
       "when": 1794774353217,
       "tag": "0003_create_home_animation_slots",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1794774552088,
+      "tag": "0004_add_sunburst_model_costs",
+      "breakpoints": true
     }
   ]
 }
