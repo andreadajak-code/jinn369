@@ -8,7 +8,9 @@ const corsHeaders = {
 
 const DEFAULTS_S: Record<string, number> = {
   "gpt-image-2.5-flare": 15,
+  "gpt-image-2.5-sunburst": 20,
   "gpt-image-2.6-flare": 15,
+  "gpt-image-2.6-sunburst": 20,
   "gpt-image-1": 35,
   "gpt-image-2": 12,
   "nano-banana": 8,

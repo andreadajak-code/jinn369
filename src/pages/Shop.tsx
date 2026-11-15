@@ -47,14 +47,19 @@ const STYLES = [
 type StyleId = typeof STYLES[number]["id"];
 
 const MODELS = [
-  { id: "gpt-image-2.6-flare", label: "GPT Image 2.6", cost: 15, hint: "Best all-round · transparent" },
-  { id: "gpt-image-2.5-flare", label: "GPT Image 2.5", cost: 15, hint: "Previous version · transparent" },
+  { id: "gpt-image-2.6-flare", label: "GPT Image 2.6 Flare", cost: 15, hint: "Fast · best all-round · transparent" },
+  { id: "gpt-image-2.6-sunburst", label: "GPT Image 2.6 Sunburst", cost: 25, hint: "Quality-first · slower · transparent" },
+  { id: "gpt-image-2.5-flare", label: "GPT Image 2.5 Flare", cost: 15, hint: "Previous gen · fast · transparent" },
+  { id: "gpt-image-2.5-sunburst", label: "GPT Image 2.5 Sunburst", cost: 25, hint: "Previous gen · quality · transparent" },
 ] as const;
 
 type ModelId = typeof MODELS[number]["id"];
 
 // Models that take a sketch (or reference image) as input — the GPT Image 2.5+ family.
-const SKETCH_MODELS: ModelId[] = ["gpt-image-2.6-flare", "gpt-image-2.5-flare"];
+const SKETCH_MODELS: ModelId[] = [
+  "gpt-image-2.6-flare", "gpt-image-2.6-sunburst",
+  "gpt-image-2.5-flare", "gpt-image-2.5-sunburst",
+];
 
 // Background removers (only used for models that don't natively produce transparency,
 // i.e. everything except gpt-image-1). Lets us A/B different fal.ai cutout models.
@@ -185,7 +190,9 @@ const Shop = () => {
     let cancelled = false;
     const FALLBACK_ETA: Record<string, number> = {
       "gpt-image-2.6-flare": 15,
+      "gpt-image-2.6-sunburst": 20,
       "gpt-image-2.5-flare": 15,
+      "gpt-image-2.5-sunburst": 20,
     };
     const fetchEta = async (attempt = 0): Promise<void> => {
       try {

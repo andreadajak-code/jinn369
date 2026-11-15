@@ -396,7 +396,9 @@ Deno.serve(async (req) => {
     const guestFreeLimit: number = Number(config.guest_free_generations ?? 1);
     const modelCosts: Record<string, number> = config.model_costs ?? {
       "gpt-image-2.5-flare": 15,
+      "gpt-image-2.5-sunburst": 25,
       "gpt-image-2.6-flare": 15,
+      "gpt-image-2.6-sunburst": 25,
       "gpt-image-1": 50,
       "gpt-image-2": 10,
       "nano-banana": 10,
