@@ -361,11 +361,14 @@ const KineticText = ({ text, className = '', as = 'h2' }: { text: string; classN
 
 const roundBtn = 'w-9 h-9 aspect-square rounded-full bg-background/60 backdrop-blur-md text-foreground border border-accent/20 flex items-center justify-center shrink-0 transition-all duration-500';
 const pillBtn = 'h-9 px-3 rounded-full bg-background/60 backdrop-blur-md text-foreground border border-accent/20 flex items-center gap-1.5 text-[11px] uppercase tracking-wider shrink-0 transition-all duration-500';
+// Same pill, but allowed to shrink so a long style name truncates with an
+// ellipsis instead of pushing the send button out of the card.
+const pillBtnFit = 'h-9 px-3 rounded-full bg-background/60 backdrop-blur-md text-foreground border border-accent/20 flex items-center gap-1.5 text-[11px] uppercase tracking-wider min-w-0 transition-all duration-500';
 
 /** Wraps a control; when `on`, a cursor glides onto it and presses. */
 const Tap = ({ on, children, className = '' }: { on: boolean; children: React.ReactNode; className?: string }) => (
-  <span className={`relative inline-flex ${className}`}>
-    <motion.span className="inline-flex w-full" animate={{ scale: on ? [1, 1, 0.9, 1] : 1 }} transition={{ duration: 0.8, times: [0, 0.45, 0.6, 1] }}>
+  <span className={`relative inline-flex min-w-0 ${className}`}>
+    <motion.span className="inline-flex w-full min-w-0" animate={{ scale: on ? [1, 1, 0.9, 1] : 1 }} transition={{ duration: 0.8, times: [0, 0.45, 0.6, 1] }}>
       {children}
     </motion.span>
     <AnimatePresence>
@@ -563,12 +566,12 @@ const PromptCard = ({
               <span className="hidden sm:inline">GPT Image 2.6</span>
             </span>
           </Item>
-          <Item>
+          <Item className="min-w-0">
             <Tap on={frame.tap === 'style'}>
-              <span className={`${pillBtn} ${frame.menuOpen ? 'border-accent/60' : ''}`}>
+              <span className={`${pillBtnFit} ${frame.menuOpen ? 'border-accent/60' : ''}`}>
                 <Palette className="h-3.5 w-3.5 text-accent" />
                 <AnimatePresence mode="popLayout">
-                  <motion.span key={styleLabel} initial={{ opacity: 0, y: 8, rotateX: -80 }} animate={{ opacity: 1, y: 0, rotateX: 0 }} exit={{ opacity: 0, y: -8, rotateX: 80 }} transition={{ duration: 0.45, ease: EASE }} className="max-w-[110px] truncate">
+                  <motion.span key={styleLabel} initial={{ opacity: 0, y: 8, rotateX: -80 }} animate={{ opacity: 1, y: 0, rotateX: 0 }} exit={{ opacity: 0, y: -8, rotateX: 80 }} transition={{ duration: 0.45, ease: EASE }} className="min-w-0 max-w-[110px] truncate">
                     {styleLabel}
                   </motion.span>
                 </AnimatePresence>
