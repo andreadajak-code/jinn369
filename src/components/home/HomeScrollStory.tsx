@@ -480,7 +480,7 @@ const HomeScrollStory = () => {
 
       /* ---------------- beats ---------------- */
       if (p < CONVERGE_START) {
-        const beatIdx = Math.min(BEATS.length - 1, Math.floor(p / BEAT_SPAN));
+        const beatIdx = Math.max(0, Math.min(BEATS.length - 1, Math.floor(p / BEAT_SPAN)));
         const local = (p - beatIdx * BEAT_SPAN) / BEAT_SPAN;
         const traj = BEAT_TRAJECTORIES[beatIdx];
         const isLast = beatIdx === BEATS.length - 1;
@@ -623,10 +623,11 @@ const HomeScrollStory = () => {
 
     const tick = (now: number) => {
       if (visible) {
-        const elapsed = ((now - start) / 1000) % LOOP_DURATION;
+        const raw = ((now - start) / 1000) % LOOP_DURATION;
+        const elapsed = Number.isFinite(raw) ? (raw + LOOP_DURATION) % LOOP_DURATION : 0;
         const p = elapsed / LOOP_DURATION;
         progressRef.current = p;
-        apply(p);
+        try { apply(p); } catch (err) { console.error('home animation frame failed', err); }
       }
       raf = requestAnimationFrame(tick);
     };
