@@ -11,7 +11,7 @@ import {
 import { supabase } from '@/integrations/supabase/client';
 import { HeroModel, HERO_PRODUCTS, type ShowcaseItem, type ProductId } from '@/components/3d/Hero3DCarousel';
 import { SpinningProduct, ScrollContext, SHOWCASE_PRODUCTS } from '@/components/HomeProductsShowcase';
-import { useMysticalDesign } from '@/components/shop/MysticalLoader';
+import { MysticalCanvas } from '@/components/shop/MysticalCanvas';
 import { refCropStyle } from '@/lib/refCrop';
 import { PRODUCT_LIST, PRODUCTS } from '@/data/products';
 
@@ -106,7 +106,7 @@ const frameAt = (t: number): Frame => {
   }
   f.color = '#231f20';
   f.panel = 'prompt';
-  if (t < 12.5) { f.caption = 'describe'; if (within(t, 11.4, 12.2)) f.tap = 'send'; return f; }
+  if (t < 11.1) { f.caption = 'describe'; if (within(t, 10.25, 11.1)) f.tap = 'send'; return f; }
   if (t < 16.5) { f.caption = 'conjure'; f.generating = true; f.design = 'loader'; return f; }
   f.design = 'main';
   if (t < 20) { f.caption = 'reveal'; return f; }
@@ -130,8 +130,8 @@ const frameAt = (t: number): Frame => {
     if (within(t, 28.7, 29.4)) f.tap = 'upload';
     f.refShowcase = within(t, 29.4, 31.2);
     if (t >= 29.8) f.refAttached = true;
-    if (within(t, 32.2, 32.9)) f.tap = 'send';
-    if (within(t, 32.9, 34.2)) { f.generating = true; f.design = 'loader'; }
+    if (within(t, 31.85, 32.6)) f.tap = 'send';
+    if (within(t, 32.6, 34.2)) { f.generating = true; f.design = 'loader'; }
     if (t >= 34.2) f.design = 'ref';
     return f;
   }
@@ -602,7 +602,8 @@ const HomeScrollStory = () => {
   const [designs, setDesigns] = useState<ShowcaseItem[]>([]);
   const [frame, setFrame] = useState<Frame>(() => frameAt(0));
   const [convergeP, setConvergeP] = useState(0);
-  const loaderUrl = useMysticalDesign(true);
+  // Same live, frame-by-frame conjure animation the shop uses (a static SVG would freeze on a 3D texture).
+  const [loaderUrl, setLoaderUrl] = useState<string | null>(null);
 
   const rotationRef = useRef(0);
   const zRef = useRef(10);
@@ -727,8 +728,8 @@ const HomeScrollStory = () => {
       // ---- progress ring: eases to 95%, then completes
       if (ringRef.current) {
         let p = 0;
-        if (within(t, 12.5, 16.5)) p = t < 16 ? 0.95 * easeOut(seg(t, 12.7, 16)) : 0.95 + 0.05 * seg(t, 16, 16.3);
-        else if (within(t, 32.9, 34.2)) p = easeOut(seg(t, 32.9, 34.1));
+        if (within(t, 11.1, 16.5)) p = t < 16 ? 0.95 * easeOut(seg(t, 11.3, 16)) : 0.95 + 0.05 * seg(t, 16, 16.3);
+        else if (within(t, 32.6, 34.2)) p = easeOut(seg(t, 32.6, 34.1));
         ringRef.current.style.strokeDashoffset = String(106.8 * (1 - p));
       }
 
@@ -778,6 +779,7 @@ const HomeScrollStory = () => {
 
   return (
     <section className="relative h-[100svh] w-full overflow-hidden">
+      <MysticalCanvas active={frame.generating} etaSeconds={2} onFrame={setLoaderUrl} />
       <div className="pointer-events-none absolute inset-0">
         <Canvas camera={{ position: [0, 0, 10], fov: 35 }} dpr={[1, 1.5]} gl={{ alpha: true }} style={{ background: 'transparent' }}>
           <Suspense fallback={null}>
