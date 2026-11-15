@@ -23,10 +23,10 @@ import { PRODUCT_LIST, PRODUCTS } from '@/data/products';
 /*  8.0  Describe  — empty prompt, typed quickly, then Send            */
 /* 11.1  Conjure   — prompt card blurs, same loader as the shop        */
 /* 12.7  Reveal    — the design lands on the product                   */
-/* 16.2  Styles    — style dropdown, real designs made in each style   */
-/* 23.2  Reference — add image → Upload → Ref 1 → new wish → conjure   */
-/* 31.2  Product   — same design moves to the hoodie                   */
-/* 35.2  Finale    — all four products, then they fold back to Choose  */
+/* 13.7  Styles    — style dropdown, real designs made in each style   */
+/* 20.7  Reference — add image → Upload → Ref 1 → new wish → conjure   */
+/* 28.7  Product   — same design moves to the hoodie                   */
+/* 32.7  Finale    — all four products, then they fold back to Choose  */
 /* ================================================================== */
 
 const LOOP = 39.7;
