@@ -608,8 +608,13 @@ const CAPTIONS: Record<Caption, [string, string] | null> = {
 /*  Main                                                               */
 /* ------------------------------------------------------------------ */
 
+/** A design row from get_home_animation(): the showcase shape, keyed by scene role. */
+type AnimPick = Omit<ShowcaseItem, 'slot'> & { role?: string };
+
 const HomeScrollStory = () => {
   const [designs, setDesigns] = useState<ShowcaseItem[]>([]);
+  // Dashboard picks: which design plays each scene (main / style0-2 / ref).
+  const [picks, setPicks] = useState<Record<string, AnimPick>>({});
   const [frame, setFrame] = useState<Frame>(() => frameAt(0));
   const [convergeP, setConvergeP] = useState(0);
   // Same live, frame-by-frame conjure animation the shop uses (a static SVG would freeze on a 3D texture).
@@ -643,25 +648,46 @@ const HomeScrollStory = () => {
     supabase.rpc('get_hero_showcase').then(({ data, error }) => {
       if (!cancelled && !error && data) setDesigns(data as ShowcaseItem[]);
     });
+    // The dashboard chooses the designs for each scene; the showcase is the fallback pool.
+    supabase.rpc('get_home_animation').then(({ data, error }) => {
+      if (cancelled || error || !data) return;
+      const m: Record<string, AnimPick> = {};
+      for (const row of data as AnimPick[]) if (row.role) m[row.role] = row;
+      setPicks(m);
+    });
     return () => { cancelled = true; };
   }, []);
 
-  // Real designs from the showcase, picked by what each scene shows.
+  // Designs for each scene: the dashboard picks win, anything unassigned
+  // falls back to a sensible pick from the hero showcase.
   const cast = useMemo(() => {
-    const refUrlOf = (d: ShowcaseItem) => d.reference_image_urls?.[0] || d.original_image_url || null;
+    const refUrlOf = (d: AnimPick) => d.reference_image_urls?.[0] || d.original_image_url || null;
     const textOnly = designs.filter((d) => (d.reference_count ?? 0) === 0);
-    const main = textOnly.find((d) => d.style === 'inkpunk') ?? textOnly[0] ?? designs[0] ?? null;
-    const ref = designs.find((d) => (d.reference_count ?? 0) > 0 && refUrlOf(d)) ?? null;
-    const others = designs.filter((d) => d !== main && d !== ref);
-    const seen = new Set<string>([main?.style ?? 'inkpunk']);
-    const styled: ShowcaseItem[] = [];
-    for (const d of others) {
+    const main = picks.main
+      ?? textOnly.find((d) => d.style === 'inkpunk') ?? textOnly[0] ?? designs[0] ?? null;
+    const ref = picks.ref
+      ?? designs.find((d) => (d.reference_count ?? 0) > 0 && refUrlOf(d)) ?? null;
+
+    const styled: AnimPick[] = [];
+    for (const r of ['style0', 'style1', 'style2'] as const) {
+      const d = picks[r];
+      if (d && !styled.some((s) => s.generation_id === d.generation_id)) styled.push(d);
+    }
+    const taken = new Set<string>(
+      [main?.generation_id, ref?.generation_id, ...styled.map((d) => d.generation_id)].filter(Boolean) as string[],
+    );
+    const seen = new Set<string>([main?.style ?? 'inkpunk', ...styled.map((d) => d.style ?? '')]);
+    const pool = designs.filter((d) => !taken.has(d.generation_id));
+    for (const d of pool) {
       if (styled.length >= 3) break;
       if (d.style && !seen.has(d.style)) { seen.add(d.style); styled.push(d); }
     }
-    for (const d of others) { if (styled.length >= 3) break; if (!styled.includes(d)) styled.push(d); }
+    for (const d of pool) {
+      if (styled.length >= 3) break;
+      if (!styled.includes(d)) styled.push(d);
+    }
     return { main, styled, ref, refUrl: ref ? refUrlOf(ref) : null };
-  }, [designs]);
+  }, [designs, picks]);
   const castRef = useRef(cast);
   castRef.current = cast;
 
