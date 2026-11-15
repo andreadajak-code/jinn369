@@ -794,7 +794,7 @@ const HomeScrollStory = () => {
         <Canvas camera={{ position: [0, 0, 10], fov: 35 }} dpr={[1, 1.5]} gl={{ alpha: true }} style={{ background: 'transparent' }}>
           <Suspense fallback={null}>
             <Scene frame={frame} designUrl={designUrl} convergeP={convergeP} rotationRef={rotationRef} zRef={zRef}
-              offsetRef={offsetRef} convergeScaleRef={convergeScaleRef} reserveRef={reserveRef} />
+              offsetRef={offsetRef} convergeScaleRef={convergeScaleRef} convergeExitRef={convergeExitRef} reserveRef={reserveRef} />
           </Suspense>
         </Canvas>
       </div>
