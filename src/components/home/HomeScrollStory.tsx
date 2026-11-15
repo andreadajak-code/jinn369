@@ -10,6 +10,7 @@ import { refCropStyle } from '@/lib/refCrop';
 import {
   HeroModel,
   HERO_PRODUCTS,
+  type ProductDef,
   type ShowcaseItem,
   type ProductId,
 } from '@/components/3d/Hero3DCarousel';
@@ -278,12 +279,14 @@ const PromptCard = ({
   refUrl,
   refCrop,
   showRef,
+  showCard,
   typedRef,
 }: {
   headline: string;
   refUrl: string | null;
   refCrop?: unknown;
   showRef: boolean;
+  showCard: boolean;
   typedRef: React.MutableRefObject<HTMLSpanElement | null>;
 }) => {
   return (
@@ -335,21 +338,27 @@ const PromptCard = ({
           )}
         </AnimatePresence>
 
-        {/* Wish card */}
-        <div className="min-w-0 flex-1 max-w-[30rem] self-center rounded-2xl bg-gradient-to-r from-primary/45 via-accent/25 to-transparent p-px">
-          <div className="rounded-[calc(1rem-1px)] border border-border/25 bg-card/70 px-3.5 py-3 shadow-[0_14px_44px_hsl(var(--background)/0.72)] backdrop-blur-xl sm:px-5 sm:py-4">
-            <p className="line-clamp-2 text-[clamp(0.85rem,3.1vw,1.12rem)] italic leading-snug text-foreground/90">
-              <span className="mr-2 inline-flex -translate-y-px items-center gap-1.5 rounded-full border border-primary/30 bg-primary/10 px-2 py-0.5 align-middle font-display text-[9px] uppercase not-italic tracking-[0.2em] text-primary/90 sm:text-[10px]">
-                <span className="h-1 w-1 rounded-full bg-accent shadow-[0_0_7px_hsl(var(--accent)/0.95)]" />
-                Wish
-              </span>
-              &ldquo;
-              <span ref={typedRef} />
-              <span className="ml-px inline-block h-[1em] w-[2px] translate-y-[0.14em] animate-pulse bg-accent align-middle" />
-              &rdquo;
-            </p>
+        {/* Wish card — fades in as the typing starts, so it never shows empty */}
+        <motion.div
+          className="min-w-0 max-w-[30rem] flex-1 self-center"
+          animate={{ opacity: showCard ? 1 : 0, y: showCard ? 0 : 10 }}
+          transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+        >
+          <div className="rounded-2xl bg-gradient-to-r from-primary/45 via-accent/25 to-transparent p-px">
+            <div className="rounded-[calc(1rem-1px)] border border-border/25 bg-card/70 px-3.5 py-3 shadow-[0_14px_44px_hsl(var(--background)/0.72)] backdrop-blur-xl sm:px-5 sm:py-4">
+              <p className="line-clamp-2 text-[clamp(0.85rem,3.1vw,1.12rem)] italic leading-snug text-foreground/90">
+                <span className="mr-2 inline-flex -translate-y-px items-center gap-1.5 rounded-full border border-primary/30 bg-primary/10 px-2 py-0.5 align-middle font-display text-[9px] uppercase not-italic tracking-[0.2em] text-primary/90 sm:text-[10px]">
+                  <span className="h-1 w-1 rounded-full bg-accent shadow-[0_0_7px_hsl(var(--accent)/0.95)]" />
+                  Wish
+                </span>
+                &ldquo;
+                <span ref={typedRef} />
+                <span className="ml-px inline-block h-[1em] w-[2px] translate-y-[0.14em] animate-pulse bg-accent align-middle" />
+                &rdquo;
+              </p>
+            </div>
           </div>
-        </div>
+        </motion.div>
       </div>
     </div>
   );
