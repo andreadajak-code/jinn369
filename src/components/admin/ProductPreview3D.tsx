@@ -68,10 +68,11 @@ interface Props {
   slug: string;
   name: string;
   color?: string;
+  model?: { url: string; scale: number; yOffset: number } | null;
 }
 
-const ProductPreview3D = ({ slug, name, color = "#231f20" }: Props) => {
-  const model = resolveModel(slug, name);
+const ProductPreview3D = ({ slug, name, color = "#231f20", model: override }: Props) => {
+  const model = override ?? resolveModel(slug, name);
 
   if (!model) {
     return (

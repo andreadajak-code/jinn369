@@ -9,7 +9,8 @@
 ## Dashboard overhaul + Printful
 - [x] Stage 1: new dashboard layout (sidebar desktop, bottom bar phones)
 - [x] Stage 2: Printful connection service + status/stores/catalog page
-- [ ] Stage 2: save Printful token (waiting on user)
-- [ ] Stage 3: 3D model library + assign Printful products
-- [ ] Stage 4: product builder, pricing, publishing
-- [ ] Stage 5: orders to Printful (needs payments)
+- [x] Stage 2: save Printful token
+- [x] Stage 3: 3D model library + assign Printful products
+- [x] Stage 4: product builder, pricing, publishing
+- [x] Stage 5: send orders to Printful as drafts
+- [ ] Later: confirm orders automatically (needs payments), webhooks, mockups, storefront reading models from library

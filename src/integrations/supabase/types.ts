@@ -403,6 +403,51 @@ export type Database = {
           },
         ]
       }
+      model_assets: {
+        Row: {
+          created_at: string
+          description: string | null
+          file_url: string
+          id: string
+          name: string
+          printful_data: Json | null
+          printful_product_id: number | null
+          printful_synced_at: string | null
+          settings: Json
+          slug: string
+          storage_path: string | null
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          description?: string | null
+          file_url: string
+          id?: string
+          name: string
+          printful_data?: Json | null
+          printful_product_id?: number | null
+          printful_synced_at?: string | null
+          settings?: Json
+          slug: string
+          storage_path?: string | null
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          description?: string | null
+          file_url?: string
+          id?: string
+          name?: string
+          printful_data?: Json | null
+          printful_product_id?: number | null
+          printful_synced_at?: string | null
+          settings?: Json
+          slug?: string
+          storage_path?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
       orders: {
         Row: {
           created_at: string
@@ -411,6 +456,8 @@ export type Database = {
           id: string
           items: Json
           notes: string | null
+          printful_order_id: number | null
+          printful_status: string | null
           shipping_address: Json | null
           status: string
           total: number
@@ -424,6 +471,8 @@ export type Database = {
           id?: string
           items?: Json
           notes?: string | null
+          printful_order_id?: number | null
+          printful_status?: string | null
           shipping_address?: Json | null
           status?: string
           total?: number
@@ -437,6 +486,8 @@ export type Database = {
           id?: string
           items?: Json
           notes?: string | null
+          printful_order_id?: number | null
+          printful_status?: string | null
           shipping_address?: Json | null
           status?: string
           total?: number
@@ -444,6 +495,87 @@ export type Database = {
           user_id?: string | null
         }
         Relationships: []
+      }
+      printful_sync_log: {
+        Row: {
+          created_at: string
+          details: Json | null
+          id: string
+          kind: string
+          message: string | null
+          ref_id: string | null
+          success: boolean
+        }
+        Insert: {
+          created_at?: string
+          details?: Json | null
+          id?: string
+          kind: string
+          message?: string | null
+          ref_id?: string | null
+          success?: boolean
+        }
+        Update: {
+          created_at?: string
+          details?: Json | null
+          id?: string
+          kind?: string
+          message?: string | null
+          ref_id?: string | null
+          success?: boolean
+        }
+        Relationships: []
+      }
+      product_printful_map: {
+        Row: {
+          created_at: string
+          currency: string
+          id: string
+          model_id: string | null
+          placement: string
+          printful_product_id: number
+          product_id: string
+          updated_at: string
+          variants: Json
+        }
+        Insert: {
+          created_at?: string
+          currency?: string
+          id?: string
+          model_id?: string | null
+          placement?: string
+          printful_product_id: number
+          product_id: string
+          updated_at?: string
+          variants?: Json
+        }
+        Update: {
+          created_at?: string
+          currency?: string
+          id?: string
+          model_id?: string | null
+          placement?: string
+          printful_product_id?: number
+          product_id?: string
+          updated_at?: string
+          variants?: Json
+        }
+        Relationships: [
+          {
+            foreignKeyName: "product_printful_map_model_id_fkey"
+            columns: ["model_id"]
+            isOneToOne: false
+            referencedRelation: "model_assets"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "product_printful_map_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: true
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       products: {
         Row: {

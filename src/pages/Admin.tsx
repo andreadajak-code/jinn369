@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Navigate } from "react-router-dom";
 import { useAuth } from "@/lib/auth";
-import { Loader2, Users, ShoppingCart, Package, Sparkles, Settings, BarChart3, Image as ImageIcon, Layout, DollarSign, PlugZap, MoreHorizontal } from "lucide-react";
+import { Loader2, Users, ShoppingCart, Package, Sparkles, Settings, BarChart3, Image as ImageIcon, Layout, DollarSign, PlugZap, MoreHorizontal, Box } from "lucide-react";
 import Header from "@/components/layout/Header";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import AdminUsers from "@/components/admin/AdminUsers";
@@ -13,6 +13,7 @@ import AdminAnalytics from "@/components/admin/AdminAnalytics";
 import AdminGenerations from "@/components/admin/AdminGenerations";
 import AdminFrontend from "@/components/admin/AdminFrontend";
 import AdminFinances from "@/components/admin/AdminFinances";
+import AdminModels from "@/components/admin/AdminModels";
 import AdminPrintful from "@/components/admin/printful/AdminPrintful";
 import PWAInstallPrompt from "@/components/admin/PWAInstallPrompt";
 
@@ -20,6 +21,7 @@ const SECTIONS = [
   { value: "analytics", label: "Overview", group: "Business", icon: BarChart3, el: <AdminAnalytics />, primary: true },
   { value: "orders", label: "Orders", group: "Business", icon: ShoppingCart, el: <AdminOrders />, primary: true },
   { value: "products", label: "Products", group: "Business", icon: Package, el: <AdminProducts />, primary: true },
+  { value: "models", label: "3D Models", group: "Business", icon: Box, el: <AdminModels /> },
   { value: "finances", label: "Finances", group: "Business", icon: DollarSign, el: <AdminFinances /> },
   { value: "printful", label: "Printful", group: "Integrations", icon: PlugZap, el: <AdminPrintful />, primary: true },
   { value: "generations", label: "Designs", group: "AI Studio", icon: ImageIcon, el: <AdminGenerations /> },
