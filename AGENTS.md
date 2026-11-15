@@ -1,0 +1,1 @@
+- Card glow/tilt effects are driven by one global pointer tracker (src/lib/glowTracker.ts) plus CSS classes in index.css (.glass-card/.glow-card glow, .glow-tilt, .glow-selected) — avoids per-card listeners and markup churn.
