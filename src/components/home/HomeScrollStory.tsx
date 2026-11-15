@@ -707,7 +707,7 @@ const HomeScrollStory = () => {
         o.x = OFF * (1 - e); o.spin = -TAU * (1 - e) * spinK; o.scale = 0.8 + 0.2 * e;
       } else if (t >= 35.2) {
         // fly off-screen in 3D like the other product exits
-        const e = easeIn(seg(t, 35.2, 35.9));
+        const e = easeIn(seg(t, 35.2, 35.7));
         o.x = OFF * e; o.spin = -TAU * 0.75 * e * spinK; o.scale = 1 - 0.15 * e;
       } else {
         o.y = Math.sin(t * 0.8) * 0.06;
