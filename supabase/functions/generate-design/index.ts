@@ -180,7 +180,7 @@ function isNanoBanana(model: string): boolean {
 // GPT Image 2.5 (Flare) — OpenAI's fastest high-quality image model.
 // Docs: /v1/images/generations + /v1/images/edits, quality low|medium|high|xhigh|max|auto,
 // native transparent background with output_format png.
-const GPT_IMAGE_2_5_MODELS = new Set(["gpt-image-2.5-flare", "gpt-image-2.5-sunburst"]);
+const GPT_IMAGE_2_5_MODELS = new Set(["gpt-image-2.5-flare", "gpt-image-2.5-sunburst", "gpt-image-2.6-flare", "gpt-image-2.6-sunburst"]);
 
 function isGptImage25(model: string): boolean {
   return GPT_IMAGE_2_5_MODELS.has(model);
@@ -396,12 +396,13 @@ Deno.serve(async (req) => {
     const guestFreeLimit: number = Number(config.guest_free_generations ?? 1);
     const modelCosts: Record<string, number> = config.model_costs ?? {
       "gpt-image-2.5-flare": 15,
+      "gpt-image-2.6-flare": 15,
       "gpt-image-1": 50,
       "gpt-image-2": 10,
       "nano-banana": 10,
       "nano-banana-pro": 80,
     };
-    const defaultModel: string = config.default_model ?? "gpt-image-2.5-flare";
+    const defaultModel: string = config.default_model ?? "gpt-image-2.6-flare";
     const model = (typeof requestedModel === "string" && modelCosts[requestedModel]) ? requestedModel : defaultModel;
     const cost = modelCosts[model] ?? 50;
 

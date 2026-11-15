@@ -18,7 +18,7 @@ interface SketchModalProps {
 /**
  * Freehand sketch pad. The result is handed back as a flat white-background
  * image so it can be attached as a reference image for image models that
- * accept visual input (currently GPT Image 2.5).
+ * accept visual input (currently GPT Image 2.6).
  */
 const SketchModal = ({ open, onClose, onConfirm }: SketchModalProps) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
