@@ -301,14 +301,7 @@ const HomeScrollStory = () => {
 
   // Autoplay loop driving the timeline
   useEffect(() => {
-    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (reduce) {
-      setSceneState({ phase: 'converge', beatIdx: BEATS.length - 1, stable: true, convergeProgress: 1 });
-      setCaption('final');
-      cameraZRef.current = 12;
-      return;
-    }
-
+    // Always autoplay — phones with "Reduce motion" on previously froze here.
     let raf = 0;
     let start = performance.now();
     let visible = true;
