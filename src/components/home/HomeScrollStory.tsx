@@ -1,6 +1,7 @@
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { Environment } from '@react-three/drei';
+import * as THREE from 'three';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Link } from 'react-router-dom';
 import { Image as ImageIcon, Wand2 } from 'lucide-react';
@@ -189,7 +190,7 @@ const ConvergeGroup = ({ scaleRef }: { scaleRef: React.MutableRefObject<number> 
   const ref = useRef<any>(null);
 
   // Bounding box of the whole formation, from the real model extents.
-  const { bboxW, bboxH, cx, minX, maxX, minY, maxY } = useMemo(() => {
+  const { bboxW, cx, minY, maxY } = useMemo(() => {
     let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
     for (const p of SHOWCASE_PRODUCTS) {
       const s = isMobile ? p.mobileScale : p.scale;
@@ -200,7 +201,7 @@ const ConvergeGroup = ({ scaleRef }: { scaleRef: React.MutableRefObject<number> 
       minY = Math.min(minY, y);
       maxY = Math.max(maxY, y + p.size[1] * s);
     }
-    return { bboxW: maxX - minX, bboxH: maxY - minY, cx: (minX + maxX) / 2, minX, maxX, minY, maxY };
+    return { bboxW: maxX - minX, cx: (minX + maxX) / 2, minY, maxY };
   }, [isMobile]);
 
   // Auto-fit: shrink the formation until every product sits fully inside the frame.
