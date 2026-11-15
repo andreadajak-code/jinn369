@@ -665,8 +665,6 @@ const HomeScrollStory = () => {
         </Canvas>
       </div>
 
-      {/* readability vignette under the caption stack */}
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[56%] bg-gradient-to-t from-background/95 via-background/55 to-transparent" />
 
       {/* Caption stack + permanent CTA */}
       <div className="absolute inset-x-0 bottom-5 z-20 flex flex-col items-center gap-3 px-4 sm:bottom-8 sm:gap-4">
