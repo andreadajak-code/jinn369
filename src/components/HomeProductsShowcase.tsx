@@ -25,7 +25,7 @@ export interface ProductDef {
 export const SHOWCASE_PRODUCTS: ProductDef[] = [
   { id: "bottle", url: "/models/bottle-webshop.glb", scale: 10.0, yOffset: 0.2, xPos: -4.2, fromLeft: true, color: "#ffffff", mobileXPos: 0.95, mobileYOffset: -1.15, mobileScale: 5.0, size: [0.077, 0.281] },
   { id: "tshirt", url: "/models/tshirt_webshop.glb", scale: 4.5, yOffset: -1.0, xPos: -1.6, fromLeft: true, color: "#ec4899", mobileXPos: -0.95, mobileYOffset: 1.5, mobileScale: 2.6, size: [0.603, 0.727] },
-  { id: "hoodie", url: "/models/hoodie-webshop.glb", scale: 4.2, yOffset: -1.0, xPos: 1.6, fromLeft: false, color: "#22d3ee", mobileXPos: -0.95, mobileYOffset: -1.1, mobileScale: 2.5, size: [0.64, 1.037] },
+  { id: "hoodie", url: "/models/hoodie-webshop.glb", scale: 4.2, yOffset: -1.0, xPos: 1.6, fromLeft: false, color: "#22d3ee", mobileXPos: -0.95, mobileYOffset: -1.5, mobileScale: 2.5, size: [0.64, 1.037] },
   { id: "cap", url: "/models/cap_webshop.glb", scale: 1.0, yOffset: 0.8, xPos: 4.2, fromLeft: false, color: "#231f20", mobileXPos: 0.95, mobileYOffset: 1.9, mobileScale: 0.62, size: [1.756, 1.708] },
 ];
 const PRODUCTS = SHOWCASE_PRODUCTS;
