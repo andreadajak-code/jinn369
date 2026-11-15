@@ -616,6 +616,7 @@ const HomeScrollStory = () => {
   const zRef = useRef(10);
   const offsetRef = useRef<Offset>({ x: 0, y: 0, spin: 0, scale: 0.0001 });
   const convergeScaleRef = useRef(1);
+  const convergeExitRef = useRef(0);
   const reserveRef = useRef(0.45);
   const typedRef = useRef<HTMLSpanElement | null>(null);
   const ringRef = useRef<SVGCircleElement | null>(null);
