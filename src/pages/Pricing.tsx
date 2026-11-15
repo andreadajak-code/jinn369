@@ -56,7 +56,7 @@ const Pricing = () => {
       <Header />
       <main className="relative z-10 pt-32 pb-20 px-4">
         <div className="container mx-auto max-w-6xl">
-          <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="text-center mb-12">
+          <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1 }} className="text-center mb-12">
             <h1 className="font-display text-4xl md:text-6xl font-bold text-gradient-violet mb-4">
               Fuel Your Magic
             </h1>
@@ -87,10 +87,10 @@ const Pricing = () => {
                 return (
                   <motion.div
                     key={plan.id}
-                    initial={{ opacity: 0, y: 30 }}
-                    animate={{ opacity: 1, y: 0 }}
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
                     transition={{ delay: i * 0.1 }}
-                    className={`relative glass-card glow-tilt glow-shimmer rounded-2xl p-8 ${featured ? "glow-selected border-primary/60 shadow-glow-violet md:scale-[1.03]" : ""}`}
+                    className={`relative glass-card glow-tilt glow-shimmer rounded-2xl p-8 ${featured ? "glow-selected border-primary/60 shadow-glow-violet" : ""}`}
                   >
                     {plan.badge && (
                       <div className="absolute -top-3 left-1/2 -translate-x-1/2 bg-gradient-to-r from-jinn-violet to-jinn-violet-glow text-primary-foreground text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wider">{plan.badge}</div>
@@ -126,10 +126,10 @@ const Pricing = () => {
               {packs.map((pack, i) => (
                 <motion.div
                   key={pack.id}
-                  initial={{ opacity: 0, y: 30 }}
-                  animate={{ opacity: 1, y: 0 }}
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
                   transition={{ delay: i * 0.1 }}
-                  className={`relative glass-card glow-tilt glow-shimmer rounded-2xl p-8 ${pack.badge === "Popular" ? "glow-selected border-accent/60 shadow-glow-ember md:scale-[1.03]" : ""}`}
+                  className={`relative glass-card glow-tilt glow-shimmer rounded-2xl p-8 ${pack.badge === "Popular" ? "glow-selected border-accent/60 shadow-glow-ember" : ""}`}
                 >
                   {pack.badge && (
                     <div className="absolute -top-3 left-1/2 -translate-x-1/2 bg-gradient-to-r from-jinn-ember to-jinn-ember-glow text-primary-foreground text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wider">{pack.badge}</div>
