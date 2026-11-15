@@ -316,6 +316,8 @@ const menuItemV: Variants = {
   exit: { opacity: 0, transition: { duration: 0.2 } },
 };
 
+const holdV: Variants = { hidden: { opacity: 1 }, show: { opacity: 1 }, exit: { opacity: 1, transition: { duration: 0.7 } } };
+
 /** Headline whose letters rise out of depth and tip away again. */
 const KineticText = ({ text, className = '', as = 'h2' }: { text: string; className?: string; as?: 'h2' | 'p' }) => {
   const Tag = as === 'h2' ? motion.h2 : motion.p;
@@ -792,7 +794,7 @@ const HomeScrollStory = () => {
             <AnimatePresence>
               {cap && (
                 <motion.div key={cap[1]} className="absolute inset-x-0 bottom-0 flex items-baseline justify-center gap-2.5 text-center"
-                  initial={{ opacity: 1 }} animate={{ opacity: 1 }} exit={{ opacity: 1, transition: { duration: 0.6 } }}>
+                  initial="hidden" animate="show" exit="exit" variants={holdV}>
                   <motion.span key={cap[0]} className="font-display text-[10px] tracking-[0.3em] text-accent sm:text-xs"
                     initial={{ opacity: 0, y: 10, rotateX: -90 }} animate={{ opacity: 1, y: 0, rotateX: 0 }} exit={{ opacity: 0, y: -8, rotateX: 90 }}
                     transition={{ duration: 0.6, ease: EASE }} style={{ transformPerspective: 400 }}>
@@ -825,7 +827,7 @@ const HomeScrollStory = () => {
               )}
               {frame.panel === 'none' && (frame.caption === 'finale1' || frame.caption === 'finale2') && (
                 <motion.div key={frame.caption} className="absolute inset-x-0 bottom-0 pb-2 text-center"
-                  initial={{ opacity: 1 }} animate={{ opacity: 1 }} exit={{ opacity: 1, transition: { duration: 0.7 } }}>
+                  initial="hidden" animate="show" exit="exit" variants={holdV}>
                   {frame.caption === 'finale1' ? (
                     <KineticText text="Your wish, our command." className="font-display text-[clamp(1.6rem,6.4vw,3.4rem)] font-medium tracking-tight drop-shadow-[0_0_26px_hsl(var(--primary)/0.4)]" />
                   ) : (
