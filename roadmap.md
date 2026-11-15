@@ -1,0 +1,2 @@
+- [x] Upgrade default image model to GPT Image 2.6
+- [x] Fix homepage animation not animating on phones
