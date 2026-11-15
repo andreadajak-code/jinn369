@@ -233,7 +233,8 @@
 
 /* Jinn logo — jinn wordmark always visible; lamp + smoke appear on hover */
 .jinn-logo { overflow: visible; }
-.jinn-logo .jinn-jinn { fill: hsl(var(--foreground)); }
+.jinn-logo .jinn-jinn { fill: hsl(var(--foreground)); transition: fill 0.4s ease; }
+.jinn-logo:hover .jinn-jinn { fill: hsl(var(--jinn-ember)); }
 .jinn-logo .jinn-lamp,
 .jinn-logo .jinn-smoke {
   opacity: 0;
