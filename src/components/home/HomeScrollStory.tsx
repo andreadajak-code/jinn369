@@ -255,11 +255,12 @@ const ConvergeGroup = ({ scaleRef, exitRef }: { scaleRef: React.MutableRefObject
 };
 
 const Scene = ({
-  frame, designUrl, convergeP, rotationRef, zRef, offsetRef, convergeScaleRef, reserveRef,
+  frame, designUrl, convergeP, rotationRef, zRef, offsetRef, convergeScaleRef, convergeExitRef, reserveRef,
 }: {
   frame: Frame; designUrl: string | null; convergeP: number;
   rotationRef: React.MutableRefObject<number>; zRef: React.MutableRefObject<number>;
   offsetRef: React.MutableRefObject<Offset>; convergeScaleRef: React.MutableRefObject<number>;
+  convergeExitRef: React.MutableRefObject<number>;
   reserveRef: React.MutableRefObject<number>;
 }) => {
   const product = HERO_PRODUCTS.find((p) => p.id === frame.product)!;
@@ -281,7 +282,7 @@ const Scene = ({
       )}
       {frame.phase === 'converge' && (
         <ScrollContext.Provider value={{ progress: convergeP }}>
-          <ConvergeGroup scaleRef={convergeScaleRef} />
+          <ConvergeGroup scaleRef={convergeScaleRef} exitRef={convergeExitRef} />
         </ScrollContext.Provider>
       )}
     </>
