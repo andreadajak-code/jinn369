@@ -557,7 +557,7 @@ const HomeScrollStory = () => {
       if (p < CONVERGE_END) {
         const cp = (p - CONVERGE_START) / (CONVERGE_END - CONVERGE_START);
         cameraZRef.current = 12;
-        offsetRef.current = { x: 0, y: 0, spin: 0, scale: 1 };
+        offsetRef.current = { x: 0, y: 0, spin: 0, scale: 0.0001 };
         convergeScaleRef.current = 1;
         if (typedRef.current) typedRef.current.textContent = '';
 
@@ -580,7 +580,7 @@ const HomeScrollStory = () => {
       /* ---------------- converged hold ---------------- */
       if (p < FINAL_END) {
         cameraZRef.current = 12;
-        offsetRef.current = { x: 0, y: 0, spin: 0, scale: 1 };
+        offsetRef.current = { x: 0, y: 0, spin: 0, scale: 0.0001 };
         convergeScaleRef.current = 1;
         if (lastConvergeProgress !== 1) {
           lastConvergeProgress = 1;
@@ -598,7 +598,7 @@ const HomeScrollStory = () => {
         const t = (p - FINAL_END) / (OUTRO_END - FINAL_END);
         const e = easeInCubic(t);
         cameraZRef.current = 12;
-        offsetRef.current = { x: 0, y: 0, spin: 0, scale: 1 };
+        offsetRef.current = { x: 0, y: 0, spin: 0, scale: 0.0001 };
         convergeScaleRef.current = 1 - 0.995 * e;
         if (lastCaption !== 'none') {
           lastCaption = 'none';
