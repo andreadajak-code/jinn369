@@ -369,9 +369,9 @@ const SketchThumb = ({ className = '' }: { className?: string }) => (
 );
 
 const PromptCard = ({
-  frame, styleLabel, styleOptions, typedRef, ringRef, thumbUrl,
+  frame, styleLabel, styleOptions, mainStyle, typedRef, ringRef, thumbUrl,
 }: {
-  frame: Frame; styleLabel: string; styleOptions: string[];
+  frame: Frame; styleLabel: string; styleOptions: string[]; mainStyle: string;
   typedRef: React.MutableRefObject<HTMLSpanElement | null>;
   ringRef: React.MutableRefObject<SVGCircleElement | null>;
   thumbUrl: string | null;
@@ -387,14 +387,17 @@ const PromptCard = ({
           transition={{ duration: 0.4, ease: EASE }}
           className="absolute bottom-[calc(100%-2.6rem)] right-2 z-40 w-56 origin-bottom-right rounded-xl border border-accent/20 bg-background/95 p-1.5 shadow-2xl backdrop-blur sm:right-auto sm:left-[11.5rem]"
         >
-          {styleOptions.map((s, i) => (
-            <Tap key={s + i} on={frame.tap === `style-${i}`} className="w-full">
+          {[mainStyle, ...styleOptions].map((s, j) => {
+            const i = j - 1;
+            return (
+            <Tap key={s + j} on={frame.tap === `style-${i}`} className="w-full">
               <span className={`flex w-full flex-col rounded-md px-3 py-1.5 text-left transition-colors duration-300 ${frame.activeStyle === i ? 'bg-accent/15' : ''}`}>
                 <span className="text-sm leading-tight">{STYLE_LABELS[s] ?? s}</span>
                 <span className="text-[10px] uppercase tracking-wider text-muted-foreground">{STYLE_HINTS[s] ?? ''}</span>
               </span>
             </Tap>
-          ))}
+            );
+          })}
         </motion.div>
       )}
     </AnimatePresence>
@@ -693,6 +696,8 @@ const HomeScrollStory = () => {
   const designUrl = designFor(frame.design);
   const thumbUrl = frame.design === 'loader' || frame.design === 'none' ? null : designUrl;
   const styleOptions = [0, 1, 2].map((i) => cast.styled[i]?.style ?? ['synthwave', 'darkfeminine', 'retrofuturist'][i]);
+  // keep the list honest: no style repeated in the menu
+  for (let i = 0; i < 3; i++) if (styleOptions.indexOf(styleOptions[i]) !== i || styleOptions[i] === (cast.main?.style ?? 'inkpunk')) styleOptions[i] = ['synthwave', 'darkfeminine', 'retrofuturist', 'popart'].find((x) => !styleOptions.includes(x) && x !== cast.main?.style) ?? styleOptions[i];
   const styleLabel = frame.activeStyle >= 0 ? STYLE_LABELS[styleOptions[frame.activeStyle]] ?? 'Inkpunk' : STYLE_LABELS[cast.main?.style ?? 'inkpunk'] ?? 'Inkpunk';
   const cap = CAPTIONS[frame.caption];
 
@@ -739,7 +744,7 @@ const HomeScrollStory = () => {
             {(frame.panel === 'prompt' || frame.panel === 'sketch') && (
               <motion.div key="prompt" className="absolute inset-x-0 bottom-0 flex justify-center" initial={{ opacity: 0, y: 16, filter: 'blur(6px)' }} animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }} exit={{ opacity: 0, y: -8, filter: 'blur(4px)' }} transition={{ duration: 0.55, ease: EASE }}>
                 <div className={`w-full max-w-xl transition-all duration-500 ${frame.panel === 'sketch' ? 'scale-95 opacity-0 blur-sm' : ''}`}>
-                  <PromptCard frame={frame} styleLabel={styleLabel} styleOptions={styleOptions} typedRef={typedRef} ringRef={ringRef} thumbUrl={thumbUrl} />
+                  <PromptCard frame={frame} styleLabel={styleLabel} styleOptions={styleOptions} mainStyle={cast.main?.style ?? 'inkpunk'} typedRef={typedRef} ringRef={ringRef} thumbUrl={thumbUrl} />
                 </div>
                 <AnimatePresence>
                   {frame.panel === 'sketch' && (
