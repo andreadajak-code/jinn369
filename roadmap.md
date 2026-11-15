@@ -5,6 +5,12 @@
 - [x] Overhaul homepage animation: better graphics for reference thumbnails and prompt cards, better motion; keep concept and content unchanged
 - [x] Make the improved animation look great on all screen sizes (auto-fit for beat products and the finale)
 - [x] Mobile finale: all four products fit fully on screen (nothing cropped)
+- [x] Home animation: long style names no longer push the send button out of the card
+- [x] Home animation: remove the pause between the first design landing and the style changes
+- [ ] Home animation: choose which designs appear from the dashboard (like the old hero showcase)
+- [ ] Model picker: bring it back with both GPT Image 2.5 and GPT Image 2.6
+- [ ] Model picker: all four variants (2.5 Flare, 2.5 Sunburst, 2.6 Flare, 2.6 Sunburst)
+- [ ] Model picker: GPT Image 2.6 Sunburst is the default model
 
 ## Dashboard overhaul + Printful
 - [x] Stage 1: new dashboard layout (sidebar desktop, bottom bar phones)

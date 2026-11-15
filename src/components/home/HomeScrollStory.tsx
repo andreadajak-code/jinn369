@@ -23,13 +23,13 @@ import { PRODUCT_LIST, PRODUCTS } from '@/data/products';
 /*  8.0  Describe  — empty prompt, typed quickly, then Send            */
 /* 11.1  Conjure   — prompt card blurs, same loader as the shop        */
 /* 12.7  Reveal    — the design lands on the product                   */
-/* 16.2  Styles    — style dropdown, real designs made in each style   */
-/* 23.2  Reference — add image → Upload → Ref 1 → new wish → conjure   */
-/* 31.2  Product   — same design moves to the hoodie                   */
-/* 35.2  Finale    — all four products, then they fold back to Choose  */
+/* 13.7  Styles    — style dropdown, real designs made in each style   */
+/* 20.7  Reference — add image → Upload → Ref 1 → new wish → conjure   */
+/* 28.7  Product   — same design moves to the hoodie                   */
+/* 32.7  Finale    — all four products, then they fold back to Choose  */
 /* ================================================================== */
 
-const LOOP = 42.2;
+const LOOP = 39.7;
 const TAU = Math.PI * 2;
 const EASE = [0.22, 1, 0.36, 1] as const;
 
@@ -58,8 +58,8 @@ const FALLBACK_REF_PROMPT = 'Make him the captain at the helm';
 
 // Timeline marks (seconds)
 const TYPE1: [number, number] = [8.8, 10.2];
-const TYPE2: [number, number] = [27.0, 28.0];
-const STYLE_AT = (i: number) => 18.0 + 1.6 * i;
+const TYPE2: [number, number] = [24.5, 25.5];
+const STYLE_AT = (i: number) => 15.5 + 1.6 * i;
 
 /* ------------------------------------------------------------------ */
 /*  Discrete frame state (React re-renders only when this changes)     */
@@ -109,11 +109,11 @@ const frameAt = (t: number): Frame => {
   if (t < 11.1) { f.caption = 'describe'; if (within(t, 10.25, 11.1)) f.tap = 'send'; return f; }
   if (t < 12.7) { f.caption = 'conjure'; f.generating = true; f.design = 'loader'; return f; }
   f.design = 'main';
-  if (t < 16.2) { f.caption = 'reveal'; return f; }
-  if (t < 23.2) {
+  if (t < 13.7) { f.caption = 'reveal'; return f; }
+  if (t < 20.7) {
     f.caption = 'styles';
-    f.menuOpen = within(t, 17.0, 22.6);
-    if (within(t, 16.5, 17.1)) f.tap = 'style';
+    f.menuOpen = within(t, 14.5, 20.1);
+    if (within(t, 14.0, 14.6)) f.tap = 'style';
     for (let i = 0; i < 3; i++) {
       const at = STYLE_AT(i);
       if (within(t, at - 0.35, at + 0.4)) f.tap = `style-${i}`;
@@ -122,33 +122,33 @@ const frameAt = (t: number): Frame => {
     return f;
   }
   f.activeStyle = 2;
-  if (t < 31.2) {
+  if (t < 28.7) {
     f.caption = 'reference';
     f.design = 'style2';
-    if (within(t, 23.6, 24.2)) f.tap = 'image';
-    f.imageMenuOpen = within(t, 24.1, 25.6);
-    if (within(t, 24.9, 25.6)) f.tap = 'upload';
-    f.refShowcase = within(t, 25.6, 27.4);
-    if (t >= 26.0) f.refAttached = true;
-    if (within(t, 28.05, 28.8)) f.tap = 'send';
-    if (within(t, 28.8, 30.4)) { f.generating = true; f.design = 'loader'; }
-    if (t >= 30.4) f.design = 'ref';
+    if (within(t, 21.1, 21.7)) f.tap = 'image';
+    f.imageMenuOpen = within(t, 21.6, 23.1);
+    if (within(t, 22.4, 23.1)) f.tap = 'upload';
+    f.refShowcase = within(t, 23.1, 24.9);
+    if (t >= 23.5) f.refAttached = true;
+    if (within(t, 25.55, 26.3)) f.tap = 'send';
+    if (within(t, 26.3, 27.9)) { f.generating = true; f.design = 'loader'; }
+    if (t >= 27.9) f.design = 'ref';
     return f;
   }
   f.design = 'ref';
   f.refAttached = true;
-  if (t < 35.2) {
+  if (t < 32.7) {
     f.caption = 'product'; f.panel = 'picker';
-    if (within(t, 31.8, 32.6)) f.tap = 'hoodie';
-    f.picked = t >= 32.2 ? 'hoodie' : 'tshirt';
-    f.product = t >= 33.2 ? 'hoodie' : 'tshirt';
+    if (within(t, 29.3, 30.1)) f.tap = 'hoodie';
+    f.picked = t >= 29.7 ? 'hoodie' : 'tshirt';
+    f.product = t >= 30.7 ? 'hoodie' : 'tshirt';
     return f;
   }
   f.product = 'hoodie';
-  f.panel = t >= 41.5 ? 'picker' : 'none';
+  f.panel = t >= 39.0 ? 'picker' : 'none';
   f.picked = null;
-  f.phase = t < 35.7 ? 'single' : t < 42.1 ? 'converge' : 'empty';
-  f.caption = t < 38.6 ? 'finale1' : t < 41.4 ? 'finale2' : 'choose';
+  f.phase = t < 33.2 ? 'single' : t < 39.6 ? 'converge' : 'empty';
+  f.caption = t < 36.1 ? 'finale1' : t < 38.9 ? 'finale2' : 'choose';
   return f;
 };
 
@@ -361,11 +361,14 @@ const KineticText = ({ text, className = '', as = 'h2' }: { text: string; classN
 
 const roundBtn = 'w-9 h-9 aspect-square rounded-full bg-background/60 backdrop-blur-md text-foreground border border-accent/20 flex items-center justify-center shrink-0 transition-all duration-500';
 const pillBtn = 'h-9 px-3 rounded-full bg-background/60 backdrop-blur-md text-foreground border border-accent/20 flex items-center gap-1.5 text-[11px] uppercase tracking-wider shrink-0 transition-all duration-500';
+// Same pill, but allowed to shrink so a long style name truncates with an
+// ellipsis instead of pushing the send button out of the card.
+const pillBtnFit = 'h-9 px-3 rounded-full bg-background/60 backdrop-blur-md text-foreground border border-accent/20 flex items-center gap-1.5 text-[11px] uppercase tracking-wider min-w-0 transition-all duration-500';
 
 /** Wraps a control; when `on`, a cursor glides onto it and presses. */
 const Tap = ({ on, children, className = '' }: { on: boolean; children: React.ReactNode; className?: string }) => (
-  <span className={`relative inline-flex ${className}`}>
-    <motion.span className="inline-flex w-full" animate={{ scale: on ? [1, 1, 0.9, 1] : 1 }} transition={{ duration: 0.8, times: [0, 0.45, 0.6, 1] }}>
+  <span className={`relative inline-flex min-w-0 ${className}`}>
+    <motion.span className="inline-flex w-full min-w-0" animate={{ scale: on ? [1, 1, 0.9, 1] : 1 }} transition={{ duration: 0.8, times: [0, 0.45, 0.6, 1] }}>
       {children}
     </motion.span>
     <AnimatePresence>
@@ -563,12 +566,12 @@ const PromptCard = ({
               <span className="hidden sm:inline">GPT Image 2.6</span>
             </span>
           </Item>
-          <Item>
+          <Item className="min-w-0">
             <Tap on={frame.tap === 'style'}>
-              <span className={`${pillBtn} ${frame.menuOpen ? 'border-accent/60' : ''}`}>
+              <span className={`${pillBtnFit} ${frame.menuOpen ? 'border-accent/60' : ''}`}>
                 <Palette className="h-3.5 w-3.5 text-accent" />
                 <AnimatePresence mode="popLayout">
-                  <motion.span key={styleLabel} initial={{ opacity: 0, y: 8, rotateX: -80 }} animate={{ opacity: 1, y: 0, rotateX: 0 }} exit={{ opacity: 0, y: -8, rotateX: 80 }} transition={{ duration: 0.45, ease: EASE }} className="max-w-[110px] truncate">
+                  <motion.span key={styleLabel} initial={{ opacity: 0, y: 8, rotateX: -80 }} animate={{ opacity: 1, y: 0, rotateX: 0 }} exit={{ opacity: 0, y: -8, rotateX: 80 }} transition={{ duration: 0.45, ease: EASE }} className="min-w-0 max-w-[110px] truncate">
                     {styleLabel}
                   </motion.span>
                 </AnimatePresence>
@@ -605,8 +608,13 @@ const CAPTIONS: Record<Caption, [string, string] | null> = {
 /*  Main                                                               */
 /* ------------------------------------------------------------------ */
 
+/** A design row from get_home_animation(): the showcase shape, keyed by scene role. */
+type AnimPick = Omit<ShowcaseItem, 'slot'> & { role?: string };
+
 const HomeScrollStory = () => {
   const [designs, setDesigns] = useState<ShowcaseItem[]>([]);
+  // Dashboard picks: which design plays each scene (main / style0-2 / ref).
+  const [picks, setPicks] = useState<Record<string, AnimPick>>({});
   const [frame, setFrame] = useState<Frame>(() => frameAt(0));
   const [convergeP, setConvergeP] = useState(0);
   // Same live, frame-by-frame conjure animation the shop uses (a static SVG would freeze on a 3D texture).
@@ -640,25 +648,46 @@ const HomeScrollStory = () => {
     supabase.rpc('get_hero_showcase').then(({ data, error }) => {
       if (!cancelled && !error && data) setDesigns(data as ShowcaseItem[]);
     });
+    // The dashboard chooses the designs for each scene; the showcase is the fallback pool.
+    supabase.rpc('get_home_animation').then(({ data, error }) => {
+      if (cancelled || error || !data) return;
+      const m: Record<string, AnimPick> = {};
+      for (const row of data as AnimPick[]) if (row.role) m[row.role] = row;
+      setPicks(m);
+    });
     return () => { cancelled = true; };
   }, []);
 
-  // Real designs from the showcase, picked by what each scene shows.
+  // Designs for each scene: the dashboard picks win, anything unassigned
+  // falls back to a sensible pick from the hero showcase.
   const cast = useMemo(() => {
-    const refUrlOf = (d: ShowcaseItem) => d.reference_image_urls?.[0] || d.original_image_url || null;
+    const refUrlOf = (d: AnimPick) => d.reference_image_urls?.[0] || d.original_image_url || null;
     const textOnly = designs.filter((d) => (d.reference_count ?? 0) === 0);
-    const main = textOnly.find((d) => d.style === 'inkpunk') ?? textOnly[0] ?? designs[0] ?? null;
-    const ref = designs.find((d) => (d.reference_count ?? 0) > 0 && refUrlOf(d)) ?? null;
-    const others = designs.filter((d) => d !== main && d !== ref);
-    const seen = new Set<string>([main?.style ?? 'inkpunk']);
-    const styled: ShowcaseItem[] = [];
-    for (const d of others) {
+    const main = picks.main
+      ?? textOnly.find((d) => d.style === 'inkpunk') ?? textOnly[0] ?? designs[0] ?? null;
+    const ref = picks.ref
+      ?? designs.find((d) => (d.reference_count ?? 0) > 0 && refUrlOf(d)) ?? null;
+
+    const styled: AnimPick[] = [];
+    for (const r of ['style0', 'style1', 'style2'] as const) {
+      const d = picks[r];
+      if (d && !styled.some((s) => s.generation_id === d.generation_id)) styled.push(d);
+    }
+    const taken = new Set<string>(
+      [main?.generation_id, ref?.generation_id, ...styled.map((d) => d.generation_id)].filter(Boolean) as string[],
+    );
+    const seen = new Set<string>([main?.style ?? 'inkpunk', ...styled.map((d) => d.style ?? '')]);
+    const pool = designs.filter((d) => !taken.has(d.generation_id));
+    for (const d of pool) {
       if (styled.length >= 3) break;
       if (d.style && !seen.has(d.style)) { seen.add(d.style); styled.push(d); }
     }
-    for (const d of others) { if (styled.length >= 3) break; if (!styled.includes(d)) styled.push(d); }
+    for (const d of pool) {
+      if (styled.length >= 3) break;
+      if (!styled.includes(d)) styled.push(d);
+    }
     return { main, styled, ref, refUrl: ref ? refUrlOf(ref) : null };
-  }, [designs]);
+  }, [designs, picks]);
   const castRef = useRef(cast);
   castRef.current = cast;
 
@@ -699,21 +728,21 @@ const HomeScrollStory = () => {
       else if (t < 3.5) {
         const e = easeOut(seg(t, 1.8, 3.5));
         o.x = OFF * (1 - e); o.spin = -TAU * (1 - e) * spinK; o.scale = 0.8 + 0.2 * e;
-      } else if (within(t, 32.4, 33.2)) {
-        const e = easeIn(seg(t, 32.4, 33.2));
+      } else if (within(t, 29.9, 30.7)) {
+        const e = easeIn(seg(t, 29.9, 30.7));
         o.x = -OFF * e; o.spin = TAU * 0.75 * e * spinK; o.scale = 1 - 0.15 * e;
-      } else if (within(t, 33.2, 34.8)) {
-        const e = easeOut(seg(t, 33.2, 34.8));
+      } else if (within(t, 30.7, 32.3)) {
+        const e = easeOut(seg(t, 30.7, 32.3));
         o.x = OFF * (1 - e); o.spin = -TAU * (1 - e) * spinK; o.scale = 0.8 + 0.2 * e;
-      } else if (t >= 35.2) {
+      } else if (t >= 32.7) {
         // fly off-screen in 3D like the other product exits
         // exact reverse of its entrance: spin back out to the side it came from
-        const e = 1 - easeOut(1 - seg(t, 35.2, 35.7));
+        const e = 1 - easeOut(1 - seg(t, 32.7, 33.2));
         o.x = OFF * e; o.spin = -TAU * e * spinK; o.scale = 1 - 0.2 * e;
       } else {
         o.y = Math.sin(t * 0.8) * 0.06;
         o.spin = Math.sin(t * 0.5) * 0.07 * spinK;
-        const lands = [12.7, 30.4, ...[0, 1, 2].map(STYLE_AT)];
+        const lands = [12.7, 27.9, ...[0, 1, 2].map(STYLE_AT)];
         for (const a of lands) {
           const k = seg(t, a, a + 0.8);
           if (k > 0 && k < 1) o.scale = 1 + 0.045 * Math.sin(k * Math.PI);
@@ -724,7 +753,7 @@ const HomeScrollStory = () => {
       zRef.current = f.phase === 'converge' ? 12 : 10;
       convergeScaleRef.current = 1;
       convergeExitRef.current = 0;
-      const cp = Math.round(easeInOut(t < 39.3 ? seg(t, 35.7, 38.4) : 1 - seg(t, 39.3, 42.0)) * 100) / 100;
+      const cp = Math.round(easeInOut(t < 36.8 ? seg(t, 33.2, 35.9) : 1 - seg(t, 36.8, 39.5)) * 100) / 100;
       if (cp !== lastCP && f.phase === 'converge') { lastCP = cp; setConvergeP(cp); }
 
       // ---- prompt typing (DOM, no re-render) — quick, like a confident typist
@@ -732,15 +761,15 @@ const HomeScrollStory = () => {
       const p1 = c.main?.prompt?.trim() || FALLBACK_PROMPT;
       const p2 = c.ref?.prompt?.trim() || FALLBACK_REF_PROMPT;
       let text = '';
-      if (within(t, 8, 26.6)) text = typed(p1, t, TYPE1);
-      else if (within(t, 26.6, 35.2)) text = typed(p2, t, TYPE2);
+      if (within(t, 8, 24.1)) text = typed(p1, t, TYPE1);
+      else if (within(t, 24.1, 32.7)) text = typed(p2, t, TYPE2);
       if (typedRef.current && typedRef.current.textContent !== text) typedRef.current.textContent = text;
 
       // ---- progress ring: eases to 95%, then completes
       if (ringRef.current) {
         let p = 0;
         if (within(t, 11.1, 12.7)) p = easeOut(seg(t, 11.1, 12.6));
-        else if (within(t, 28.8, 30.4)) p = easeOut(seg(t, 28.8, 30.3));
+        else if (within(t, 26.3, 27.9)) p = easeOut(seg(t, 26.3, 27.8));
         ringRef.current.style.strokeDashoffset = String(106.8 * (1 - p));
       }
 

@@ -47,10 +47,19 @@ const STYLES = [
 type StyleId = typeof STYLES[number]["id"];
 
 const MODELS = [
-  { id: "gpt-image-2.6-flare", label: "GPT Image 2.6", cost: 15, hint: "Best all-round · transparent" },
+  { id: "gpt-image-2.6-sunburst", label: "GPT Image 2.6 Sunburst", cost: 25, hint: "Quality-first · default · transparent" },
+  { id: "gpt-image-2.6-flare", label: "GPT Image 2.6 Flare", cost: 15, hint: "Fast · best all-round · transparent" },
+  { id: "gpt-image-2.5-flare", label: "GPT Image 2.5 Flare", cost: 15, hint: "Previous gen · fast · transparent" },
+  { id: "gpt-image-2.5-sunburst", label: "GPT Image 2.5 Sunburst", cost: 25, hint: "Previous gen · quality · transparent" },
 ] as const;
 
 type ModelId = typeof MODELS[number]["id"];
+
+// Models that take a sketch (or reference image) as input — the GPT Image 2.5+ family.
+const SKETCH_MODELS: ModelId[] = [
+  "gpt-image-2.6-flare", "gpt-image-2.6-sunburst",
+  "gpt-image-2.5-flare", "gpt-image-2.5-sunburst",
+];
 
 // Background removers (only used for models that don't natively produce transparency,
 // i.e. everything except gpt-image-1). Lets us A/B different fal.ai cutout models.
@@ -90,7 +99,7 @@ const Shop = () => {
   const [style, setStyle] = useState<StyleId>("inkpunk");
   const [customStylePrompt, setCustomStylePrompt] = useState("");
   const [enhancing, setEnhancing] = useState(false);
-  const [model, setModel] = useState<ModelId>("gpt-image-2.6-flare");
+  const [model, setModel] = useState<ModelId>("gpt-image-2.6-sunburst");
   const [bgRemover, setBgRemover] = useState<BgRemoverId>("pixelcut");
   // Controlled open-state for the prompt-card dropdowns so we can close them
   // explicitly when the user picks/uploads — Radix's auto-close is unreliable
@@ -181,6 +190,9 @@ const Shop = () => {
     let cancelled = false;
     const FALLBACK_ETA: Record<string, number> = {
       "gpt-image-2.6-flare": 15,
+      "gpt-image-2.6-sunburst": 20,
+      "gpt-image-2.5-flare": 15,
+      "gpt-image-2.5-sunburst": 20,
     };
     const fetchEta = async (attempt = 0): Promise<void> => {
       try {
@@ -802,8 +814,8 @@ const Shop = () => {
                           </PopoverContent>
                         </Popover>
 
-                        {/* Sketch pad — only for models that accept sketch/image input (GPT Image 2.6) */}
-                        {model === "gpt-image-2.6-flare" && (
+                        {/* Sketch pad — only for models that accept sketch/image input (GPT Image 2.5+) */}
+                        {SKETCH_MODELS.includes(model) && (
                           <button
                             type="button"
                             disabled={generating}

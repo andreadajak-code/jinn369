@@ -403,6 +403,38 @@ export type Database = {
           },
         ]
       }
+      home_animation_slots: {
+        Row: {
+          created_at: string
+          generation_id: string
+          ref_crop: Json | null
+          role: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          generation_id: string
+          ref_crop?: Json | null
+          role: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          generation_id?: string
+          ref_crop?: Json | null
+          role?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "home_animation_slots_generation_id_fkey"
+            columns: ["generation_id"]
+            isOneToOne: false
+            referencedRelation: "generations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       model_assets: {
         Row: {
           created_at: string
@@ -889,6 +921,22 @@ export type Database = {
           reference_count: number
           reference_image_urls: string[]
           slot: number
+          style: string
+        }[]
+      }
+      get_home_animation: {
+        Args: never
+        Returns: {
+          created_at: string
+          generation_id: string
+          image_url: string
+          model: string
+          original_image_url: string
+          prompt: string
+          ref_crop: Json
+          reference_count: number
+          reference_image_urls: string[]
+          role: string
           style: string
         }[]
       }
