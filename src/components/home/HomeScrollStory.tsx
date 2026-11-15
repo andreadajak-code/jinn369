@@ -21,15 +21,15 @@ import { PRODUCT_LIST, PRODUCTS } from '@/data/products';
 /*  0.0  Choose    — tap T-shirt, it flies in (white, like the shop)   */
 /*  4.0  Color     — real swatch pill, White → Black with fire sweep   */
 /*  8.0  Describe  — empty prompt, typed quickly, then Send            */
-/* 12.5  Conjure   — prompt card blurs, same loader as the shop        */
-/* 16.5  Reveal    — the design lands on the product                   */
-/* 20.0  Styles    — style dropdown, real designs made in each style   */
-/* 27.0  Reference — add image → Upload → Ref 1 → new wish → conjure   */
-/* 35.0  Product   — same design moves to the hoodie                   */
-/* 39.0  Finale    — all four products, then they fold back to Choose  */
+/* 11.1  Conjure   — prompt card blurs, same loader as the shop        */
+/* 12.7  Reveal    — the design lands on the product                   */
+/* 16.2  Styles    — style dropdown, real designs made in each style   */
+/* 23.2  Reference — add image → Upload → Ref 1 → new wish → conjure   */
+/* 31.2  Product   — same design moves to the hoodie                   */
+/* 35.2  Finale    — all four products, then they fold back to Choose  */
 /* ================================================================== */
 
-const LOOP = 46;
+const LOOP = 42.2;
 const TAU = Math.PI * 2;
 const EASE = [0.22, 1, 0.36, 1] as const;
 
@@ -58,8 +58,8 @@ const FALLBACK_REF_PROMPT = 'Make him the captain at the helm';
 
 // Timeline marks (seconds)
 const TYPE1: [number, number] = [8.8, 10.2];
-const TYPE2: [number, number] = [30.8, 31.8];
-const STYLE_AT = (i: number) => 21.8 + 1.6 * i;
+const TYPE2: [number, number] = [27.0, 28.0];
+const STYLE_AT = (i: number) => 18.0 + 1.6 * i;
 
 /* ------------------------------------------------------------------ */
 /*  Discrete frame state (React re-renders only when this changes)     */
@@ -107,13 +107,13 @@ const frameAt = (t: number): Frame => {
   f.color = '#231f20';
   f.panel = 'prompt';
   if (t < 11.1) { f.caption = 'describe'; if (within(t, 10.25, 11.1)) f.tap = 'send'; return f; }
-  if (t < 16.5) { f.caption = 'conjure'; f.generating = true; f.design = 'loader'; return f; }
+  if (t < 12.7) { f.caption = 'conjure'; f.generating = true; f.design = 'loader'; return f; }
   f.design = 'main';
-  if (t < 20) { f.caption = 'reveal'; return f; }
-  if (t < 27) {
+  if (t < 16.2) { f.caption = 'reveal'; return f; }
+  if (t < 23.2) {
     f.caption = 'styles';
-    f.menuOpen = within(t, 20.8, 26.4);
-    if (within(t, 20.3, 20.9)) f.tap = 'style';
+    f.menuOpen = within(t, 17.0, 22.6);
+    if (within(t, 16.5, 17.1)) f.tap = 'style';
     for (let i = 0; i < 3; i++) {
       const at = STYLE_AT(i);
       if (within(t, at - 0.35, at + 0.4)) f.tap = `style-${i}`;
@@ -122,33 +122,33 @@ const frameAt = (t: number): Frame => {
     return f;
   }
   f.activeStyle = 2;
-  if (t < 35) {
+  if (t < 31.2) {
     f.caption = 'reference';
     f.design = 'style2';
-    if (within(t, 27.4, 28.0)) f.tap = 'image';
-    f.imageMenuOpen = within(t, 27.9, 29.4);
-    if (within(t, 28.7, 29.4)) f.tap = 'upload';
-    f.refShowcase = within(t, 29.4, 31.2);
-    if (t >= 29.8) f.refAttached = true;
-    if (within(t, 31.85, 32.6)) f.tap = 'send';
-    if (within(t, 32.6, 34.2)) { f.generating = true; f.design = 'loader'; }
-    if (t >= 34.2) f.design = 'ref';
+    if (within(t, 23.6, 24.2)) f.tap = 'image';
+    f.imageMenuOpen = within(t, 24.1, 25.6);
+    if (within(t, 24.9, 25.6)) f.tap = 'upload';
+    f.refShowcase = within(t, 25.6, 27.4);
+    if (t >= 26.0) f.refAttached = true;
+    if (within(t, 28.05, 28.8)) f.tap = 'send';
+    if (within(t, 28.8, 30.4)) { f.generating = true; f.design = 'loader'; }
+    if (t >= 30.4) f.design = 'ref';
     return f;
   }
   f.design = 'ref';
   f.refAttached = true;
-  if (t < 39) {
+  if (t < 35.2) {
     f.caption = 'product'; f.panel = 'picker';
-    if (within(t, 35.6, 36.4)) f.tap = 'hoodie';
-    f.picked = t >= 36 ? 'hoodie' : 'tshirt';
-    f.product = t >= 37 ? 'hoodie' : 'tshirt';
+    if (within(t, 31.8, 32.6)) f.tap = 'hoodie';
+    f.picked = t >= 32.2 ? 'hoodie' : 'tshirt';
+    f.product = t >= 33.2 ? 'hoodie' : 'tshirt';
     return f;
   }
   f.product = 'hoodie';
-  f.panel = t >= 45.3 ? 'picker' : 'none';
+  f.panel = t >= 41.5 ? 'picker' : 'none';
   f.picked = null;
-  f.phase = t < 39.5 ? 'single' : t < 45.9 ? 'converge' : 'empty';
-  f.caption = t < 42.4 ? 'finale1' : t < 45.2 ? 'finale2' : 'choose';
+  f.phase = t < 35.7 ? 'single' : t < 42.1 ? 'converge' : 'empty';
+  f.caption = t < 38.6 ? 'finale1' : t < 41.4 ? 'finale2' : 'choose';
   return f;
 };
 
@@ -691,19 +691,19 @@ const HomeScrollStory = () => {
       else if (t < 3.5) {
         const e = easeOut(seg(t, 1.8, 3.5));
         o.x = OFF * (1 - e); o.spin = -TAU * (1 - e) * spinK; o.scale = 0.8 + 0.2 * e;
-      } else if (within(t, 36.2, 37)) {
-        const e = easeIn(seg(t, 36.2, 37));
+      } else if (within(t, 32.4, 33.2)) {
+        const e = easeIn(seg(t, 32.4, 33.2));
         o.x = -OFF * e; o.spin = TAU * 0.75 * e * spinK; o.scale = 1 - 0.15 * e;
-      } else if (within(t, 37, 38.6)) {
-        const e = easeOut(seg(t, 37, 38.6));
+      } else if (within(t, 33.2, 34.8)) {
+        const e = easeOut(seg(t, 33.2, 34.8));
         o.x = OFF * (1 - e); o.spin = -TAU * (1 - e) * spinK; o.scale = 0.8 + 0.2 * e;
-      } else if (t >= 39) {
-        const e = easeIn(seg(t, 39, 39.5));
+      } else if (t >= 35.2) {
+        const e = easeIn(seg(t, 35.2, 35.7));
         o.y = -0.4 * e; o.scale = Math.max(0.0001, 1 - e);
       } else {
         o.y = Math.sin(t * 0.8) * 0.06;
         o.spin = Math.sin(t * 0.5) * 0.07 * spinK;
-        const lands = [16.5, 34.2, ...[0, 1, 2].map(STYLE_AT)];
+        const lands = [12.7, 30.4, ...[0, 1, 2].map(STYLE_AT)];
         for (const a of lands) {
           const k = seg(t, a, a + 0.8);
           if (k > 0 && k < 1) o.scale = 1 + 0.045 * Math.sin(k * Math.PI);
@@ -712,8 +712,8 @@ const HomeScrollStory = () => {
 
       // ---- finale
       zRef.current = f.phase === 'converge' ? 12 : 10;
-      convergeScaleRef.current = 1 - 0.9999 * easeIn(seg(t, 45.2, 45.9));
-      const cp = Math.round(easeInOut(seg(t, 39.5, 42.2)) * 100) / 100;
+      convergeScaleRef.current = 1 - 0.9999 * easeIn(seg(t, 38.2, 38.9));
+      const cp = Math.round(easeInOut(seg(t, 35.7, 38.4)) * 100) / 100;
       if (cp !== lastCP && f.phase === 'converge') { lastCP = cp; setConvergeP(cp); }
 
       // ---- prompt typing (DOM, no re-render) — quick, like a confident typist
@@ -721,15 +721,15 @@ const HomeScrollStory = () => {
       const p1 = c.main?.prompt?.trim() || FALLBACK_PROMPT;
       const p2 = c.ref?.prompt?.trim() || FALLBACK_REF_PROMPT;
       let text = '';
-      if (within(t, 8, 30.4)) text = typed(p1, t, TYPE1);
-      else if (within(t, 30.4, 39)) text = typed(p2, t, TYPE2);
+      if (within(t, 8, 26.6)) text = typed(p1, t, TYPE1);
+      else if (within(t, 26.6, 35.2)) text = typed(p2, t, TYPE2);
       if (typedRef.current && typedRef.current.textContent !== text) typedRef.current.textContent = text;
 
       // ---- progress ring: eases to 95%, then completes
       if (ringRef.current) {
         let p = 0;
-        if (within(t, 11.1, 16.5)) p = t < 16 ? 0.95 * easeOut(seg(t, 11.3, 16)) : 0.95 + 0.05 * seg(t, 16, 16.3);
-        else if (within(t, 32.6, 34.2)) p = easeOut(seg(t, 32.6, 34.1));
+        if (within(t, 11.1, 12.7)) p = easeOut(seg(t, 11.1, 12.6));
+        else if (within(t, 28.8, 30.4)) p = easeOut(seg(t, 28.8, 30.3));
         ringRef.current.style.strokeDashoffset = String(106.8 * (1 - p));
       }
 
