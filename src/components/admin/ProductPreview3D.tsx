@@ -33,8 +33,10 @@ const Model = ({ url, scale, yOffset, color }: { url: string; scale: number; yOf
         const std = (mat as THREE.MeshStandardMaterial).clone();
         if (!std.name.toLowerCase().includes("blackring")) {
           std.color.set(color);
-          std.map = null;
+          // the cap keeps its texture so the mesh back stays see-through (matches shop)
+          if (!url.includes("cap_")) std.map = null;
         }
+        std.alphaTest = std.map || std.alphaMap ? 0.5 : 0;
         std.roughness = 0.85;
         std.metalness = 0.05;
         return std;
@@ -42,7 +44,7 @@ const Model = ({ url, scale, yOffset, color }: { url: string; scale: number; yOf
       m.material = Array.isArray(m.material) ? m.material.map(apply) : apply(m.material);
     });
     return clone;
-  }, [scene, color]);
+  }, [scene, color, url]);
 
   useFrame((_, delta) => {
     if (groupRef.current) groupRef.current.rotation.y += delta * 0.6;
