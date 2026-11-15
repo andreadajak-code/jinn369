@@ -2,13 +2,14 @@ import { useEffect, useState, Fragment as FragmentRow } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { ChevronDown } from "lucide-react";
+import PrintfulOrderPanel from "./printful/PrintfulOrderPanel";
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from "@/components/ui/select";
 
 interface Order {
   id: string; customer_name: string; customer_email: string; total: number;
-  status: string; items: any[]; created_at: string; shipping_address: any; notes: string;
+  status: string; items: any[]; printful_order_id?: number | null; printful_status?: string | null; created_at: string; shipping_address: any; notes: string;
 }
 
 const STATUSES = ["pending", "confirmed", "shipped", "delivered", "cancelled"];
@@ -98,6 +99,7 @@ const AdminOrders = () => {
                     <pre className="whitespace-pre-wrap text-[10px] bg-card/50 rounded-lg p-2">{JSON.stringify(o.shipping_address ?? {}, null, 2)}</pre>
                     {o.notes && <><h4 className="font-display uppercase text-muted-foreground mt-2 mb-1">Notes</h4><p>{o.notes}</p></>}
                   </div>
+                  <PrintfulOrderPanel order={o} onDone={load} />
                 </div>
               )}
             </div>
@@ -156,6 +158,7 @@ const AdminOrders = () => {
                             <pre className="whitespace-pre-wrap text-xs">{JSON.stringify(o.shipping_address ?? {}, null, 2)}</pre>
                             {o.notes && <><h4 className="font-display uppercase text-muted-foreground mt-2 mb-1">Notes</h4><p>{o.notes}</p></>}
                           </div>
+                          <div className="md:col-span-2"><PrintfulOrderPanel order={o} onDone={load} /></div>
                         </div>
                       </td>
                     </tr>
