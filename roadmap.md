@@ -10,6 +10,7 @@
 - [ ] Home animation: choose which designs appear from the dashboard (like the old hero showcase)
 - [ ] Model picker: bring it back with both GPT Image 2.5 and GPT Image 2.6
 - [ ] Model picker: all four variants (2.5 Flare, 2.5 Sunburst, 2.6 Flare, 2.6 Sunburst)
+- [ ] Model picker: GPT Image 2.6 Sunburst is the default model
 
 ## Dashboard overhaul + Printful
 - [x] Stage 1: new dashboard layout (sidebar desktop, bottom bar phones)

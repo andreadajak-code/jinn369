@@ -47,8 +47,8 @@ const STYLES = [
 type StyleId = typeof STYLES[number]["id"];
 
 const MODELS = [
+  { id: "gpt-image-2.6-sunburst", label: "GPT Image 2.6 Sunburst", cost: 25, hint: "Quality-first · default · transparent" },
   { id: "gpt-image-2.6-flare", label: "GPT Image 2.6 Flare", cost: 15, hint: "Fast · best all-round · transparent" },
-  { id: "gpt-image-2.6-sunburst", label: "GPT Image 2.6 Sunburst", cost: 25, hint: "Quality-first · slower · transparent" },
   { id: "gpt-image-2.5-flare", label: "GPT Image 2.5 Flare", cost: 15, hint: "Previous gen · fast · transparent" },
   { id: "gpt-image-2.5-sunburst", label: "GPT Image 2.5 Sunburst", cost: 25, hint: "Previous gen · quality · transparent" },
 ] as const;
@@ -99,7 +99,7 @@ const Shop = () => {
   const [style, setStyle] = useState<StyleId>("inkpunk");
   const [customStylePrompt, setCustomStylePrompt] = useState("");
   const [enhancing, setEnhancing] = useState(false);
-  const [model, setModel] = useState<ModelId>("gpt-image-2.6-flare");
+  const [model, setModel] = useState<ModelId>("gpt-image-2.6-sunburst");
   const [bgRemover, setBgRemover] = useState<BgRemoverId>("pixelcut");
   // Controlled open-state for the prompt-card dropdowns so we can close them
   // explicitly when the user picks/uploads — Radix's auto-close is unreliable

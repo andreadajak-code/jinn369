@@ -404,7 +404,7 @@ Deno.serve(async (req) => {
       "nano-banana": 10,
       "nano-banana-pro": 80,
     };
-    const defaultModel: string = config.default_model ?? "gpt-image-2.6-flare";
+    const defaultModel: string = config.default_model ?? "gpt-image-2.6-sunburst";
     const model = (typeof requestedModel === "string" && modelCosts[requestedModel]) ? requestedModel : defaultModel;
     const cost = modelCosts[model] ?? 50;
 

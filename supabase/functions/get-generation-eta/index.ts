@@ -44,7 +44,7 @@ Deno.serve(async (req) => {
         .select("value")
         .eq("key", "default_model")
         .maybeSingle();
-      model = (cfg?.value as string | null) ?? "gpt-image-2.6-flare";
+      model = (cfg?.value as string | null) ?? "gpt-image-2.6-sunburst";
     }
 
     // Bucket reference count: 0,1,2,3,4+
