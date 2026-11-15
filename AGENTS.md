@@ -1,1 +1,2 @@
 - Card glow/tilt effects are driven by one global pointer tracker (src/lib/glowTracker.ts) plus CSS classes in index.css (.glass-card/.glow-card glow, .glow-tilt, .glow-selected) — avoids per-card listeners and markup churn.
+- All Printful API calls go through the admin-only `printful` edge function (token in PRINTFUL_API_TOKEN secret); the browser never calls Printful — keeps the token server-side.
