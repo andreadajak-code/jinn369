@@ -183,23 +183,51 @@ const StoryScene = ({
 };
 
 const ConvergeGroup = ({ scaleRef }: { scaleRef: React.MutableRefObject<number> }) => {
-  const { viewport } = useThree();
+  const { viewport, camera, size } = useThree();
   const isMobile = viewport.width < 8;
+  const baseY = isMobile ? 0 : -0.5;
   const ref = useRef<any>(null);
 
+  // Bounding box of the whole formation, from the real model extents.
+  const { bboxW, bboxH, cx, minX, maxX, minY, maxY } = useMemo(() => {
+    let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+    for (const p of SHOWCASE_PRODUCTS) {
+      const s = isMobile ? p.mobileScale : p.scale;
+      const x = isMobile ? p.mobileXPos : p.xPos;
+      const y = isMobile ? p.mobileYOffset : p.yOffset;
+      minX = Math.min(minX, x - (p.size[0] * s) / 2);
+      maxX = Math.max(maxX, x + (p.size[0] * s) / 2);
+      minY = Math.min(minY, y);
+      maxY = Math.max(maxY, y + p.size[1] * s);
+    }
+    return { bboxW: maxX - minX, bboxH: maxY - minY, cx: (minX + maxX) / 2, minX, maxX, minY, maxY };
+  }, [isMobile]);
+
+  // Auto-fit: shrink the formation until every product sits fully inside the frame.
   useFrame(() => {
     if (!ref.current) return;
-    const s = Math.max(0.0001, scaleRef.current);
-    ref.current.scale.setScalar(s);
+    const cam = camera as THREE.PerspectiveCamera;
+    const visH = 2 * Math.tan(((cam.fov ?? 35) * Math.PI) / 360) * Math.max(0.1, cam.position.z);
+    const visW = visH * (size.width / Math.max(1, size.height));
+    const half = (visH / 2) * 0.92;
+
+    const widthFit = (0.88 * visW) / Math.max(0.001, bboxW);
+    const topFit = maxY > 0 ? (half - baseY) / maxY : Infinity;
+    const bottomFit = minY < 0 ? (half + baseY) / -minY : Infinity;
+    const fit = Math.max(0.05, Math.min(1, widthFit, topFit, bottomFit));
+
+    ref.current.scale.setScalar(Math.max(0.0001, fit * Math.max(0, scaleRef.current)));
   });
 
   return (
-    <group ref={ref} position={[0, isMobile ? 0 : -0.5, 0]}>
-      <Suspense fallback={null}>
-        {SHOWCASE_PRODUCTS.map((p) => (
-          <SpinningProduct key={p.id} product={p} isMobile={isMobile} />
-        ))}
-      </Suspense>
+    <group ref={ref} position={[0, baseY, 0]}>
+      <group position={[-cx, 0, 0]}>
+        <Suspense fallback={null}>
+          {SHOWCASE_PRODUCTS.map((p) => (
+            <SpinningProduct key={p.id} product={p} isMobile={isMobile} />
+          ))}
+        </Suspense>
+      </group>
     </group>
   );
 };
