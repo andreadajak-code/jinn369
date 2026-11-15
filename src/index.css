@@ -231,48 +231,20 @@
   .font-body { font-family: 'Outfit', sans-serif; }
 }
 
-/* Jinn logo — animated colored layers */
-.jinn-logo { color: hsl(var(--foreground)); overflow: visible; }
-.jinn-logo .jinn-lamp { fill: hsl(var(--foreground)); transition: filter 0.4s ease; }
-.jinn-logo .jinn-flame {
-  fill: hsl(var(--jinn-ember));
-  transform-origin: 870px 290px;
-  transition: fill 0.4s ease, filter 0.4s ease, transform 0.4s ease;
+/* Jinn logo — jinn wordmark always visible; lamp + smoke appear on hover */
+.jinn-logo { overflow: visible; }
+.jinn-logo .jinn-jinn { fill: hsl(var(--foreground)); transition: fill 0.4s ease; }
+.jinn-logo:hover .jinn-jinn { fill: hsl(var(--jinn-ember)); }
+.jinn-logo .jinn-lamp,
+.jinn-logo .jinn-smoke {
+  opacity: 0;
+  transform-box: fill-box;
+  transition: opacity 0.5s ease, transform 0.6s cubic-bezier(.2,.8,.2,1), filter 0.5s ease;
 }
-.jinn-logo .jinn-dot {
-  transition: fill 0.4s ease, filter 0.4s ease, transform 0.4s ease;
-  transform-origin: center;
-}
-.jinn-logo .jinn-dot-1 { fill: hsl(var(--jinn-blue)); transform-origin: 235px 372px; }
-.jinn-logo .jinn-dot-2 { fill: hsl(var(--foreground)); transform-origin: 312px 372px; }
-
-.jinn-logo:hover .jinn-flame {
-  fill: hsl(var(--jinn-ember-glow));
-  filter: drop-shadow(0 0 14px hsl(var(--jinn-ember) / 0.95));
-  animation: jinn-flicker 1.2s ease-in-out infinite;
-}
-.jinn-logo:hover .jinn-dot-1 {
-  animation: jinn-dot-pulse 1.6s ease-in-out infinite;
-  filter: drop-shadow(0 0 10px hsl(var(--jinn-blue) / 0.9));
-}
-.jinn-logo:hover .jinn-dot-2 {
-  animation: jinn-dot-pulse 1.6s ease-in-out 0.4s infinite;
-  filter: drop-shadow(0 0 8px hsl(var(--foreground) / 0.7));
-}
-.jinn-logo:hover .jinn-lamp {
-  filter: drop-shadow(0 0 16px hsl(var(--jinn-ember) / 0.45));
-}
-
-@keyframes jinn-flicker {
-  0%, 100% { transform: scale(1) rotate(0deg); opacity: 1; }
-  20% { transform: scale(1.1) rotate(-3deg); opacity: 0.9; }
-  45% { transform: scale(0.94) rotate(2deg); opacity: 1; }
-  70% { transform: scale(1.07) rotate(-1deg); opacity: 0.93; }
-}
-@keyframes jinn-dot-pulse {
-  0%, 100% { transform: scale(1); opacity: 0.85; }
-  50% { transform: scale(1.5); opacity: 1; }
-}
+.jinn-logo .jinn-lamp { fill: hsl(var(--jinn-ember)); transform-origin: center bottom; transform: translateY(6%) scale(0.96); }
+.jinn-logo .jinn-smoke { fill: hsl(var(--jinn-blue)); transform-origin: center bottom; transform: translateY(8%) scale(0.85); transition-delay: 0.08s; }
+.jinn-logo:hover .jinn-lamp { opacity: 1; transform: none; filter: drop-shadow(0 0 14px hsl(var(--jinn-ember) / 0.6)); }
+.jinn-logo:hover .jinn-smoke { opacity: 1; transform: none; filter: drop-shadow(0 0 14px hsl(var(--jinn-blue) / 0.7)); }
 
 /* Hide scrollbars on horizontal tab strips while keeping scroll */
 .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
