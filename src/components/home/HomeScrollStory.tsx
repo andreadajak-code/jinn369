@@ -396,6 +396,8 @@ const HomeScrollStory = () => {
     convergeProgress: 0,
   });
   const [caption, setCaption] = useState<'beat' | 'converge' | 'final' | 'none'>('beat');
+  const [typedStarted, setTypedStarted] = useState(false);
+  const typedStartedRef = useRef(false);
 
   const cameraZRef = useRef(10);
   const rotationRef = useRef(0) as React.MutableRefObject<number> & { xTilt?: number };
@@ -531,6 +533,13 @@ const HomeScrollStory = () => {
         const typeWindow = clamp01((local - ENTER_END) / 0.36);
         const n = Math.floor(typeWindow * promptText.length);
         if (typedRef.current) typedRef.current.textContent = promptText.slice(0, n);
+
+        // reveal the wish card only once there is something in it
+        const started = n > 0;
+        if (started !== typedStartedRef.current) {
+          typedStartedRef.current = started;
+          setTypedStarted(started);
+        }
 
         if (lastPhase !== 'product' || lastBeat !== beatIdx) {
           lastPhase = 'product';
@@ -676,6 +685,7 @@ const HomeScrollStory = () => {
                   refUrl={refUrl}
                   refCrop={(currentDesign as any)?.ref_crop}
                   showRef={currentBeat.mode === 'reference'}
+                  showCard={typedStarted}
                   typedRef={typedRef}
                 />
                 <BeatDots active={sceneState.beatIdx} />
