@@ -129,6 +129,44 @@ const BEAT_TRAJECTORIES: {
   { enter: { x: 0, y: -1, spin: -1 }, exit: { x: 0, y: 1, spin: 1 } },  // bottle: bottom→ top
 ];
 
+// Real model extents (X width, Y height measured from the base) — same numbers
+// used by the finale, so both stages fit the frame the same way.
+const PRODUCT_SIZES: Record<ProductId, [number, number]> = {
+  bottle: [0.077, 0.281],
+  tshirt: [0.603, 0.727],
+  hoodie: [0.640, 1.037],
+  cap: [1.756, 1.708],
+};
+
+// Places and scales the beat product so it never hides behind the caption block
+// and never spills past the frame — on any screen.
+const FitFrame = ({ product, children }: { product: ProductDef; children: React.ReactNode }) => {
+  const { camera, size } = useThree();
+  const ref = useRef<any>(null);
+  const [sx, sy] = PRODUCT_SIZES[product.id];
+
+  useFrame(() => {
+    if (!ref.current) return;
+    const cam = camera as THREE.PerspectiveCamera;
+    const visH = 2 * Math.tan(((cam.fov ?? 35) * Math.PI) / 360) * Math.max(0.1, cam.position.z);
+    const visW = visH * (size.width / Math.max(1, size.height));
+
+    const captionZone = visH * 0.32;  // headline + wish card + CTA live here
+    const topPad = visH * 0.06;
+    const usableH = Math.max(0.4, visH - captionZone - topPad);
+
+    const h = sy * product.scale;
+    const w = sx * product.scale;
+    const fit = Math.min(1, usableH / Math.max(0.001, h), (0.9 * visW) / Math.max(0.001, w));
+
+    const baseY = -visH / 2 + captionZone * 0.92;
+    ref.current.position.y = Math.min(baseY, visH / 2 - h * fit - topPad * 0.5);
+    ref.current.scale.setScalar(Math.max(0.05, fit));
+  });
+
+  return <group ref={ref}>{children}</group>;
+};
+
 const StoryScene = ({
   state,
   design,
@@ -146,8 +184,6 @@ const StoryScene = ({
 }) => {
   const beat = BEATS[Math.min(state.beatIdx, BEATS.length - 1)];
   const product = HERO_PRODUCTS.find((p) => p.id === beat.product)!;
-  const { viewport } = useThree();
-  const narrow = viewport.width < 8;
 
   return (
     <>
@@ -159,7 +195,7 @@ const StoryScene = ({
 
       {state.phase === 'product' && (
         <TransitionGroup offsetRef={offsetRef}>
-          <group position={[0, narrow ? -1.5 : -1.8, 0]} scale={narrow ? 0.86 : 1}>
+          <FitFrame product={product}>
             <Suspense fallback={null}>
               <HeroModel
                 key={`${beat.product}-${state.beatIdx}`}
@@ -170,7 +206,7 @@ const StoryScene = ({
                 rotationRef={rotationRef}
               />
             </Suspense>
-          </group>
+          </FitFrame>
         </TransitionGroup>
       )}
 
