@@ -709,13 +709,13 @@ const HomeScrollStory = () => {
 
       <div className="absolute inset-x-0 bottom-5 z-20 flex flex-col items-center gap-3 px-4 sm:bottom-8 sm:gap-4">
         {/* Caption */}
-        <div className="flex h-[2.6rem] items-end justify-center sm:h-[3.4rem]">
-          <AnimatePresence mode="wait">
+        <div className="relative h-[2.6rem] w-full sm:h-[3.4rem]">
+          <AnimatePresence>
             {cap && (
               <motion.div key={cap[1]}
                 initial={{ opacity: 0, y: 12, filter: 'blur(6px)' }} animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
                 exit={{ opacity: 0, y: -8, filter: 'blur(4px)' }} transition={{ duration: 0.5, ease: EASE }}
-                className="flex items-baseline gap-2.5 text-center">
+                className="absolute inset-x-0 bottom-0 flex items-baseline justify-center gap-2.5 text-center">
                 <span className="font-display text-[10px] tracking-[0.3em] text-accent sm:text-xs">{cap[0]}</span>
                 <h2 className="font-display text-[clamp(1.25rem,4.6vw,2.2rem)] font-medium leading-tight tracking-tight">{cap[1]}</h2>
               </motion.div>
@@ -724,20 +724,20 @@ const HomeScrollStory = () => {
         </div>
 
         {/* Live UI — fixed-height stage so nothing ever shifts the CTA */}
-        <div className="flex h-[10.5rem] w-full items-end justify-center sm:h-[11.5rem]">
-          <AnimatePresence mode="wait">
+        <div className="relative h-[10.5rem] w-full sm:h-[11.5rem]">
+          <AnimatePresence>
             {frame.panel === 'picker' && (
-              <motion.div key="picker" className="flex w-full justify-center" initial={{ opacity: 0, y: 14, filter: 'blur(6px)' }} animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }} exit={{ opacity: 0, y: -8, filter: 'blur(4px)' }} transition={{ duration: 0.5, ease: EASE }}>
+              <motion.div key="picker" className="absolute inset-x-0 bottom-0 flex justify-center" initial={{ opacity: 0, y: 14, filter: 'blur(6px)' }} animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }} exit={{ opacity: 0, y: -8, filter: 'blur(4px)' }} transition={{ duration: 0.5, ease: EASE }}>
                 <ProductPicker frame={frame} />
               </motion.div>
             )}
             {frame.panel === 'colors' && (
-              <motion.div key="colors" initial={{ opacity: 0, y: 14, filter: 'blur(6px)' }} animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }} exit={{ opacity: 0, y: -8, filter: 'blur(4px)' }} transition={{ duration: 0.5, ease: EASE }}>
+              <motion.div key="colors" className="absolute inset-x-0 bottom-0 flex justify-center" initial={{ opacity: 0, y: 14, filter: 'blur(6px)' }} animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }} exit={{ opacity: 0, y: -8, filter: 'blur(4px)' }} transition={{ duration: 0.5, ease: EASE }}>
                 <ColorBar frame={frame} />
               </motion.div>
             )}
             {(frame.panel === 'prompt' || frame.panel === 'sketch') && (
-              <motion.div key="prompt" className="relative flex w-full justify-center" initial={{ opacity: 0, y: 16, filter: 'blur(6px)' }} animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }} exit={{ opacity: 0, y: -8, filter: 'blur(4px)' }} transition={{ duration: 0.55, ease: EASE }}>
+              <motion.div key="prompt" className="absolute inset-x-0 bottom-0 flex justify-center" initial={{ opacity: 0, y: 16, filter: 'blur(6px)' }} animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }} exit={{ opacity: 0, y: -8, filter: 'blur(4px)' }} transition={{ duration: 0.55, ease: EASE }}>
                 <div className={`w-full max-w-xl transition-all duration-500 ${frame.panel === 'sketch' ? 'scale-95 opacity-0 blur-sm' : ''}`}>
                   <PromptCard frame={frame} styleLabel={styleLabel} styleOptions={styleOptions} typedRef={typedRef} ringRef={ringRef} thumbUrl={thumbUrl} />
                 </div>
@@ -751,7 +751,7 @@ const HomeScrollStory = () => {
               </motion.div>
             )}
             {frame.panel === 'none' && (frame.caption === 'finale1' || frame.caption === 'finale2') && (
-              <motion.div key={frame.caption} className="pb-2 text-center"
+              <motion.div key={frame.caption} className="absolute inset-x-0 bottom-0 pb-2 text-center"
                 initial={{ opacity: 0, y: 18, filter: 'blur(8px)' }} animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
                 exit={{ opacity: 0, filter: 'blur(4px)' }} transition={{ duration: 0.6, ease: EASE }}>
                 {frame.caption === 'finale1' ? (
