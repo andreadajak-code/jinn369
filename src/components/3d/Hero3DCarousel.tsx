@@ -108,6 +108,7 @@ export const HeroModel = ({
   transitionProgress,
   rotationRef,
   isPrimary,
+  fireColor = false,
 }: {
   product: ProductDef;
   color: string;
@@ -115,6 +116,8 @@ export const HeroModel = ({
   transitionProgress: number;
   rotationRef: React.MutableRefObject<number>;
   isPrimary?: boolean;
+  /** Color changes play the shop's smokeless-fire sweep instead of snapping. */
+  fireColor?: boolean;
 }) => {
   const { scene } = useGLTF(product.url);
   const groupRef = useRef<THREE.Group>(null);
@@ -122,12 +125,15 @@ export const HeroModel = ({
   const printMatsRef = useRef<{ mat: THREE.MeshStandardMaterial; isBack: boolean }[]>([]);
   const glitchUniformsRef = useRef<{ uGlitch: { value: number }; uTime: { value: number }; uOpacity: { value: number } }[]>([]);
   const timeRef = useRef(0);
+  const fireRef = useRef({ progress: 1, active: false, prev: new THREE.Color(color) });
+  const fireUniformsRef = useRef<{ uReveal: { value: number }; uOld: { value: THREE.Color }; uNew: { value: THREE.Color }; uMinY: { value: number }; uH: { value: number }; uFire: { value: number } }[]>([]);
 
   const clonedScene = useMemo(() => {
     const clone = scene.clone();
     bodyMatsRef.current = [];
     printMatsRef.current = [];
     glitchUniformsRef.current = [];
+    fireUniformsRef.current = [];
 
     clone.traverse((child) => {
       if (!(child as THREE.Mesh).isMesh) return;
@@ -191,18 +197,31 @@ export const HeroModel = ({
 
         const uniforms = { uGlitch: { value: 0 }, uTime: { value: 0 }, uOpacity: { value: 1 } };
         glitchUniformsRef.current.push(uniforms);
+        const fire = {
+          uReveal: { value: 1 }, uOld: { value: new THREE.Color(color) }, uNew: { value: new THREE.Color(color) },
+          uMinY: { value: 0 }, uH: { value: 1 }, uFire: { value: 0 },
+        };
+        const isBodyColor = !matName.includes('blackring') && !NO_COLOR_CYCLE.has(product.id);
+        if (isBodyColor) fireUniformsRef.current.push(fire);
 
         std.onBeforeCompile = (shader) => {
           shader.uniforms.uGlitch = uniforms.uGlitch;
           shader.uniforms.uTime = uniforms.uTime;
           shader.uniforms.uOpacity = uniforms.uOpacity;
+          Object.assign(shader.uniforms, fire);
 
           shader.vertexShader = shader.vertexShader.replace(
             '#include <common>',
             `#include <common>
             uniform float uGlitch;
             uniform float uTime;
+            varying vec3 vHeroWorld;
             float heroRand(vec2 co) { return fract(sin(dot(co, vec2(12.9898, 78.233))) * 43758.5453); }`
+          );
+          shader.vertexShader = shader.vertexShader.replace(
+            '#include <worldpos_vertex>',
+            `#include <worldpos_vertex>
+            vHeroWorld = (modelMatrix * vec4(transformed, 1.0)).xyz;`
           );
           shader.vertexShader = shader.vertexShader.replace(
             '#include <begin_vertex>',
@@ -222,7 +241,41 @@ export const HeroModel = ({
             `#include <common>
             uniform float uGlitch;
             uniform float uTime;
-            uniform float uOpacity;`
+            uniform float uOpacity;
+            uniform float uReveal; uniform vec3 uOld; uniform vec3 uNew; uniform float uMinY; uniform float uH; uniform float uFire;
+            varying vec3 vHeroWorld;
+            float hf_hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123); }
+            float hf_noise(vec2 p) { vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f);
+              return mix(mix(hf_hash(i), hf_hash(i + vec2(1.0, 0.0)), f.x), mix(hf_hash(i + vec2(0.0, 1.0)), hf_hash(i + vec2(1.0, 1.0)), f.x), f.y); }
+            float hf_fbm(vec2 p) { float v = 0.0; float a = 0.5; for (int i = 0; i < 4; i++) { v += a * hf_noise(p); p *= 2.02; a *= 0.5; } return v; }`
+          );
+          shader.fragmentShader = shader.fragmentShader.replace(
+            '#include <color_fragment>',
+            `#include <color_fragment>
+            if (uFire > 0.5) {
+              float ny = clamp((vHeroWorld.y - uMinY) / uH, -0.35, 1.35);
+              float ew = 0.12;
+              vec2 fuv = vec2(vHeroWorld.x * 6.0 + vHeroWorld.z * 6.0, ny * 5.0 - uTime * 1.6);
+              float flame = hf_fbm(fuv);
+              float wy = ny + (flame - 0.5) * ew * 1.1;
+              float cutoff = mix(-ew * 1.6, 1.0 + ew * 1.6, uReveal);
+              float blend = smoothstep(cutoff - ew, cutoff + ew * 0.2, wy);
+              diffuseColor.rgb = mix(uNew, uOld, blend);
+              float ed = abs(wy - cutoff);
+              if (ed < ew * 1.6 && uReveal > 0.01 && uReveal < 0.99) {
+                float ei = pow(1.0 - ed / (ew * 1.6), 1.6);
+                float heat = clamp(ei * (0.65 + flame * 0.7), 0.0, 1.0);
+                vec3 core = vec3(1.0, 0.96, 0.82);
+                vec3 fc = mix(vec3(0.45, 0.03, 0.0), vec3(0.95, 0.28, 0.03), smoothstep(0.0, 0.45, heat));
+                fc = mix(fc, vec3(1.0, 0.72, 0.18), smoothstep(0.45, 0.78, heat));
+                fc = mix(fc, core, smoothstep(0.86, 1.0, heat));
+                float flick = 0.75 + 0.25 * hf_fbm(fuv * 2.3 + vec2(uTime * 3.0, -uTime * 4.0));
+                float sparks = pow(hf_fbm(fuv * 5.5 + vec2(0.0, -uTime * 6.0)), 6.0);
+                diffuseColor.rgb += fc * ei * flick * 1.35 + core * sparks * ei * 1.2;
+                float chr = smoothstep(ew * 1.6, ew * 0.55, ed) * step(cutoff, wy);
+                diffuseColor.rgb *= mix(1.0, 0.45, chr * 0.55);
+              }
+            }`
           );
           shader.fragmentShader = shader.fragmentShader.replace(
             '#include <dithering_fragment>',
@@ -252,13 +305,32 @@ export const HeroModel = ({
 
   // Update body color
   useEffect(() => {
+    if (fireColor && fireUniformsRef.current.length > 0) {
+      const f = fireRef.current;
+      const next = new THREE.Color(color);
+      if (!f.prev.equals(next)) {
+        // world-space height band for the sweep, measured once at the start
+        const box = new THREE.Box3().setFromObject(clonedScene);
+        fireUniformsRef.current.forEach((u) => {
+          u.uOld.value.copy(f.prev);
+          u.uNew.value.copy(next);
+          u.uReveal.value = 0;
+          u.uMinY.value = box.min.y;
+          u.uH.value = Math.max(0.001, box.max.y - box.min.y) * 1.05;
+          u.uFire.value = 1;
+        });
+        f.progress = 0;
+        f.active = true;
+        f.prev = next;
+      }
+    }
     bodyMatsRef.current.forEach(mat => {
       if (!mat.name.toLowerCase().includes('blackring')) {
         mat.color.set(color);
         mat.needsUpdate = true;
       }
     });
-  }, [color]);
+  }, [color, fireColor, clonedScene]);
 
   // Load design texture on print mesh — separate front and back textures with their own UVs
   useEffect(() => {
@@ -296,6 +368,15 @@ export const HeroModel = ({
 
   useFrame((_, delta) => {
     timeRef.current += delta;
+    const f = fireRef.current;
+    if (f.active) {
+      f.progress = Math.min(1, f.progress + Math.min(delta, 0.05) * 0.96);
+      fireUniformsRef.current.forEach((u) => { u.uReveal.value = f.progress; });
+      if (f.progress >= 1) {
+        f.active = false;
+        fireUniformsRef.current.forEach((u) => { u.uFire.value = 0; u.uReveal.value = 1; });
+      }
+    }
 
     // Smoothly ease group rotation toward base + mouse tilt (driven via rotationRef from scene)
     if (groupRef.current) {
