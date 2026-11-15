@@ -566,7 +566,7 @@ const HomeScrollStory = () => {
   const cast = useMemo(() => {
     const textOnly = designs.filter((d) => (d.reference_count ?? 0) === 0);
     const main = textOnly.find((d) => d.style === 'inkpunk') ?? textOnly[0] ?? designs[0] ?? null;
-    const others = designs.filter((d) => d !== main && (d.reference_count ?? 0) === 0);
+    const others = designs.filter((d) => d !== main);
     const seen = new Set<string>([main?.style ?? 'inkpunk']);
     const styled: ShowcaseItem[] = [];
     for (const d of others) {
@@ -696,8 +696,6 @@ const HomeScrollStory = () => {
   const designUrl = designFor(frame.design);
   const thumbUrl = frame.design === 'loader' || frame.design === 'none' ? null : designUrl;
   const styleOptions = [0, 1, 2].map((i) => cast.styled[i]?.style ?? ['synthwave', 'darkfeminine', 'retrofuturist'][i]);
-  // keep the list honest: no style repeated in the menu
-  for (let i = 0; i < 3; i++) if (styleOptions.indexOf(styleOptions[i]) !== i || styleOptions[i] === (cast.main?.style ?? 'inkpunk')) styleOptions[i] = ['synthwave', 'darkfeminine', 'retrofuturist', 'popart'].find((x) => !styleOptions.includes(x) && x !== cast.main?.style) ?? styleOptions[i];
   const styleLabel = frame.activeStyle >= 0 ? STYLE_LABELS[styleOptions[frame.activeStyle]] ?? 'Inkpunk' : STYLE_LABELS[cast.main?.style ?? 'inkpunk'] ?? 'Inkpunk';
   const cap = CAPTIONS[frame.caption];
 
