@@ -207,7 +207,7 @@ const FitFrame = ({ id, scale, reserveRef, children }: { id: ProductId; scale: n
   return <group ref={ref}>{children}</group>;
 };
 
-const ConvergeGroup = ({ scaleRef }: { scaleRef: React.MutableRefObject<number> }) => {
+const ConvergeGroup = ({ scaleRef, exitRef }: { scaleRef: React.MutableRefObject<number>; exitRef: React.MutableRefObject<number> }) => {
   const { viewport, camera, size } = useThree();
   const isMobile = viewport.width < 8;
   const baseY = isMobile ? 0.25 : -0.2;
@@ -698,8 +698,9 @@ const HomeScrollStory = () => {
         const e = easeOut(seg(t, 33.2, 34.8));
         o.x = OFF * (1 - e); o.spin = -TAU * (1 - e) * spinK; o.scale = 0.8 + 0.2 * e;
       } else if (t >= 35.2) {
-        const e = easeIn(seg(t, 35.2, 35.7));
-        o.y = -0.4 * e; o.scale = Math.max(0.0001, 1 - e);
+        // fly off-screen in 3D like the other product exits
+        const e = easeIn(seg(t, 35.2, 35.9));
+        o.x = OFF * e; o.spin = -TAU * 0.75 * e * spinK; o.scale = 1 - 0.15 * e;
       } else {
         o.y = Math.sin(t * 0.8) * 0.06;
         o.spin = Math.sin(t * 0.5) * 0.07 * spinK;
