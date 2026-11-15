@@ -15,6 +15,13 @@
       "when": 1794752231544,
       "tag": "0001_printful_models_mapping",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1794752251061,
+      "tag": "0002_models_bucket_read",
+      "breakpoints": true
     }
   ]
 }
