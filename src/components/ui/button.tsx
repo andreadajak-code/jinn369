@@ -9,14 +9,14 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        default: "bg-primary text-primary-foreground hover:bg-primary/90 hover:shadow-glow-violet",
-        destructive: "bg-destructive text-destructive-foreground hover:bg-destructive/90",
+        default: "bg-primary text-primary-foreground hover:bg-primary/90 [--btn-glow:var(--primary)] shadow-[0_0_0.5em_hsl(var(--primary)/0.4)] hover:shadow-[0_0_1em_hsl(var(--primary)/0.65)] hover:animate-[btn-ring-pulse_1s_ease-out]",
+        destructive: "bg-destructive text-destructive-foreground hover:bg-destructive/90 [--btn-glow:var(--destructive)] shadow-[0_0_0.5em_hsl(var(--destructive)/0.4)] hover:shadow-[0_0_1em_hsl(var(--destructive)/0.65)] hover:animate-[btn-ring-pulse_1s_ease-out]",
         outline: "border border-border bg-transparent hover:bg-secondary hover:border-primary/50",
-        secondary: "bg-secondary text-secondary-foreground hover:bg-secondary/80",
+        secondary: "bg-secondary text-secondary-foreground hover:bg-secondary/80 [--btn-glow:var(--secondary)] hover:animate-[btn-ring-pulse_1s_ease-out]",
         ghost: "hover:bg-secondary hover:text-foreground",
         link: "text-primary underline-offset-4 hover:underline",
-        jinn: "bg-gradient-to-r from-jinn-violet to-jinn-violet-glow text-primary-foreground hover:shadow-glow-violet hover:-translate-y-0.5 active:translate-y-0",
-        ember: "bg-gradient-to-r from-jinn-ember to-jinn-ember-glow text-primary-foreground hover:shadow-glow-ember hover:-translate-y-0.5 active:translate-y-0",
+        jinn: "bg-gradient-to-r from-jinn-violet to-jinn-violet-glow text-primary-foreground [--btn-glow:var(--primary)] shadow-[0_0_0.5em_hsl(var(--primary)/0.4)] hover:shadow-[0_0_1em_hsl(var(--primary)/0.65)] hover:animate-[btn-ring-pulse_1s_ease-out] hover:-translate-y-0.5 active:translate-y-0",
+        ember: "bg-gradient-to-r from-jinn-ember to-jinn-ember-glow text-primary-foreground [--btn-glow:var(--accent)] shadow-[0_0_0.5em_hsl(var(--accent)/0.4)] hover:shadow-[0_0_1em_hsl(var(--accent)/0.65)] hover:animate-[btn-ring-pulse_1s_ease-out] hover:-translate-y-0.5 active:translate-y-0",
         glass: "glass-card text-foreground hover:bg-secondary/80 border border-border/50",
       },
       size: {

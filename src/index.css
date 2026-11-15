@@ -276,6 +276,12 @@
 
 @property --beam-angle { syntax: "<angle>"; initial-value: 0deg; inherits: false; }
 @keyframes beam-rotate { to { --beam-angle: 360deg; } }
+
+/* Pill button hover: colored ring pulses outward (template effect) */
+@keyframes btn-ring-pulse {
+  0% { outline: 0.2em solid hsl(var(--btn-glow, var(--primary)) / 0.5); outline-offset: 2px; }
+  100% { outline: 0.1em solid transparent; outline-offset: 0.2em; }
+}
 @media (prefers-reduced-motion: reduce) {
   .glow-tilt { transform: none !important; }
   .glow-selected::before { animation: none; }
