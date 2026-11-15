@@ -235,7 +235,13 @@ const ConvergeGroup = ({ scaleRef, exitRef }: { scaleRef: React.MutableRefObject
       (0.86 * visW) / box.w,
       box.maxY > 0 ? (half - baseY) / box.maxY : 1,
       box.minY < 0 ? (half * 0.8 + baseY) / -box.minY : 1));
-    ref.current.scale.setScalar(Math.max(0.0001, fit * scaleRef.current));
+    // exit: the whole group sweeps off-screen in 3D instead of shrinking in place
+    const ex = exitRef.current;
+    ref.current.scale.setScalar(Math.max(0.0001, fit * scaleRef.current * (1 - 0.25 * ex)));
+    ref.current.position.x = -visW * 1.2 * ex;
+    ref.current.position.y = baseY - visH * 0.25 * ex;
+    ref.current.rotation.z = -0.35 * ex;
+    ref.current.rotation.y = 0.6 * ex;
   });
   return (
     <group ref={ref} position={[0, baseY, 0]}>
