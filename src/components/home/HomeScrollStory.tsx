@@ -207,7 +207,7 @@ const FitFrame = ({ id, scale, reserveRef, children }: { id: ProductId; scale: n
   return <group ref={ref}>{children}</group>;
 };
 
-const ConvergeGroup = ({ scaleRef }: { scaleRef: React.MutableRefObject<number> }) => {
+const ConvergeGroup = ({ scaleRef, exitRef }: { scaleRef: React.MutableRefObject<number>; exitRef: React.MutableRefObject<number> }) => {
   const { viewport, camera, size } = useThree();
   const isMobile = viewport.width < 8;
   const baseY = isMobile ? 0.25 : -0.2;
@@ -235,7 +235,13 @@ const ConvergeGroup = ({ scaleRef }: { scaleRef: React.MutableRefObject<number> 
       (0.86 * visW) / box.w,
       box.maxY > 0 ? (half - baseY) / box.maxY : 1,
       box.minY < 0 ? (half * 0.8 + baseY) / -box.minY : 1));
-    ref.current.scale.setScalar(Math.max(0.0001, fit * scaleRef.current));
+    // exit: the whole group sweeps off-screen in 3D instead of shrinking in place
+    const ex = exitRef.current;
+    ref.current.scale.setScalar(Math.max(0.0001, fit * scaleRef.current * (1 - 0.25 * ex)));
+    ref.current.position.x = -visW * 1.2 * ex;
+    ref.current.position.y = baseY - visH * 0.25 * ex;
+    ref.current.rotation.z = -0.35 * ex;
+    ref.current.rotation.y = 0.6 * ex;
   });
   return (
     <group ref={ref} position={[0, baseY, 0]}>
@@ -249,11 +255,12 @@ const ConvergeGroup = ({ scaleRef }: { scaleRef: React.MutableRefObject<number> 
 };
 
 const Scene = ({
-  frame, designUrl, convergeP, rotationRef, zRef, offsetRef, convergeScaleRef, reserveRef,
+  frame, designUrl, convergeP, rotationRef, zRef, offsetRef, convergeScaleRef, convergeExitRef, reserveRef,
 }: {
   frame: Frame; designUrl: string | null; convergeP: number;
   rotationRef: React.MutableRefObject<number>; zRef: React.MutableRefObject<number>;
   offsetRef: React.MutableRefObject<Offset>; convergeScaleRef: React.MutableRefObject<number>;
+  convergeExitRef: React.MutableRefObject<number>;
   reserveRef: React.MutableRefObject<number>;
 }) => {
   const product = HERO_PRODUCTS.find((p) => p.id === frame.product)!;
@@ -275,7 +282,7 @@ const Scene = ({
       )}
       {frame.phase === 'converge' && (
         <ScrollContext.Provider value={{ progress: convergeP }}>
-          <ConvergeGroup scaleRef={convergeScaleRef} />
+          <ConvergeGroup scaleRef={convergeScaleRef} exitRef={convergeExitRef} />
         </ScrollContext.Provider>
       )}
     </>
@@ -609,6 +616,7 @@ const HomeScrollStory = () => {
   const zRef = useRef(10);
   const offsetRef = useRef<Offset>({ x: 0, y: 0, spin: 0, scale: 0.0001 });
   const convergeScaleRef = useRef(1);
+  const convergeExitRef = useRef(0);
   const reserveRef = useRef(0.45);
   const typedRef = useRef<HTMLSpanElement | null>(null);
   const ringRef = useRef<SVGCircleElement | null>(null);
@@ -698,8 +706,9 @@ const HomeScrollStory = () => {
         const e = easeOut(seg(t, 33.2, 34.8));
         o.x = OFF * (1 - e); o.spin = -TAU * (1 - e) * spinK; o.scale = 0.8 + 0.2 * e;
       } else if (t >= 35.2) {
+        // fly off-screen in 3D like the other product exits
         const e = easeIn(seg(t, 35.2, 35.7));
-        o.y = -0.4 * e; o.scale = Math.max(0.0001, 1 - e);
+        o.x = OFF * e; o.spin = -TAU * 0.75 * e * spinK; o.scale = 1 - 0.15 * e;
       } else {
         o.y = Math.sin(t * 0.8) * 0.06;
         o.spin = Math.sin(t * 0.5) * 0.07 * spinK;
@@ -712,7 +721,8 @@ const HomeScrollStory = () => {
 
       // ---- finale
       zRef.current = f.phase === 'converge' ? 12 : 10;
-      convergeScaleRef.current = 1 - 0.9999 * easeIn(seg(t, 38.2, 38.9));
+      convergeScaleRef.current = 1;
+      convergeExitRef.current = easeIn(seg(t, 38.2, 39.1));
       const cp = Math.round(easeInOut(seg(t, 35.7, 38.4)) * 100) / 100;
       if (cp !== lastCP && f.phase === 'converge') { lastCP = cp; setConvergeP(cp); }
 
@@ -784,7 +794,7 @@ const HomeScrollStory = () => {
         <Canvas camera={{ position: [0, 0, 10], fov: 35 }} dpr={[1, 1.5]} gl={{ alpha: true }} style={{ background: 'transparent' }}>
           <Suspense fallback={null}>
             <Scene frame={frame} designUrl={designUrl} convergeP={convergeP} rotationRef={rotationRef} zRef={zRef}
-              offsetRef={offsetRef} convergeScaleRef={convergeScaleRef} reserveRef={reserveRef} />
+              offsetRef={offsetRef} convergeScaleRef={convergeScaleRef} convergeExitRef={convergeExitRef} reserveRef={reserveRef} />
           </Suspense>
         </Canvas>
       </div>
