@@ -29,7 +29,7 @@ import { PRODUCT_LIST, PRODUCTS } from '@/data/products';
 /* 35.2  Finale    — all four products, then they fold back to Choose  */
 /* ================================================================== */
 
-const LOOP = 42.2;
+const LOOP = 39.7;
 const TAU = Math.PI * 2;
 const EASE = [0.22, 1, 0.36, 1] as const;
 
@@ -58,8 +58,8 @@ const FALLBACK_REF_PROMPT = 'Make him the captain at the helm';
 
 // Timeline marks (seconds)
 const TYPE1: [number, number] = [8.8, 10.2];
-const TYPE2: [number, number] = [27.0, 28.0];
-const STYLE_AT = (i: number) => 18.0 + 1.6 * i;
+const TYPE2: [number, number] = [24.5, 25.5];
+const STYLE_AT = (i: number) => 15.5 + 1.6 * i;
 
 /* ------------------------------------------------------------------ */
 /*  Discrete frame state (React re-renders only when this changes)     */
@@ -109,11 +109,11 @@ const frameAt = (t: number): Frame => {
   if (t < 11.1) { f.caption = 'describe'; if (within(t, 10.25, 11.1)) f.tap = 'send'; return f; }
   if (t < 12.7) { f.caption = 'conjure'; f.generating = true; f.design = 'loader'; return f; }
   f.design = 'main';
-  if (t < 16.2) { f.caption = 'reveal'; return f; }
-  if (t < 23.2) {
+  if (t < 13.7) { f.caption = 'reveal'; return f; }
+  if (t < 20.7) {
     f.caption = 'styles';
-    f.menuOpen = within(t, 17.0, 22.6);
-    if (within(t, 16.5, 17.1)) f.tap = 'style';
+    f.menuOpen = within(t, 14.5, 20.1);
+    if (within(t, 14.0, 14.6)) f.tap = 'style';
     for (let i = 0; i < 3; i++) {
       const at = STYLE_AT(i);
       if (within(t, at - 0.35, at + 0.4)) f.tap = `style-${i}`;
@@ -122,33 +122,33 @@ const frameAt = (t: number): Frame => {
     return f;
   }
   f.activeStyle = 2;
-  if (t < 31.2) {
+  if (t < 28.7) {
     f.caption = 'reference';
     f.design = 'style2';
-    if (within(t, 23.6, 24.2)) f.tap = 'image';
-    f.imageMenuOpen = within(t, 24.1, 25.6);
-    if (within(t, 24.9, 25.6)) f.tap = 'upload';
-    f.refShowcase = within(t, 25.6, 27.4);
-    if (t >= 26.0) f.refAttached = true;
-    if (within(t, 28.05, 28.8)) f.tap = 'send';
-    if (within(t, 28.8, 30.4)) { f.generating = true; f.design = 'loader'; }
-    if (t >= 30.4) f.design = 'ref';
+    if (within(t, 21.1, 21.7)) f.tap = 'image';
+    f.imageMenuOpen = within(t, 21.6, 23.1);
+    if (within(t, 22.4, 23.1)) f.tap = 'upload';
+    f.refShowcase = within(t, 23.1, 24.9);
+    if (t >= 23.5) f.refAttached = true;
+    if (within(t, 25.55, 26.3)) f.tap = 'send';
+    if (within(t, 26.3, 27.9)) { f.generating = true; f.design = 'loader'; }
+    if (t >= 27.9) f.design = 'ref';
     return f;
   }
   f.design = 'ref';
   f.refAttached = true;
-  if (t < 35.2) {
+  if (t < 32.7) {
     f.caption = 'product'; f.panel = 'picker';
-    if (within(t, 31.8, 32.6)) f.tap = 'hoodie';
-    f.picked = t >= 32.2 ? 'hoodie' : 'tshirt';
-    f.product = t >= 33.2 ? 'hoodie' : 'tshirt';
+    if (within(t, 29.3, 30.1)) f.tap = 'hoodie';
+    f.picked = t >= 29.7 ? 'hoodie' : 'tshirt';
+    f.product = t >= 30.7 ? 'hoodie' : 'tshirt';
     return f;
   }
   f.product = 'hoodie';
-  f.panel = t >= 41.5 ? 'picker' : 'none';
+  f.panel = t >= 39.0 ? 'picker' : 'none';
   f.picked = null;
-  f.phase = t < 35.7 ? 'single' : t < 42.1 ? 'converge' : 'empty';
-  f.caption = t < 38.6 ? 'finale1' : t < 41.4 ? 'finale2' : 'choose';
+  f.phase = t < 33.2 ? 'single' : t < 39.6 ? 'converge' : 'empty';
+  f.caption = t < 36.1 ? 'finale1' : t < 38.9 ? 'finale2' : 'choose';
   return f;
 };
 
@@ -702,21 +702,21 @@ const HomeScrollStory = () => {
       else if (t < 3.5) {
         const e = easeOut(seg(t, 1.8, 3.5));
         o.x = OFF * (1 - e); o.spin = -TAU * (1 - e) * spinK; o.scale = 0.8 + 0.2 * e;
-      } else if (within(t, 32.4, 33.2)) {
-        const e = easeIn(seg(t, 32.4, 33.2));
+      } else if (within(t, 29.9, 30.7)) {
+        const e = easeIn(seg(t, 29.9, 30.7));
         o.x = -OFF * e; o.spin = TAU * 0.75 * e * spinK; o.scale = 1 - 0.15 * e;
-      } else if (within(t, 33.2, 34.8)) {
-        const e = easeOut(seg(t, 33.2, 34.8));
+      } else if (within(t, 30.7, 32.3)) {
+        const e = easeOut(seg(t, 30.7, 32.3));
         o.x = OFF * (1 - e); o.spin = -TAU * (1 - e) * spinK; o.scale = 0.8 + 0.2 * e;
-      } else if (t >= 35.2) {
+      } else if (t >= 32.7) {
         // fly off-screen in 3D like the other product exits
         // exact reverse of its entrance: spin back out to the side it came from
-        const e = 1 - easeOut(1 - seg(t, 35.2, 35.7));
+        const e = 1 - easeOut(1 - seg(t, 32.7, 33.2));
         o.x = OFF * e; o.spin = -TAU * e * spinK; o.scale = 1 - 0.2 * e;
       } else {
         o.y = Math.sin(t * 0.8) * 0.06;
         o.spin = Math.sin(t * 0.5) * 0.07 * spinK;
-        const lands = [12.7, 30.4, ...[0, 1, 2].map(STYLE_AT)];
+        const lands = [12.7, 27.9, ...[0, 1, 2].map(STYLE_AT)];
         for (const a of lands) {
           const k = seg(t, a, a + 0.8);
           if (k > 0 && k < 1) o.scale = 1 + 0.045 * Math.sin(k * Math.PI);
@@ -727,7 +727,7 @@ const HomeScrollStory = () => {
       zRef.current = f.phase === 'converge' ? 12 : 10;
       convergeScaleRef.current = 1;
       convergeExitRef.current = 0;
-      const cp = Math.round(easeInOut(t < 39.3 ? seg(t, 35.7, 38.4) : 1 - seg(t, 39.3, 42.0)) * 100) / 100;
+      const cp = Math.round(easeInOut(t < 36.8 ? seg(t, 33.2, 35.9) : 1 - seg(t, 36.8, 39.5)) * 100) / 100;
       if (cp !== lastCP && f.phase === 'converge') { lastCP = cp; setConvergeP(cp); }
 
       // ---- prompt typing (DOM, no re-render) — quick, like a confident typist
@@ -735,15 +735,15 @@ const HomeScrollStory = () => {
       const p1 = c.main?.prompt?.trim() || FALLBACK_PROMPT;
       const p2 = c.ref?.prompt?.trim() || FALLBACK_REF_PROMPT;
       let text = '';
-      if (within(t, 8, 26.6)) text = typed(p1, t, TYPE1);
-      else if (within(t, 26.6, 35.2)) text = typed(p2, t, TYPE2);
+      if (within(t, 8, 24.1)) text = typed(p1, t, TYPE1);
+      else if (within(t, 24.1, 32.7)) text = typed(p2, t, TYPE2);
       if (typedRef.current && typedRef.current.textContent !== text) typedRef.current.textContent = text;
 
       // ---- progress ring: eases to 95%, then completes
       if (ringRef.current) {
         let p = 0;
         if (within(t, 11.1, 12.7)) p = easeOut(seg(t, 11.1, 12.6));
-        else if (within(t, 28.8, 30.4)) p = easeOut(seg(t, 28.8, 30.3));
+        else if (within(t, 26.3, 27.9)) p = easeOut(seg(t, 26.3, 27.8));
         ringRef.current.style.strokeDashoffset = String(106.8 * (1 - p));
       }
 
