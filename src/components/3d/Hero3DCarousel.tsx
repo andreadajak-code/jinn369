@@ -187,6 +187,7 @@ export const HeroModel = ({
         std.opacity = 1;
         std.transparent = false;
         std.depthWrite = true;
+        std.alphaTest = std.map || std.alphaMap ? 0.5 : 0;
 
         const uniforms = { uGlitch: { value: 0 }, uTime: { value: 0 }, uOpacity: { value: 1 } };
         glitchUniformsRef.current.push(uniforms);
